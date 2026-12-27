@@ -39,6 +39,15 @@ npm run test:browser  # the real app with the network off
 
 To add a tool, write an object with `id`, `name`, `category`, `keywords`, `fields` and `run`, and add it to a list in `site/js/tools/`. The page, search and language switch pick it up. A new file must also be listed in `site/sw.js`; a test checks that.
 
+### Versions
+
+V2 is the redesign built around a draggable tape; V1 is the design before it. V2 went in as one merge commit. To go back to V1 and keep the history:
+
+```sh
+git revert -m 1 $(git log --merges --grep='^V2:' --format=%H -1)
+git push
+```
+
 ### Languages
 
 English and Chinese are written beside the code as `L(en, zh)` and cover everything. The other 47 each have a file in `site/js/lang/`, keyed by the English text. Unit and weekday names come from the browser. Text with no translation shows in English: mainly error messages, tool notes, some option names and the install guide. To correct a translation, edit that language's file; to translate more, add the same key to every file (a test checks they match).

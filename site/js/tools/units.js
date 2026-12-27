@@ -6,6 +6,14 @@ const KNOWN = {
   c: 'celsius', f: 'fahrenheit', l: 'liter', ml: 'milliliter', ac: 'acre', ha: 'hectare', kmh: 'kilometer-per-hour', mph: 'mile-per-hour', ms: 'meter-per-second', fts: 'foot-per-second',
   kml: 'kilometer-per-liter', byte: 'byte', bit: 'bit', mbit: 'megabit', gbit: 'gigabit', deg: 'degree',
 };
+// What goes on the scale, where our id isn't already the symbol.
+const SYMBOLS = {
+  t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³',
+  m2: 'm²', ft2: 'ft²', km2: 'km²', mi2: 'mi²', yd2: 'yd²', in2: 'in²', cm2: 'cm²', kmh: 'km/h', ms: 'm/s', fts: 'ft/s', l100: 'L/100 km', kml: 'km/L', ukmpg: 'UK mpg',
+  byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
+  kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
+};
+export const symbolOf = (id) => SYMBOLS[id] ?? id;
 const unitLabel = (id, en, zh) => ({ ...L(en, zh), unit: KNOWN[id] });
 
 // unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
@@ -152,6 +160,14 @@ function feetAndInches(metres) {
 
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
+  units: units.map((x) => option(x.id, x.label)),
+  pairOf: (unit) => units.find((x) => x.id === unit).pair,
+  /** How two units line up on the tape: forward turns the first into the second, back the reverse. */
+  scale({ unit, to }) {
+    const [a, b] = [unit, to].map((u) => units.find((x) => x.id === u));
+    return { forward: (x) => b.fromBase(a.toBase(x)), back: (y) => a.fromBase(b.toBase(y)), min: min === undefined ? 0 : a.fromBase(min) };
+  },
+  read: (value) => (id === 'length' && parseFeetInches(value)) || parseNumber(value),
   fields: [
     { id: 'value', type: 'number', label: L('Amount', '数值'), def: start[0] },
     { id: 'unit', type: 'select', label: L('Unit', '单位'), def: start[1], options: units.map((x) => option(x.id, x.label)) },
@@ -166,7 +182,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     if (base < min) throw new ToolError('That’s below absolute zero (−273.15 °C, −459.67 °F).', '低于绝对零度（−273.15 °C，−459.67 °F）。');
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
-    const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ label: x.label, value: formatNumber(x.fromBase(base)) }));
+    const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)) }));
     if (id === 'length') outputs.splice(1, 0, { label: L('Feet and inches', '英尺加英寸'), value: feetAndInches(base) });
     return outputs;
   },
@@ -213,6 +229,7 @@ const ingredients = [
   ['milk', L('Milk', '牛奶'), 227], ['water', L('Water', '水'), 237], ['oats', L('Rolled oats', '燕麦片'), 89],
   ['cocoa', L('Cocoa powder', '可可粉'), 84], ['rice', L('Rice, uncooked', '生米'), 198], ['salt', L('Table salt', '食盐'), 288],
 ];
+const perCup = (ingredient) => ingredients.find(([v]) => v === ingredient)[2];
 const cookingUnits = [['g', L('Grams', '克')], ['cup', L('US cups', '杯（美制）')], ['tbsp', L('Tablespoons', '汤匙')], ['tsp', L('Teaspoons', '茶匙')], ['oz', L('Ounces', '盎司')], ['lb', L('Pounds', '磅')], ['ml', L('Milliliters', '毫升')]];
 
 export const cooking = {
@@ -222,13 +239,21 @@ export const cooking = {
   fields: [
     { id: 'value', type: 'number', label: L('Amount', '数值'), def: '1' },
     { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'cup', options: cookingUnits.map(([v, l]) => option(v, unitLabel(v, l.en, l.zh))) },
-    { id: 'ingredient', type: 'select', label: L('Ingredient', '食材'), def: 'flour', options: ingredients.map(([v, l]) => option(v, l)) },
+    { id: 'ingredient', type: 'segment', label: L('Ingredient', '食材'), def: 'flour', options: ingredients.map(([v, l]) => option(v, l)) },
   ],
-  run({ value, unit, ingredient }) {
+  units: cookingUnits.map(([v, l]) => option(v, unitLabel(v, l.en, l.zh))),
+  pairOf: (unit) => (unit in grams ? 'cup' : 'g'),
+  scale({ unit, to, ingredient }) {
+    const weigh = (u) => (u in grams ? grams[u] : cups[u] * perCup(ingredient));
+    return { forward: (x) => x * weigh(unit) / weigh(to), back: (y) => y * weigh(to) / weigh(unit), min: 0 };
+  },
+  read: parseNumber,
+  run(inputs) {
+    const { value, unit } = inputs;
     if (blank(value)) return [];
-    const perCup = ingredients.find(([v]) => v === ingredient)[2];
-    const weight = parseNumber(value) * (unit in grams ? grams[unit] : cups[unit] * perCup);
+    const amount = parseNumber(value), first = inputs.to && inputs.to !== unit ? inputs.to : this.pairOf(unit);
     const show = (n) => formatNumber(Number(n.toPrecision(3)));
-    return cookingUnits.filter(([v]) => v !== unit).map(([v, l]) => ({ label: unitLabel(v, l.en, l.zh), value: show(v in grams ? weight / grams[v] : weight / perCup / cups[v]) }));
+    return cookingUnits.filter(([v]) => v !== unit).sort((a, b) => (b[0] === first) - (a[0] === first))
+      .map(([v, l]) => ({ id: v, label: unitLabel(v, l.en, l.zh), value: show(this.scale({ ...inputs, to: v }).forward(amount)) }));
   },
 };

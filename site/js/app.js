@@ -6,52 +6,38 @@ import { languages, currentLanguage, pickLanguage, useLanguage, t } from './lang
 import { load, save } from './store.js';
 import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
+import { $, h, icon, iconButton, toast, copy } from './dom.js';
+import { createTape } from './tape.js';
+import { glyph, leading } from './glyphs.js';
+import { showConverter, tapeFor } from './converter.js';
 
-const $ = (id) => document.getElementById(id);
-const main = $('main'), ask = $('ask');
-
+const main = $('main'), ask = $('ask'), stage = $('stage');
 await useLanguage(load('lang', null) ?? pickLanguage());
 
 /** What is in each tool's fields. Kept while the page is open, never stored. */
 const memory = new Map();
 const inputsOf = (id) => { if (!memory.has(id)) memory.set(id, startInputs(id)); return memory.get(id); };
 
-function h(tag, props = {}, ...children) {
-  const el = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined || v === false) continue;
-    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
-    else if (k === 'class') el.className = v;
-    else if (k in el && k !== 'list') el[k] = v;
-    else el.setAttribute(k, v);
-  }
-  el.append(...children.filter((c) => c !== null && c !== undefined));
-  return el;
-}
+/** Whatever is on screen decides what pulling the tape does. */
+let pulled = () => {};
+const tape = createTape($('scale'), (value) => pulled(value));
+const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
-/* Messages */
-let toastTimer;
-function toast(message, action) {
-  clearTimeout(toastTimer);
-  $('toast').replaceChildren(message, ...(action ? [action] : []));
-  if (!action) toastTimer = setTimeout(() => $('toast').replaceChildren(), 1600);
-}
-async function copy(text) {
-  try { await navigator.clipboard.writeText(text); toast(t(words.copied)); } catch { toast(t(words.cantCopy)); }
-}
+/* Home */
+const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
-/* Index and smart box */
-const toolLinks = (list) => h('ul', { class: 'links' }, ...list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, t(tool.name)))));
-
-function showIndex() {
+function showHome() {
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
-  const favorites = pick('favorites');
-  const recent = pick('recent').filter((tool) => !favorites.includes(tool));
-  const mine = (title, list) => list.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(title)), toolLinks(list));
+  const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
+  const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
+  const inCategory = (id) => tools.filter((tool) => tool.category === id);
+  tape.show(restingTape);
   main.replaceChildren(...[
-    !install.installed && h('p', { class: 'invite' }, h('a', { href: '#install' }, t(words.install))),
-    mine(words.favorites, favorites), mine(words.recent, recent),
-    h('div', { class: 'index' }, ...Object.entries(categories).map(([id, name]) => h('section', {}, h('h2', {}, t(name)), toolLinks(tools.filter((tool) => tool.category === id))))),
+    favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
+    recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
+    section(categories.units, 'units', toolLinks(leading.map(getTool), 'lead'), toolLinks(inCategory('units').filter((tool) => !leading.includes(tool.id)))),
+    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => section(name, '', toolLinks(inCategory(id))))),
+    !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
 
@@ -65,22 +51,21 @@ async function showAnswers(text) {
   }))).filter((s) => s?.output);
   if (mine !== turn) return;
 
-  const list = h('ul', { class: 'answers' }, ...answers.map(({ tool, inputs, output }) => {
-    const isUnit = getTool(tool).category === 'units';
-    const value = output.kind === 'svg' ? t(words.makeQr) : t(output.value).slice(0, 200);
-    return h('li', {}, h('a', { href: `#${tool}`, onclick: () => { memory.set(tool, { ...startInputs(tool), ...inputs }); ask.value = ''; } },
-      h('span', { class: 'what' }, t(getTool(tool).name)),
-      h('span', { class: 'value' }, value, isUnit ? h('span', { class: 'unit' }, ` ${t(output.label)}`) : null)));
-  }));
-  const matches = found.length > 0 && h('section', { class: 'found' }, h('h2', {}, t(words.found)), toolLinks(found.slice(0, 8)));
-  const named = found.length > 0 && suggestions[0]?.generic;
-  const parts = [answers.length > 0 && list, matches].filter(Boolean);
-  if (named) parts.reverse();
-  main.replaceChildren(...(parts.length ? parts : [h('p', { class: 'idle' }, t(words.nothing))]));
+  const best = answers[0], tool = best && getTool(best.tool);
+  tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
+  pulled = (value) => { ask.value = `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; showAnswers(ask.value); };
+
+  const list = h('ul', { class: 'answers' }, answers.map(({ tool: id, inputs, output }) => h('li', {},
+    h('a', { href: `#${id}`, onclick: () => { memory.set(id, { ...startInputs(id), ...inputs }); ask.value = ''; } },
+      h('span', { class: 'value', dir: 'auto' }, output.kind === 'svg' ? t(words.makeQr) : t(output.value).slice(0, 200), getTool(id).units ? h('span', { class: 'unit' }, ` ${t(output.label)}`) : null),
+      h('span', { class: 'what' }, t(getTool(id).name))))));
+  const parts = [answers.length > 0 && list, found.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(found.slice(0, 8)))].filter(Boolean);
+  if (found.length && suggestions[0]?.generic) parts.reverse();
+  main.replaceChildren(...(parts.length ? parts : [h('p', { class: 'idle', dir: 'auto' }, t(words.nothing))]));
 }
 
-/* One tool */
-function control(tool, field, inputs, changed) {
+/* Tools */
+function control(field, inputs, changed) {
   const id = `f-${field.id}`;
   const set = (value) => { inputs[field.id] = value; changed(); };
   const label = h('label', { htmlFor: id }, t(field.label));
@@ -89,19 +74,20 @@ function control(tool, field, inputs, changed) {
     return h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: inputs[field.id], onchange: (e) => set(e.target.checked) }), t(field.label));
   }
   if (field.type === 'segment') {
-    return h('div', { class: 'field', role: 'radiogroup', 'aria-labelledby': `${id}-l` }, h('span', { class: 'legend', id: `${id}-l` }, t(field.label)),
-      h('div', { class: 'segments' }, ...field.options.map((o) => h('label', {}, h('input', { type: 'radio', name: id, value: o.v, checked: inputs[field.id] === o.v, onchange: () => set(o.v) }), h('span', {}, t(o.label))))));
+    return h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(field.label) }, h('div', { class: field.options.length > 4 ? 'choices' : 'segments' },
+      field.options.map((o) => h('label', {}, h('input', { type: 'radio', name: id, value: o.v, checked: inputs[field.id] === o.v, onchange: () => set(o.v) }), h('span', {}, t(o.label))))));
   }
   if (field.type === 'select') {
-    const select = h('select', { id, onchange: (e) => set(e.target.value) }, ...field.options.map((o) => h('option', { value: o.v }, t(o.label))));
+    const select = h('select', { id, onchange: (e) => set(e.target.value) }, field.options.map((o) => h('option', { value: o.v }, t(o.label))));
     select.value = inputs[field.id];
     return h('div', { class: 'field' }, label, select);
   }
   const common = { id, dir: 'auto', value: inputs[field.id], class: field.mono ? 'mono' : '', placeholder: field.placeholder ?? '', spellcheck: false, autocapitalize: 'off', autocomplete: 'off', oninput: (e) => set(e.target.value) };
   const box = field.type === 'area' ? h('textarea', common) : h('input', { ...common, type: ['date', 'datetime-local'].includes(field.type) ? field.type : 'text' });
-  // Some phones' number pads have no minus sign, slash or space, so only plain amounts ask for one.
   if (field.type === 'number' && ['count', 'length'].includes(field.id)) box.inputMode = 'numeric';
-  return h('div', { class: 'field' }, label, box, hint);
+  if (!field.picker) return h('div', { class: 'field' }, label, box, hint);
+  const start = /^#[0-9a-f]{6}$/i.test(inputs[field.id]) ? inputs[field.id] : '#ffc917';
+  return h('div', { class: 'field' }, label, h('div', { class: 'with-picker' }, box, h('input', { type: 'color', value: start, 'aria-label': t(field.label), oninput: (e) => { box.value = e.target.value; set(e.target.value); } })));
 }
 
 async function savePng(svg) {
@@ -115,8 +101,7 @@ async function savePng(svg) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, 0, 0, side, side);
   URL.revokeObjectURL(image.src);
-  const link = h('a', { href: canvas.toDataURL('image/png'), download: 'qr-code.png' });
-  link.click();
+  h('a', { href: canvas.toDataURL('image/png'), download: 'qr-code.png' }).click();
 }
 
 const marked = ({ value, spans }) => {
@@ -129,71 +114,83 @@ const diffRow = ([sign, line]) => (sign === ' ' ? `  ${line}\n` : h('span', { cl
 
 function renderOutput(output, i) {
   const label = t(output.label), value = t(output.value);
-  const block = (cls, body, ...buttons) => h('div', { class: `block ${cls}` }, h('header', {}, h('span', {}, label), h('div', { class: 'actions' }, ...buttons)), body);
-  const button = (text, onclick) => h('button', { type: 'button', class: 'plain', onclick }, t(text));
-  const copyButton = button(words.copy, () => copy(value));
+  const block = (cls, body, ...buttons) => h('div', { class: `block ${cls}` }, h('header', {}, h('span', {}, label), h('div', { class: 'actions' }, buttons)), body);
+  const copyButton = iconButton('copy', words.copy, () => copy(value));
   switch (output.kind) {
     case 'svg': {
       const svg = document.importNode(new DOMParser().parseFromString(value, 'image/svg+xml').documentElement, true);
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', label);
-      return block('qr', svg, button(words.png, () => savePng(value)), button(words.svg, () => copy(value)));
+      return h('div', { class: 'block qr' }, svg, h('div', { class: 'actions' },
+        h('button', { type: 'button', class: 'go', onclick: () => savePng(value) }, t(words.png)), h('button', { type: 'button', class: 'plain', onclick: () => copy(value) }, t(words.svg))));
     }
-    case 'swatch': { const swatch = h('div', { class: 'swatch' }); swatch.style.background = value; return h('div', { class: 'block' }, swatch); }
-    case 'matches': return block('', h('pre', { dir: 'auto' }, ...marked(output)));
-    case 'diff': return block('', h('pre', { dir: 'auto' }, ...output.rows.map(diffRow)), copyButton);
+    case 'swatch': { const swatch = h('div', { class: 'swatch' }); swatch.style.background = value; return swatch; }
+    case 'matches': return block('', h('pre', { dir: 'auto' }, marked(output)));
+    case 'diff': return block('', h('pre', { dir: 'auto' }, output.rows.map(diffRow)), copyButton);
     case 'block': return block('', h('pre', { dir: 'auto' }, value), copyButton);
     default: {
       const long = value.length > 26;
-      return h('button', { type: 'button', class: `row${i === 0 && !long ? ' lead' : ''}${long ? ' long' : ''}`, title: t(words.copy), onclick: () => copy(value) },
-        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}`, dir: 'auto' }, value));
+      return h('button', { type: 'button', class: `row${i === 0 && !long ? ' first' : ''}${value.length > 10 ? ' wide' : ''}${long ? ' long' : ''}`, title: t(words.copy), onclick: () => copy(value) },
+        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}`, dir: 'auto' }, value), icon('copy'));
     }
   }
+}
+
+function titleRow(name, ...buttons) {
+  return h('div', { class: 'title' }, iconButton('back', words.all, () => { location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons);
+}
+function starButton(tool) {
+  const isFavorite = () => load('favorites', []).includes(tool.id);
+  const star = iconButton('star', words.favorite, () => {
+    const others = load('favorites', []).filter((id) => id !== tool.id);
+    save('favorites', isFavorite() ? others : [...others, tool.id]);
+    draw();
+  });
+  const draw = () => star.setAttribute('aria-pressed', isFavorite());
+  draw();
+  return star;
 }
 
 function showTool(tool) {
   const inputs = inputsOf(tool.id);
   save('recent', [tool.id, ...load('recent', []).filter((id) => id !== tool.id)].slice(0, 6));
+  const title = titleRow(tool.name, starButton(tool));
+  const note = tool.note ? h('p', { class: 'note', dir: 'auto' }, t(tool.note)) : null;
+  if (tool.units) {
+    const controls = (update) => tool.fields.filter((f) => !['value', 'unit'].includes(f.id)).map((f) => control(f, inputs, update));
+    pulled = showConverter(tool, inputs, { main, tape, extras: { title, note, controls } }).drag;
+    return;
+  }
 
+  tape.show(null);
   const outputs = h('div', { class: 'outputs' });
-  const message = h('p', { role: 'status', dir: 'auto' });
+  const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
   let latest = [], run = 0;
   const update = async () => {
     const mine = ++run;
-    let error;
+    let error = '';
     try { latest = await runSafely(tool.id, { ...inputs }); } catch (e) {
       latest = [];
-      error = e.text ?? words.broken;
+      error = t(e.text ?? words.broken);
       if (!e.text) console.error(e);
     }
     if (mine !== run) return;
     outputs.replaceChildren(...latest.map(renderOutput));
-    message.className = error ? 'error' : 'idle';
-    message.textContent = error ? t(error) : latest.length ? '' : t(words.idle);
+    message.textContent = error;
     if (flip) flip.disabled = !latest.length;
   };
-
-  const flip = tool.fields[0].id === 'mode' ? h('button', { type: 'button', class: 'plain', onclick: () => {
+  const twoWay = tool.fields[0].id === 'mode';
+  const flip = twoWay ? iconButton('swap', words.flip, () => {
     Object.assign(inputs, { text: latest[0].value, mode: inputs.mode === 'encode' ? 'decode' : 'encode' });
     showTool(tool);
-  } }, t(words.flip)) : null;
-  const again = tool.random ? h('button', { type: 'button', class: 'plain', onclick: update }, t(words.again)) : null;
+  }) : null;
+  const again = tool.random ? h('button', { type: 'button', class: 'go', onclick: update }, icon('again'), t(words.again)) : null;
 
-  const isFavorite = () => load('favorites', []).includes(tool.id);
-  const star = h('button', { type: 'button', class: 'plain', onclick: () => {
-    const others = load('favorites', []).filter((id) => id !== tool.id);
-    save('favorites', isFavorite() ? others : [...others, tool.id]);
-    drawStar();
-  } });
-  const drawStar = () => { star.textContent = t(isFavorite() ? words.favorited : words.favorite); star.setAttribute('aria-pressed', isFavorite()); };
-  drawStar();
-
-  main.replaceChildren(
-    h('div', { class: 'title' }, h('h1', {}, t(tool.name)), star, h('button', { type: 'button', class: 'plain', onclick: () => { location.hash = ''; } }, t(words.all))),
-    h('div', { class: 'bench' },
-      h('form', { class: 'inputs', onsubmit: (e) => e.preventDefault() }, ...tool.fields.map((f) => control(tool, f, inputs, update)), flip || again ? h('div', { class: 'actions' }, flip, again) : null),
-      h('div', {}, message, outputs, tool.note ? h('p', { class: 'note', dir: 'auto' }, t(tool.note)) : null)),
-  );
+  stage.replaceChildren(title);
+  main.replaceChildren(h('div', { class: `bench${twoWay ? ' two-way' : ''}${tool.random ? ' made' : ''}` },
+    h('form', { class: 'inputs', onsubmit: (e) => e.preventDefault() }, tool.fields.map((f) => control(f, inputs, update))),
+    flip,
+    h('div', { class: 'results' }, message, outputs, again, note)));
   update();
 }
 
@@ -205,53 +202,17 @@ let device = detectDevice();
 function guideParts(group, redraw) {
   const guide = guides[device];
   return [
-    install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, t(words.installNow)),
-    h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, ...Object.entries(guides).map(([id, g]) => h('label', {},
+    install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, icon('download'), t(words.installNow)),
+    h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, Object.entries(guides).map(([id, g]) => h('label', {},
       h('input', { type: 'radio', name: group, value: id, checked: id === device, onchange: () => { device = id; redraw(); document.querySelector(`input[name="${group}"]:checked`).focus(); } }), h('span', {}, t(g.name)))))),
-    h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, h('span', { dir: 'auto' }, t(step))))),
+    h('ol', { class: 'steps' }, guide.steps.map((step) => h('li', {}, h('span', { dir: 'auto' }, t(step)), step.icon ? icon(step.icon) : null))),
     ...guide.notes.map((note) => h('p', { class: 'note', dir: 'auto' }, t(note))),
   ].filter(Boolean);
 }
-
 function showGuide() {
-  main.replaceChildren(
-    h('div', { class: 'title' }, h('h1', {}, t(words.install)), h('button', { type: 'button', class: 'plain', onclick: () => { location.hash = ''; } }, t(words.all))),
-    h('div', { class: 'guide' }, h('p', {}, t(install.installed ? words.installed : words.installWhy)), ...guideParts('device', showGuide)),
-  );
-}
-
-/* Page */
-function show() {
-  turn++;
-  const tool = getTool(location.hash.slice(1)), guide = location.hash === '#install', typing = ask.value.trim();
-  const title = typing ? null : guide ? words.install : tool?.name;
-  document.body.classList.toggle('in-tool', Boolean(title));
-  document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  if (typing) showAnswers(ask.value);
-  else if (guide) showGuide();
-  else if (tool) showTool(tool);
-  else showIndex();
-}
-
-function drawWords() {
-  $('brand').textContent = t(words.brand);
-  $('ask-label').textContent = t(words.ask);
-  ask.placeholder = ['en', 'zh', 'zh-tw'].includes(currentLanguage()) ? t(words.placeholder) : '150 lb, 72 F, Base64…';
-  $('lang').value = currentLanguage();
-  $('lang').setAttribute('aria-label', t(words.language));
-  $('lang-code').textContent = currentLanguage().toUpperCase();
-  drawOffline();
-}
-
-function drawRuler() {
-  const inch = 72, tick = (x, height, color = 'var(--print)') => `<path d="M${x} 44v-${height}" stroke="${color}" stroke-width="2"/>`;
-  let marks = '';
-  for (let i = 0; i * inch < innerWidth + inch; i++) {
-    const foot = i > 0 && i % 12 === 0;
-    for (let e = 0; e < 8; e++) marks += tick(i * inch + e * inch / 8 + 1, e === 0 ? 40 : e === 4 ? 22 : e % 2 ? 9 : 14, e === 0 && foot ? 'var(--red)' : undefined);
-    if (i > 0) marks += `<text x="${i * inch - 6}" y="18" text-anchor="end"${foot ? ' class="foot"' : ''}>${foot ? `${i / 12}F` : i}</text>`;
-  }
-  $('ruler').innerHTML = marks;
+  tape.show(null);
+  stage.replaceChildren(titleRow(words.install));
+  main.replaceChildren(h('div', { class: 'guide' }, install.installed ? h('p', { dir: 'auto' }, t(words.installed)) : null, guideParts('device', showGuide)));
 }
 
 /* Offline status */
@@ -263,55 +224,72 @@ const offline = createOffline({
 function drawOffline() {
   const { state, online, saved, total, bytes } = offline.status;
   const connected = state === 'saved' && !online ? 'offline' : state;
-  const button = $('status');
-  button.textContent = t(state === 'saving' ? (total ? words.saving(saved, total) : words.starting) : words[connected]);
-  button.dataset.state = connected;
+  $('status').textContent = t(state === 'saving' ? (total ? words.saving(saved, total) : words.starting) : words[connected]);
+  $('status').dataset.state = connected;
 
   const detail = {
     saving: words.savingLong, unavailable: words.cantSave,
     missing: saved ? words.savedSome(saved, total) : words.savedNone,
     saved: words.savedAll(tools.length, total, Math.round(bytes / 1024)),
   }[state];
-  const action = { saved: [words.checkAgain, offline.check], missing: [words.saveAgain, offline.repair] }[state];
-  const panelButton = (text, onclick) => h('button', { type: 'button', class: 'plain', onclick }, t(text));
   const hadFocus = $('panel').contains(document.activeElement);
   const guideOpen = $('panel').querySelector('details')?.open ?? false;
   $('panel').replaceChildren(...[
-    h('h2', { id: 'panel-title' }, t(words.panel)),
-    connected === 'offline' && h('p', { class: 'strong' }, t(words.nowOffline)),
+    h('header', {}, h('h2', { id: 'panel-title' }, t(state === 'saving' ? words.panel : words[connected])), iconButton('close', words.close, () => $('panel').close())),
+    total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
+    connected === 'offline' && h('p', { class: 'strong', dir: 'auto' }, t(words.nowOffline)),
     h('p', { role: 'status', dir: 'auto' }, t(detail)),
-    state === 'saving' && total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
-    state === 'saved' && h('p', { class: 'hint', dir: 'auto' }, t(words.keep)),
-    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), panelButton(words.close, () => $('panel').close())),
-    !install.installed && h('details', { open: guideOpen }, h('summary', {}, t(words.install)), h('div', { class: 'guide' }, ...guideParts('panel-device', drawOffline))),
+    state === 'missing' && h('button', { type: 'button', class: 'go', onclick: offline.repair }, t(words.saveAgain)),
+    state === 'saved' && !install.installed && h('p', { class: 'hint', dir: 'auto' }, t(words.keep)),
+    !install.installed && h('details', { open: guideOpen }, h('summary', {}, t(words.install)), h('div', { class: 'guide' }, guideParts('panel-device', drawOffline))),
   ].filter(Boolean));
   if (hadFocus) $('panel').querySelector('button').focus();
 }
 $('status').addEventListener('click', () => { $('panel').showModal(); offline.check(); });
 $('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
 
+/* Page */
+function show() {
+  turn++;
+  pulled = () => {};
+  const tool = getTool(location.hash.slice(1)), guide = location.hash === '#install';
+  const title = guide ? words.install : tool?.name;
+  document.body.classList.toggle('in-tool', Boolean(title));
+  $('heading').textContent = t(title ?? words.brand);
+  document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
+  ask.hidden = Boolean(title);
+  if (guide) return showGuide();
+  if (tool) return showTool(tool);
+  stage.replaceChildren();
+  if (ask.value.trim()) showAnswers(ask.value); else showHome();
+}
+
+function drawWords() {
+  $('brand').textContent = t(words.brand);
+  ask.setAttribute('aria-label', t(words.ask));
+  ask.placeholder = '150 lb';
+  $('lang').value = currentLanguage();
+  $('lang').setAttribute('aria-label', t(words.language));
+  $('lang-code').textContent = currentLanguage().toUpperCase();
+  drawOffline();
+}
+
+$('lang').append(...Object.entries(languages).map(([code, name]) => h('option', { value: code }, name)));
+$('lang').addEventListener('change', async (e) => { await useLanguage(e.target.value); save('lang', currentLanguage()); drawWords(); show(); });
 ask.addEventListener('input', show);
 ask.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing) main.querySelector('.answers a, .links a')?.click();
+  if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) main.querySelector('.answers a, .links a')?.click();
   if (e.key === 'Escape') { ask.value = ''; show(); }
 });
 addEventListener('keydown', (e) => {
-  if (e.key === '/' && !e.target.closest('input, textarea, select')) { e.preventDefault(); ask.focus(); ask.select(); }
+  if (e.key !== '/' || e.target.closest('input, textarea, select')) return;
+  e.preventDefault();
+  if (location.hash) { location.hash = ''; setTimeout(() => ask.focus()); } else ask.focus();
 });
-main.addEventListener('click', (e) => {
-  const link = e.target.closest('a[href^="#"]');
-  if (!link) return;
-  ask.value = '';
-  if (link.hash === location.hash) show();
-  scrollTo(0, 0);
-});
+main.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) { ask.value = ''; scrollTo(0, 0); } });
 $('brand').addEventListener('click', (e) => { e.preventDefault(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
-$('lang').append(...Object.entries(languages).map(([code, name]) => h('option', { value: code }, name)));
-$('lang').addEventListener('change', async (e) => { await useLanguage(e.target.value); save('lang', currentLanguage()); drawWords(); show(); });
 addEventListener('hashchange', show);
-addEventListener('resize', drawRuler);
 
 drawWords();
-drawRuler();
 show();
 offline.start();

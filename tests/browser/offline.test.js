@@ -34,12 +34,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 75 of 75 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 38 tools are saved on this device: 79 of 79 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
-  await panel.getByRole('button', { name: 'Check again' }).click();
-  await panel.getByText('Only 74 of 75 files are saved.', { exact: false }).waitFor();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.locator('#status').click();
+  await panel.getByText('Only 78 of 79 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('75 of 75 files', { exact: false }).waitFor();
+  await panel.getByText('79 of 79 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -63,8 +64,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('75 of 75 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 75$/.test(s)));
+  await visit.getByRole('dialog').getByText('79 of 79 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 79$/.test(s)));
   await fresh.close();
 });
 
@@ -112,6 +113,37 @@ test('the offline panel holds the guide, and keeps it open while the panel updat
   assert.ok(await panel.getByText('Tap Install and create shortcut', { exact: false }).isVisible());
   await panel.getByRole('button', { name: 'Close' }).click();
   await phone.close();
+});
+
+test('the tape, the swap button and the list of units all convert', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 800 } });
+  const visit = await fresh.newPage();
+  const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
+  await visit.goto(`${site.url}#temperature`);
+  await answer('22.22222');
+  const box = await visit.locator('#scale').boundingBox();
+  await visit.mouse.move(box.x + 200, box.y + 60);
+  await visit.mouse.down();
+  await visit.mouse.move(box.x + 100, box.y + 60, { steps: 5 });
+  await visit.mouse.up();
+  const pulled = Number(await visit.inputValue('#f-value'));
+  assert.ok(pulled > 75 && pulled < 100, `pulled to ${pulled}`);
+  await visit.fill('#f-value', '212');
+  await answer('100');
+  await visit.getByRole('button', { name: 'Use result as input' }).click();
+  await answer('212');
+  assert.equal(await visit.inputValue('#f-unit'), 'c');
+  await visit.locator('.others button', { hasText: 'Kelvin' }).click();
+  await answer('373.15');
+  await visit.locator('#f-to').selectOption('c');
+  assert.equal(await visit.inputValue('#f-unit'), 'k');
+  for (const id of ['fuel', 'data', 'cooking', 'angle']) for (const value of ['0.001', '1', '99999999', '-5', '0', 'x', '']) {
+    await visit.goto(`${site.url}#${id}`);
+    await visit.fill('#f-value', value);
+    await visit.waitForTimeout(20);
+    assert.doesNotMatch(await visit.locator('#scale').innerHTML(), /NaN|Infinity/, `${id} ${value}`);
+  }
+  await fresh.close();
 });
 
 test('all 49 languages fit a small phone, on the main views', async () => {
@@ -171,13 +203,14 @@ test('with the server gone and the network off', async (t) => {
     await page.getByRole('heading', { name: 'Weight' }).waitFor();
     assert.equal(await page.inputValue('#f-value'), '150');
     await page.fill('#f-value', '10');
-    await page.waitForFunction(() => document.querySelector('.outputs .value').textContent === '4.535924');
+    await page.waitForFunction(() => document.querySelector('.answer').textContent === '4.535924');
   });
   await t.test('a result is copied when tapped', async () => {
-    await page.locator('.row').first().click();
+    await page.locator('.answer').click();
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '4.535924');
   });
   await t.test('pasted code opens its decoder, and the result can be flipped back', async () => {
+    await page.getByRole('button', { name: 'All tools' }).click();
     await ask('SGVsbG8sIHdvcmxk');
     await page.locator('.answers a').first().click();
     await page.getByText('Hello, world', { exact: true }).waitFor();
