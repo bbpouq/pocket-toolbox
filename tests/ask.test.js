@@ -40,6 +40,10 @@ test('R4 the time somewhere now', async () => {
     assert.deepEqual([a.rows[0].shown, a.detail], ['04:00', [text.includes('北京') ? '北京' : 'Beijing', '2026-01-16']], text);
   }
 });
+test('a seven-digit phone number is not a subtraction, unless it is spaced like one', async () => {
+  await table([['555-1234', '没看懂。'], ['５５５－１２３４', '没看懂。'], ['555 - 1234', '-679'], ['206-555-1234', '没看懂。'], ['100-20', '80'], ['555-123', '432'], ['5555-1234', '4321']]);
+  assert.deepEqual((await ask('555-1234')).answers, []);
+});
 test('R5 admits what it doesn’t understand, and money', async () => {
   await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');
@@ -77,6 +81,10 @@ test('R9 broken JSON points at the mistake', async () => {
 test('what 2.0 understood still works', () => table([
   ['150磅', '千克 68.04'], [`5'11"`, '米 1.8'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
   ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['0xff', '十进制 255'], ['3/4 cup', '毫升 177.44'], ['8 oz to ml', '毫升 236.59'],
+]));
+test('3.1: what 3.0 already got right', () => table([
+  ['(3+4)*2/7', '2'], ['1/0', '不能除以 0。'], ['3×（4+5）', '27'], ['$64 小费 15%', '小费 9.60，总额 73.60'], ['2 cups flour', '克 240'], ['两杯面粉', '克 240'], ['2杯酱油', '毫升 473.18'], ['3pm Seattle in Beijing', '次日 07:00'],
+  ['一斤半', '千克 0.75'], ['150 lb', '千克 68.04'], ['1 g to oz', '盎司 0.0353'], ['{"a":1,}', '第 7 个字符是多余的逗号。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['hello', '没看懂。'],
 ]));
 test('naming a tool finds it', async () => { for (const [text, id] of [['hash', 'hash'], ['二维码', 'qr'], ['password', 'password'], ['tip', 'percent'], ['time', 'timezone']]) { const r = await ask(text); eq(r.notice, undefined, text); eq(r.tools[0].id, id); } });
 test('nothing crashes, whatever is typed', async () => {
