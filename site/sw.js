@@ -4,8 +4,14 @@ const PREFIX = 'pocket-toolbox-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/install.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/worker.js',
+  'js/app.js', 'js/i18n.js', 'js/install.js', 'js/language.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/worker.js',
   'js/tools/encode.js', 'js/tools/index.js', 'js/tools/kit.js', 'js/tools/numbers.js', 'js/tools/qr.js', 'js/tools/secure.js', 'js/tools/text.js', 'js/tools/time.js', 'js/tools/units.js',
+  'js/lang/es.js', 'js/lang/pt.js', 'js/lang/fr.js', 'js/lang/de.js', 'js/lang/nl.js', 'js/lang/tr.js', 'js/lang/ru.js', 'js/lang/ar.js',
+  'js/lang/he.js', 'js/lang/ur.js', 'js/lang/hi.js', 'js/lang/bn.js', 'js/lang/ne.js', 'js/lang/id.js', 'js/lang/ms.js', 'js/lang/tl.js',
+  'js/lang/ja.js', 'js/lang/ko.js', 'js/lang/it.js', 'js/lang/zh-tw.js', 'js/lang/pl.js', 'js/lang/cs.js', 'js/lang/sk.js', 'js/lang/sv.js',
+  'js/lang/no.js', 'js/lang/da.js', 'js/lang/fi.js', 'js/lang/el.js', 'js/lang/hu.js', 'js/lang/ro.js', 'js/lang/bg.js', 'js/lang/sr.js',
+  'js/lang/hr.js', 'js/lang/sl.js', 'js/lang/mk.js', 'js/lang/sq.js', 'js/lang/lt.js', 'js/lang/lv.js', 'js/lang/et.js', 'js/lang/az.js',
+  'js/lang/th.js', 'js/lang/fa.js', 'js/lang/uk.js', 'js/lang/vi.js', 'js/lang/mn.js', 'js/lang/ka.js', 'js/lang/am.js',
   'fonts/Regular.woff', 'fonts/Medium.woff', 'fonts/Bold.woff',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png',
 ];

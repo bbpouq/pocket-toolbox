@@ -1,7 +1,7 @@
 // Works out what someone might want from whatever they typed or pasted.
 import { tools, getTool } from './tools/index.js';
 import { readQuantity } from './tools/units.js';
-import { NUMBER_SOURCE } from './tools/kit.js';
+import { NUMBER_SOURCE, plainDigits } from './tools/kit.js';
 import { ROMAN, parseColor } from './tools/numbers.js';
 import { fromBase64, fromHex, textOf, readJwt } from './tools/encode.js';
 import { formatJson } from './tools/text.js';
@@ -13,7 +13,7 @@ const worksAs = (attempt) => { try { return attempt(); } catch { return false; }
 // Each reader takes trimmed text and returns suggestions, surest reader first.
 const readers = [
   readQuantity,
-  (s) => { const m = s.match(new RegExp(`^(${NUMBER_SOURCE})\\s*%\\s*(?:of|的|×|x|\\*)?\\s*(${NUMBER_SOURCE})$`, 'i')); return m && { tool: 'percent', inputs: { a: m[1], b: m[2] } }; },
+  (s) => { const m = plainDigits(s).match(new RegExp(`^(${NUMBER_SOURCE})\\s*%\\s*(?:of|的|×|x|\\*)?\\s*(${NUMBER_SOURCE})$`, 'i')); return m && { tool: 'percent', inputs: { a: m[1], b: m[2] } }; },
   (s) => { const m = s.match(/^(\S+)\s*(?:to|until|→|~|到|至)\s*(\S+)$/); return m && isDate(m[1]) && isDate(m[2]) && { tool: 'datediff', inputs: { from: iso(m[1]), to: iso(m[2]) } }; },
   (s) => (/^\d{9,10}$|^\d{13}$|^\d{16}$|^\d{19}$/.test(s) || isDate(s) || /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[-+]\d\d:?\d\d)$/i.test(s)) && { tool: 'timestamp', inputs: { value: s } },
   (s) => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s) && isDate(s) && [{ tool: 'datediff', inputs: { from: iso(s) } }, { tool: 'dateadd', inputs: { date: iso(s) } }],
@@ -45,11 +45,12 @@ export function suggest(text) {
 }
 
 const words = tools.map((tool) => ({ tool, names: Object.values(tool.name).map((n) => n.toLowerCase()), keywords: tool.keywords.map((k) => k.toLowerCase()) }));
-/** Tools whose name or keywords match, best first. */
-export function searchTools(query) {
+/** Tools whose name or keywords match, best first. nameOf gives a tool's name in the language on screen. */
+export function searchTools(query, nameOf) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const score = ({ names, keywords }) => {
+  const score = ({ tool, names: known, keywords }) => {
+    const names = nameOf ? [...known, nameOf(tool).toLowerCase()] : known;
     if (names.includes(q)) return 6;
     if (names.some((n) => n.startsWith(q))) return 5;
     if (keywords.includes(q)) return 4;

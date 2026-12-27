@@ -2,6 +2,7 @@ import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { suggest, searchTools } from './smart.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
+import { languages, currentLanguage, pickLanguage, useLanguage, t } from './language.js';
 import { load, save } from './store.js';
 import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
@@ -9,8 +10,7 @@ import { guides, detectDevice, watchInstall } from './install.js';
 const $ = (id) => document.getElementById(id);
 const main = $('main'), ask = $('ask');
 
-let lang = load('lang', navigator.language?.startsWith('zh') ? 'zh' : 'en');
-const t = (text) => (typeof text === 'string' ? text : text[lang]);
+await useLanguage(load('lang', null) ?? pickLanguage());
 
 /** What is in each tool's fields. Kept while the page is open, never stored. */
 const memory = new Map();
@@ -58,7 +58,7 @@ function showIndex() {
 let turn = 0;
 async function showAnswers(text) {
   const mine = ++turn;
-  const found = searchTools(text);
+  const found = searchTools(text, (tool) => t(tool.name));
   const suggestions = suggest(text);
   const answers = (await Promise.all(suggestions.slice(0, 7).map(async (s) => {
     try { return { ...s, output: (await runTool(s.tool, s.inputs))[0] }; } catch { return null; }
@@ -84,7 +84,7 @@ function control(tool, field, inputs, changed) {
   const id = `f-${field.id}`;
   const set = (value) => { inputs[field.id] = value; changed(); };
   const label = h('label', { htmlFor: id }, t(field.label));
-  const hint = field.hint ? h('p', { class: 'hint' }, t(field.hint)) : null;
+  const hint = field.hint ? h('p', { class: 'hint', dir: 'auto' }, t(field.hint)) : null;
   if (field.type === 'check') {
     return h('label', { class: 'tick' }, h('input', { type: 'checkbox', id, checked: inputs[field.id], onchange: (e) => set(e.target.checked) }), t(field.label));
   }
@@ -97,7 +97,7 @@ function control(tool, field, inputs, changed) {
     select.value = inputs[field.id];
     return h('div', { class: 'field' }, label, select);
   }
-  const common = { id, value: inputs[field.id], class: field.mono ? 'mono' : '', placeholder: field.placeholder ?? '', spellcheck: false, autocapitalize: 'off', autocomplete: 'off', oninput: (e) => set(e.target.value) };
+  const common = { id, dir: 'auto', value: inputs[field.id], class: field.mono ? 'mono' : '', placeholder: field.placeholder ?? '', spellcheck: false, autocapitalize: 'off', autocomplete: 'off', oninput: (e) => set(e.target.value) };
   const box = field.type === 'area' ? h('textarea', common) : h('input', { ...common, type: ['date', 'datetime-local'].includes(field.type) ? field.type : 'text' });
   // Some phones' number pads have no minus sign, slash or space, so only plain amounts ask for one.
   if (field.type === 'number' && ['count', 'length'].includes(field.id)) box.inputMode = 'numeric';
@@ -140,13 +140,13 @@ function renderOutput(output, i) {
       return block('qr', svg, button(words.png, () => savePng(value)), button(words.svg, () => copy(value)));
     }
     case 'swatch': { const swatch = h('div', { class: 'swatch' }); swatch.style.background = value; return h('div', { class: 'block' }, swatch); }
-    case 'matches': return block('', h('pre', {}, ...marked(output)));
-    case 'diff': return block('', h('pre', {}, ...output.rows.map(diffRow)), copyButton);
-    case 'block': return block('', h('pre', {}, value), copyButton);
+    case 'matches': return block('', h('pre', { dir: 'auto' }, ...marked(output)));
+    case 'diff': return block('', h('pre', { dir: 'auto' }, ...output.rows.map(diffRow)), copyButton);
+    case 'block': return block('', h('pre', { dir: 'auto' }, value), copyButton);
     default: {
       const long = value.length > 26;
       return h('button', { type: 'button', class: `row${i === 0 && !long ? ' lead' : ''}${long ? ' long' : ''}`, title: t(words.copy), onclick: () => copy(value) },
-        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}` }, value));
+        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}`, dir: 'auto' }, value));
     }
   }
 }
@@ -156,7 +156,7 @@ function showTool(tool) {
   save('recent', [tool.id, ...load('recent', []).filter((id) => id !== tool.id)].slice(0, 6));
 
   const outputs = h('div', { class: 'outputs' });
-  const message = h('p', { role: 'status' });
+  const message = h('p', { role: 'status', dir: 'auto' });
   let latest = [], run = 0;
   const update = async () => {
     const mine = ++run;
@@ -192,7 +192,7 @@ function showTool(tool) {
     h('div', { class: 'title' }, h('h1', {}, t(tool.name)), star, h('button', { type: 'button', class: 'plain', onclick: () => { location.hash = ''; } }, t(words.all))),
     h('div', { class: 'bench' },
       h('form', { class: 'inputs', onsubmit: (e) => e.preventDefault() }, ...tool.fields.map((f) => control(tool, f, inputs, update)), flip || again ? h('div', { class: 'actions' }, flip, again) : null),
-      h('div', {}, message, outputs, tool.note ? h('p', { class: 'note' }, t(tool.note)) : null)),
+      h('div', {}, message, outputs, tool.note ? h('p', { class: 'note', dir: 'auto' }, t(tool.note)) : null)),
   );
   update();
 }
@@ -208,8 +208,8 @@ function guideParts(group, redraw) {
     install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, t(words.installNow)),
     h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, ...Object.entries(guides).map(([id, g]) => h('label', {},
       h('input', { type: 'radio', name: group, value: id, checked: id === device, onchange: () => { device = id; redraw(); document.querySelector(`input[name="${group}"]:checked`).focus(); } }), h('span', {}, t(g.name)))))),
-    h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, t(step)))),
-    ...guide.notes.map((note) => h('p', { class: 'note' }, t(note))),
+    h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, h('span', { dir: 'auto' }, t(step))))),
+    ...guide.notes.map((note) => h('p', { class: 'note', dir: 'auto' }, t(note))),
   ].filter(Boolean);
 }
 
@@ -234,12 +234,12 @@ function show() {
 }
 
 function drawWords() {
-  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   $('brand').textContent = t(words.brand);
   $('ask-label').textContent = t(words.ask);
-  ask.placeholder = t(words.placeholder);
-  $('lang').textContent = lang === 'zh' ? 'English' : '中文';
-  $('lang').lang = lang === 'zh' ? 'en' : 'zh-CN';
+  ask.placeholder = ['en', 'zh', 'zh-tw'].includes(currentLanguage()) ? t(words.placeholder) : '150 lb, 72 F, Base64…';
+  $('lang').value = currentLanguage();
+  $('lang').setAttribute('aria-label', t(words.language));
+  $('lang-code').textContent = currentLanguage().toUpperCase();
   drawOffline();
 }
 
@@ -279,9 +279,9 @@ function drawOffline() {
   $('panel').replaceChildren(...[
     h('h2', { id: 'panel-title' }, t(words.panel)),
     connected === 'offline' && h('p', { class: 'strong' }, t(words.nowOffline)),
-    h('p', { role: 'status' }, t(detail)),
+    h('p', { role: 'status', dir: 'auto' }, t(detail)),
     state === 'saving' && total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
-    state === 'saved' && h('p', { class: 'hint' }, t(words.keep)),
+    state === 'saved' && h('p', { class: 'hint', dir: 'auto' }, t(words.keep)),
     h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), panelButton(words.close, () => $('panel').close())),
     !install.installed && h('details', { open: guideOpen }, h('summary', {}, t(words.install)), h('div', { class: 'guide' }, ...guideParts('panel-device', drawOffline))),
   ].filter(Boolean));
@@ -306,7 +306,8 @@ main.addEventListener('click', (e) => {
   scrollTo(0, 0);
 });
 $('brand').addEventListener('click', (e) => { e.preventDefault(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
-$('lang').addEventListener('click', () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); drawWords(); show(); });
+$('lang').append(...Object.entries(languages).map(([code, name]) => h('option', { value: code }, name)));
+$('lang').addEventListener('change', async (e) => { await useLanguage(e.target.value); save('lang', currentLanguage()); drawWords(); show(); });
 addEventListener('hashchange', show);
 addEventListener('resize', drawRuler);
 

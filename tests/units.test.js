@@ -23,7 +23,7 @@ test('fractions and thousands separators', async () => {
 });
 test('bad numbers are explained, blank input is not an error', async () => {
   assert.match(await errorOf('weight', { value: 'abc', unit: 'lb' }), /number/);
-  assert.match(await errorOf('length', { value: '1,5', unit: 'm' }), /number/);
+  assert.match(await errorOf('length', { value: '1,5,2', unit: 'm' }), /number/);
   assert.match(await errorOf('length', { value: '1/0', unit: 'm' }), /number/);
   eq(await main('weight', { value: ' ', unit: 'lb' }), undefined);
 });

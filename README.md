@@ -1,6 +1,6 @@
 # Pocket Toolbox
 
-38 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in English and Chinese. What you type never leaves the device and is never stored.
+38 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in 49 languages. What you type never leaves the device and is never stored.
 
 ## Put it on GitHub Pages
 
@@ -38,5 +38,9 @@ npm run test:browser  # the real app with the network off
 ```
 
 To add a tool, write an object with `id`, `name`, `category`, `keywords`, `fields` and `run`, and add it to a list in `site/js/tools/`. The page, search and language switch pick it up. A new file must also be listed in `site/sw.js`; a test checks that.
+
+### Languages
+
+English and Chinese are written beside the code as `L(en, zh)` and cover everything. The other 47 each have a file in `site/js/lang/`, keyed by the English text. Unit and weekday names come from the browser. Text with no translation shows in English: mainly error messages, tool notes, some option names and the install guide. To correct a translation, edit that language's file; to translate more, add the same key to every file (a test checks they match).
 
 The typeface is Barlow Semi Condensed (SIL Open Font License, in `site/fonts/OFL.txt`).

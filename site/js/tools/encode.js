@@ -22,8 +22,8 @@ export function fromHex(text) {
   return /^([0-9a-f]{2})+$/i.test(s) ? Uint8Array.from(s.match(/../g), (p) => parseInt(p, 16)) : null;
 }
 
-const decoded = L('Decoded', '解码结果');
-const encoded = L('Encoded', '编码结果');
+const decoded = L('Result', '解码结果');
+const encoded = L('Result', '编码结果');
 const block = (label, value) => [{ label, value, kind: 'block' }];
 const textOrBytes = (bytes) => {
   const text = textOf(bytes);

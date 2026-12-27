@@ -1,8 +1,16 @@
-import { L, ToolError, parseNumber, formatNumber, blank, option, NUMBER_SOURCE } from './kit.js';
+import { L, ToolError, parseNumber, plainDigits, formatNumber, blank, option, NUMBER_SOURCE } from './kit.js';
+
+// Units whose names every browser knows in every language, so they need no translation here.
+const KNOWN = {
+  kg: 'kilogram', lb: 'pound', g: 'gram', oz: 'ounce', st: 'stone', m: 'meter', ft: 'foot', cm: 'centimeter', in: 'inch', mm: 'millimeter', km: 'kilometer', mi: 'mile', yd: 'yard',
+  c: 'celsius', f: 'fahrenheit', l: 'liter', ml: 'milliliter', ac: 'acre', ha: 'hectare', kmh: 'kilometer-per-hour', mph: 'mile-per-hour', ms: 'meter-per-second', fts: 'foot-per-second',
+  kml: 'kilometer-per-liter', byte: 'byte', bit: 'bit', mbit: 'megabit', gbit: 'gigabit', deg: 'degree',
+};
+const unitLabel = (id, en, zh) => ({ ...L(en, zh), unit: KNOWN[id] });
 
 // unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
 const u = (id, en, zh, size, pair, ...aliases) => ({
-  id, label: L(en, zh), pair, aliases: [id, en, zh, ...aliases],
+  id, label: unitLabel(id, en, zh), pair, aliases: [id, en, zh, ...aliases],
   toBase: (x) => x * size, fromBase: (x) => x / size,
 });
 
@@ -181,7 +189,7 @@ const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:\s*(
 
 /** Reads "150 lb", "8 oz to ml" or 5'11" and returns every reading, likeliest first. */
 export function readQuantity(text) {
-  const s = text.trim();
+  const s = plainDigits(text).trim();
   if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft' } }];
   const m = s.match(QUANTITY);
   if (!m) return [];
@@ -213,7 +221,7 @@ export const cooking = {
   note: L('Weights are typical. Brand and how tightly you pack the cup can shift them by 10% or more.', '重量为常见值，品牌和压实程度可能带来 10% 以上的差异。'),
   fields: [
     { id: 'value', type: 'number', label: L('Amount', '数值'), def: '1' },
-    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'cup', options: cookingUnits.map(([v, l]) => option(v, l)) },
+    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'cup', options: cookingUnits.map(([v, l]) => option(v, unitLabel(v, l.en, l.zh))) },
     { id: 'ingredient', type: 'select', label: L('Ingredient', '食材'), def: 'flour', options: ingredients.map(([v, l]) => option(v, l)) },
   ],
   run({ value, unit, ingredient }) {
@@ -221,6 +229,6 @@ export const cooking = {
     const perCup = ingredients.find(([v]) => v === ingredient)[2];
     const weight = parseNumber(value) * (unit in grams ? grams[unit] : cups[unit] * perCup);
     const show = (n) => formatNumber(Number(n.toPrecision(3)));
-    return cookingUnits.filter(([v]) => v !== unit).map(([v, label]) => ({ label, value: show(v in grams ? weight / grams[v] : weight / perCup / cups[v]) }));
+    return cookingUnits.filter(([v]) => v !== unit).map(([v, l]) => ({ label: unitLabel(v, l.en, l.zh), value: show(v in grams ? weight / grams[v] : weight / perCup / cups[v]) }));
   },
 };

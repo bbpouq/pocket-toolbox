@@ -34,12 +34,12 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 27 of 27 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 38 tools are saved on this device: 75 of 75 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Check again' }).click();
-  await panel.getByText('Only 26 of 27 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 74 of 75 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('27 of 27 files', { exact: false }).waitFor();
+  await panel.getByText('75 of 75 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -63,8 +63,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('27 of 27 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 27$/.test(s)));
+  await visit.getByRole('dialog').getByText('75 of 75 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 75$/.test(s)));
   await fresh.close();
 });
 
@@ -90,7 +90,7 @@ test('the install guide opens on the right device, and others can be chosen', as
     await visit.locator('#main .steps').getByText(step, { exact: false }).first().waitFor();
     await visit.getByRole('radio', { name: 'Mac' }).check();
     await visit.locator('#main .steps').getByText('Add to Dock', { exact: false }).waitFor();
-    await visit.getByRole('button', { name: '中文' }).click();
+    await visit.locator('#lang').selectOption('zh');
     await visit.locator('#main .steps').getByText('添加到程序坞', { exact: false }).waitFor();
     assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
     await phone.close();
@@ -111,6 +111,33 @@ test('the offline panel holds the guide, and keeps it open while the panel updat
   await panel.getByText('You’re offline', { exact: false }).waitFor();
   assert.ok(await panel.getByText('Tap Install and create shortcut', { exact: false }).isVisible());
   await panel.getByRole('button', { name: 'Close' }).click();
+  await phone.close();
+});
+
+test('all 49 languages fit a small phone, on the main views', async () => {
+  const phone = await browser.newContext({ locale: 'de-DE', viewport: { width: 360, height: 740 } });
+  const visit = await phone.newPage();
+  await visit.goto(site.url);
+  await visit.getByRole('link', { name: 'Gewicht' }).waitFor();
+  const codes = await visit.locator('#lang option').evaluateAll((all) => all.map((o) => o.value));
+  assert.equal(codes.length, 49);
+  const wide = [];
+  for (const code of codes) {
+    await visit.locator('#lang').selectOption(code);
+    await visit.waitForFunction((c) => document.getElementById('lang-code').textContent === c.toUpperCase(), code);
+    for (const view of ['', 'case', 'weight', 'qr', 'install']) {
+      await visit.evaluate((v) => { location.hash = v; }, view);
+      await visit.waitForTimeout(30);
+      const cut = await visit.evaluate(() => { const s = document.getElementById('status'); return s.scrollWidth > s.clientWidth + 1 || s.scrollHeight > s.clientHeight + 1; });
+      if (cut && !view) wide.push(`${code} status text is cut off`);
+      const width = await visit.evaluate(() => Math.max(document.documentElement.scrollWidth, document.querySelector('.bar').scrollWidth + 40));
+      if (width > 360) wide.push(`${code} ${view || 'home'} ${width}`);
+    }
+  }
+  assert.deepEqual(wide, []);
+  await visit.locator('#lang').selectOption('ar');
+  await visit.reload();
+  await visit.waitForFunction(() => document.documentElement.dir === 'rtl');
   await phone.close();
 });
 
@@ -177,6 +204,13 @@ test('with the server gone and the network off', async (t) => {
     await open('#install');
     await page.locator('#main .steps li').first().waitFor();
   });
+  await t.test('a language never used before still loads', async () => {
+    await open('#weight');
+    await page.locator('#lang').selectOption('ja');
+    await page.getByRole('heading', { name: '重さ' }).waitFor();
+    await page.locator('#lang').selectOption('en');
+    await page.getByRole('heading', { name: 'Weight' }).waitFor();
+  });
   await t.test('hashes work', async () => {
     await open('#hash');
     await page.fill('#f-text', 'my secret');
@@ -184,7 +218,7 @@ test('with the server gone and the network off', async (t) => {
   });
   await t.test('favorites and language are kept; typed text is not', async () => {
     await page.getByRole('button', { name: 'Add to favorites' }).click();
-    await page.getByRole('button', { name: '中文' }).click();
+    await page.locator('#lang').selectOption('zh');
     await page.getByRole('heading', { name: '哈希值' }).waitFor();
     await open(''); await page.reload();
     await page.evaluate(() => { location.hash = ''; });

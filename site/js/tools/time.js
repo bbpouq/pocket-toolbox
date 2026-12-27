@@ -115,7 +115,7 @@ function addMonths(ms, n) {
 }
 const today = () => nowWall(10);
 const dateField = (id, label) => ({ id, type: 'date', label, def: today });
-const weekday = (ms) => ['en', 'zh'].reduce((o, l) => ({ ...o, [l]: new Date(ms).toLocaleDateString(l, { weekday: 'long', timeZone: 'UTC' }) }), {});
+const weekday = (ms) => ({ ...['en', 'zh'].reduce((o, l) => ({ ...o, [l]: new Date(ms).toLocaleDateString(l, { weekday: 'long', timeZone: 'UTC' }) }), {}), weekday: ms });
 
 const datediff = {
   id: 'datediff', name: L('Days between dates', '日期间隔'), category: 'time', keywords: ['date difference', 'countdown', 'age', 'how long', '倒计时', '相差', '年龄'],
@@ -131,7 +131,7 @@ const datediff = {
     for (let t = start + Math.floor(days / 7) * 7 * DAY; t < end; t += DAY) if (new Date(t).getUTCDay() % 6) weekdays++;
     const row = (en, zh, ven, vzh) => ({ label: L(en, zh), value: vzh ? L(ven, vzh) : ven });
     return [
-      row('Days', '天数', String((b - a) / DAY)),
+      { label: { ...L('Days', '天数'), unit: 'day' }, value: String((b - a) / DAY) },
       row('Weeks and days', '周加天', `${Math.floor(days / 7)} weeks, ${days % 7} days`, `${Math.floor(days / 7)} 周 ${days % 7} 天`),
       row('Years, months, days', '年月日', `${y} years, ${m} months, ${d} days`, `${y} 年 ${m} 个月 ${d} 天`),
       row('Weekdays (Mon to Fri)', '工作日（周一至周五）', String(weekdays)),
@@ -146,7 +146,7 @@ const dateadd = {
   fields: [
     dateField('date', L('Start date', '起始日期')),
     { id: 'amount', type: 'number', label: L('Add (use − to go back)', '加上（负数为往前）'), def: '30' },
-    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'day', options: [option('day', L('Days', '天')), option('week', L('Weeks', '周')), option('month', L('Months', '月')), option('year', L('Years', '年'))] },
+    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'day', options: [option('day', { ...L('Days', '天'), unit: 'day' }), option('week', { ...L('Weeks', '周'), unit: 'week' }), option('month', { ...L('Months', '月'), unit: 'month' }), option('year', { ...L('Years', '年'), unit: 'year' })] },
   ],
   run({ date, amount, unit }) {
     if (blank(date) || blank(amount)) return [];

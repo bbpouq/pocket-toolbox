@@ -8,14 +8,31 @@ export class ToolError extends Error {
   constructor(en, zh) { super(en); this.text = L(en, zh); }
 }
 
-const NUMBER = String.raw`[-+−]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?`;
+const NUMBER = String.raw`[-+−]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|\.\d+)(?:e[-+]?\d+)?`;
 export const NUMBER_SOURCE = String.raw`(?:[-+−]?\d+\s+\d+/\d+|[-+−]?\d+/\d+|${NUMBER})`;
 const whole = new RegExp(`^${NUMBER_SOURCE}$`, 'i');
 
-/** Reads 1,234.5, 1/2, 1 1/2 and 1e3. */
+// The zero of each set of digits that phone keyboards in our languages can type.
+const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xe50, 0xff10];
+/** ١٢٫٥ and १२.५ as 12.5. */
+export const plainDigits = (text) => String(text).replace(/\p{Nd}/gu, (d) => {
+  const c = d.codePointAt(0), zero = ZEROS.find((z) => c >= z && c < z + 10);
+  return zero ? String(c - zero) : d;
+}).replace(/٫/g, '.').replace(/٬/g, ',');
+
+// Whether 1,500 means one and a half (as in German) or fifteen hundred (as in English).
+let decimalComma = false;
+export const setDecimalComma = (on) => { decimalComma = on; };
+function dropCommas(s) {
+  const commas = s.split(',').length - 1;
+  const isDecimal = commas === 1 && !s.includes('.') && (decimalComma || !/,\d{3}(?!\d)/.test(s));
+  return isDecimal ? s.replace(',', '.') : s.replace(/,/g, '');
+}
+
+/** Reads 1,234.5, 1,5, 1/2, 1 1/2 and 1e3. */
 export function parseNumber(text) {
-  const s = String(text).trim();
-  const plain = s.replace(/−/g, '-').replace(/,/g, '');
+  const s = plainDigits(text).trim();
+  const plain = dropCommas(s.replace(/−/g, '-'));
   const sign = plain.startsWith('-') ? -1 : 1;
   const fraction = plain.match(/^[-+]?(?:(\d+)\s+)?(\d+)\/(\d+)$/);
   const n = fraction ? sign * (Number(fraction[1] ?? 0) + fraction[2] / fraction[3]) : Number(plain);
