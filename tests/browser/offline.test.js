@@ -190,6 +190,18 @@ test('questions of ordinary length fit the box without being cut off', async () 
   }
 });
 
+test('the logo goes home, and its blade comes to rest fully out', async () => {
+  const fresh = await browser.newContext({ locale: 'zh-CN', viewport: { width: 360, height: 700 } });
+  const visit = await fresh.newPage();
+  await visit.goto(`${site.url}#weight`);
+  await visit.getByRole('link', { name: '口袋工具箱' }).click();
+  await visit.locator('.lead a').first().waitFor();
+  await visit.waitForFunction(() => document.getElementById('blade').getAnimations().length === 0);
+  const [blade, name] = await visit.evaluate(() => ['blade', 'brand-name'].map((id) => document.getElementById(id).getBoundingClientRect().width));
+  assert.ok(Math.abs(blade - name) < 1, `${blade} and ${name}`);
+  await fresh.close();
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();

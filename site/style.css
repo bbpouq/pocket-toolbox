@@ -2,7 +2,7 @@
 @font-face { font-family: Tape; font-weight: 500; src: url(fonts/Medium.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Tape; font-weight: 700; src: url(fonts/Bold.woff) format("woff"); font-display: swap; }
 
-/* Yellow blade, black print, black case. Red is the plate behind the name, the line that marks your amount, or a mistake. */
+/* Yellow blade, black print, black case. Red is the logo, the line that marks your amount, or a mistake. */
 :root {
   color-scheme: light dark;
   --tape: #ffc917; --print: #1a1914; --line-red: #d3210f;
@@ -33,10 +33,16 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .tape { background: var(--tape); color: var(--print); padding-top: env(safe-area-inset-top); }
 .tape :focus-visible { outline-color: var(--print); }
 .bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-.brand { flex: none; margin-inline-end: auto; padding: 7px 13px; background: var(--line-red); color: #fff; font-weight: 700; font-size: 20px; line-height: 1.25; transition: background-color .18s ease-out; }
-.brand:active { background: var(--print); }
-@media (hover: hover) { .brand:hover { background: var(--print); } }
-@media (prefers-reduced-motion: reduce) { .brand { transition: none; } }
+/* The logo: 口, the first character of the name, drawn as the case of a tape measure. Its blade carries the name. */
+.brand { flex: none; display: flex; align-items: flex-end; margin-inline-end: auto; }
+.case { flex: none; width: 40px; height: 40px; fill: var(--line-red); }
+[dir="rtl"] .case { transform: scaleX(-1); }
+.name-on-tape { display: grid; gap: 3px; }
+.name-on-tape > span { padding-inline: 9px 6px; font-weight: 700; font-size: 20px; line-height: 1.2; white-space: nowrap; }
+.blade { position: relative; display: block; height: 11px; border-top: 3px solid var(--print);
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--print) 4px 6px) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(90deg, transparent 0 28px, var(--print) 28px 30px) 0 0 / 100% 8px no-repeat; }
+.blade::after { content: ""; position: absolute; top: -3px; inset-inline-end: 0; width: 5px; height: 14px; background: var(--line-red); }
+
 .status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
 .status::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
 .status[data-state="saved"]::before, .status[data-state="offline"]::before { width: 7px; height: 12px; border-width: 0 2px 2px 0; border-radius: 0; transform: translateY(-2px) rotate(45deg); }
@@ -248,7 +254,8 @@ pre .cut { background: var(--cut); }
 @media (max-width: 760px) {
   main { padding-top: 24px; }
   .bar { gap: 6px; }
-  .brand { padding-inline: 11px; font-size: 18px; }
+  .name-on-tape > span { padding-inline: 7px 5px; font-size: 18px; }
+  .case { width: 37px; height: 37px; }
   .status { font-size: 15px; padding: 0 6px; }
   .lead { grid-template-columns: 1fr 1fr; }
   .lead a { min-height: 132px; padding: 14px; font-size: 18px; }
@@ -268,4 +275,10 @@ pre .cut { background: var(--cut); }
   .two-way > .tool { margin: 0; justify-self: center; transform: rotate(90deg); }
   .two-way textarea, .two-way pre { min-height: 130px; }
   .two-way .results { margin-top: -44px; }
+}
+@media (max-width: 385px) {
+  .case { width: 33px; height: 33px; }
+  .name-on-tape > span { padding-inline: 6px 4px; font-size: 16px; }
+  .name-on-tape { gap: 2px; }
+  .status { font-size: 14px; gap: 5px; padding: 0 2px; }
 }
