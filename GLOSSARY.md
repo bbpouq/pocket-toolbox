@@ -23,3 +23,11 @@ _Avoid_: Match, search hit
 **Reading**:
 One way to understand an ambiguous measurement. "8 oz" has two: a weight and a volume.
 _Avoid_: Guess
+
+**Answer**:
+What the **Smart box** shows for a question it understood: a headline value and, for units, a few everyday ones beside it.
+_Avoid_: Result, match
+
+**Notice**:
+The one sentence shown in place of an **Answer** when there is none: not understood, not supported, or a mistake in the input.
+_Avoid_: Error, warning

@@ -1,0 +1,90 @@
+// The box on the home page: one question in, what to show out.
+import { L } from '../tools/kit.js';
+import { runTool, getTool } from '../tools/index.js';
+import { suggest, searchTools, similarTools } from '../smart.js';
+import { calculate } from './calculator.js';
+import { digitsFirst } from './chinese.js';
+import { readClock } from './clock.js';
+import { readTip, readCooking, isMoney } from './everyday.js';
+
+export const notices = {
+  unknown: L('Didn’t understand that.', '没看懂。'),
+  money: L('This app works offline, so it can’t look up exchange rates.', '本应用离线运行，无法查询汇率。'),
+};
+const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
+
+const CHINESE_UNITS = new Set(['jin', 'mu']);
+
+/** Turns a tool's outputs into rows, with the units people reach for beside the headline. */
+async function fromTool({ tool: id, inputs }, chinese) {
+  const tool = getTool(id), outputs = await runTool(id, inputs);
+  if (!outputs.length) return null;
+  const row = (o) => ({ label: o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
+  const others = tool.units ? tool.everyday(outputs.filter((o, i) => i === 0 || chinese || !CHINESE_UNITS.has(o.id)), inputs).slice(0, 3) : [];
+  return { tool: id, inputs, rows: [outputs[0], ...others].map(row) };
+}
+
+async function understand(text, now, chinese) {
+  const s = digitsFirst(text);
+
+  const tips = readTip(s);
+  if (tips) {
+    return tips.map(({ rate, bill, tip, total }) => ({
+      tool: 'percent', inputs: { a: String(rate), b: bill }, together: true, detail: [`${rate}%`],
+      rows: [{ label: L('Tip', '小费'), shown: tip }, { label: L('Total', '总额'), shown: total }],
+    }));
+  }
+  if (isMoney(s)) return { notice: notices.money };
+
+  const cooking = readCooking(s);
+  if (cooking) {
+    const { value, unit, ingredient, name } = cooking;
+    if (ingredient) return [{ ...await fromTool({ tool: 'cooking', inputs: { value, unit, ingredient } }, chinese), detail: [name], rewrite: (v) => `${v} ${unit} ${name}` }];
+    return [{ ...await fromTool({ tool: 'volume', inputs: { value, unit } }, chinese), note: { ...L('No weight on file for “{0}”, so here is the volume.', '没有“{0}”的克数，这里只给出体积。'), args: [name] } }];
+  }
+
+  const clock = readClock(s, now);
+  if (clock) {
+    const { from, to, when, shown, date, day } = clock;
+    return [{ tool: 'timezone', inputs: from ? { when, from: from.zone, to: to.zone } : { to: to.zone }, detail: [to.name, date], rows: [{ label: from ? days[day] : undefined, shown }] }];
+  }
+
+  const sum = calculate(s);
+  if (sum !== null) return [{ rows: [{ shown: String(Number(sum.toPrecision(10))) }] }];
+
+  const found = suggest(s);
+  if (found[0]?.generic) return null;
+  const answers = [];
+  for (const one of found.slice(0, 5)) {
+    try { answers.push(await fromTool(one, chinese)); } catch (e) {
+      if (!e.text) throw e;
+      // The likeliest reading is right but the input has a mistake in it: say what the mistake is.
+      if (one === found[0]) return { notice: e.text, open: one };
+    }
+  }
+  return answers.filter(Boolean);
+}
+
+/**
+ * Answers whatever was typed or pasted. nameOf gives a tool's name in the language on screen; chinese adds 斤 and 亩 to the units
+ * offered beside an answer. Resolves to:
+ *   answers   [{ tool?, inputs?, rows: [{ label?, shown, exact?, kind? }], together?, detail?, note?, rewrite? }], likeliest first.
+ *             rows[0] is the headline; together means every row is part of it. exact is there when shown was rounded.
+ *   notice    why there is no answer, in place of one; open is then the tool that shows more, if any
+ *   tools     tools the text names, or comes close to naming
+ *   encoders  tools that will take any text at all, for text that wasn't understood
+ */
+export async function ask(text, { now = Date.now(), nameOf, chinese = false } = {}) {
+  const s = text.trim(), empty = { answers: [], tools: [], encoders: [] };
+  if (!s) return empty;
+  const named = searchTools(s, nameOf);
+  let found;
+  try { found = await understand(s, now, chinese); } catch (e) {
+    if (!e.text) throw e;
+    found = { notice: e.text };
+  }
+  if (Array.isArray(found) && found.length) return { ...empty, answers: found, tools: named };
+  if (found?.notice) return { ...empty, notice: found.notice, open: found.open, tools: named };
+  const encoders = suggest(s).filter((x) => x.generic);
+  return named.length ? { ...empty, tools: named, encoders } : { ...empty, notice: notices.unknown, tools: similarTools(s, nameOf), encoders };
+}

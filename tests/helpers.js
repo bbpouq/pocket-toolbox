@@ -11,6 +11,6 @@ export async function run(id, inputs) {
 export const main = async (id, inputs) => (await runTool(id, inputs))[0]?.value;
 /** The English error a tool reports for bad input. */
 export async function errorOf(id, inputs) {
-  try { await runTool(id, inputs); } catch (e) { return e.text?.en ?? `CRASH ${e.stack}`; }
+  try { await runTool(id, inputs); } catch (e) { return e.text?.en.replace(/\{(\d)\}/g, (_, i) => e.text.args[i]) ?? `CRASH ${e.stack}`; }
   return null;
 }

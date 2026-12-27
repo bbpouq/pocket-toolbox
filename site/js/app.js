@@ -1,8 +1,8 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
-import { suggest, searchTools } from './smart.js';
+import { ask as answer } from './ask/index.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
-import { languages, currentLanguage, pickLanguage, useLanguage, t } from './language.js';
+import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
 import { load, save } from './store.js';
 import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
@@ -10,6 +10,7 @@ import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
+import { createLanguageMenu } from './languages-menu.js';
 
 const main = $('main'), ask = $('ask'), stage = $('stage');
 await useLanguage(load('lang', null) ?? pickLanguage());
@@ -42,26 +43,66 @@ function showHome() {
 }
 
 let turn = 0;
+/** One number or text that copies itself when tapped. */
+const copyable = (row, cls = '') => {
+  const text = t(row.shown);
+  return h('button', { type: 'button', class: `copyable ${cls}`, title: t(words.copy), onclick: () => copy(text) },
+    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null);
+};
+/** Opens a tool with its fields already filled in. */
+const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => { memory.set(id, { ...startInputs(id), ...inputs }); ask.value = ''; } });
+
+function renderAnswer(a, i) {
+  const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
+  const headline = lead.kind === 'svg' ? h('span', { class: 'value' }, t(words.makeQr)) : copyable(lead, 'headline');
+  return h('li', { class: `answer-item${codes && t(lead.shown).length > 24 ? ' long' : ''}` },
+    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : headline,
+    a.note ? h('p', { class: 'note', dir: 'auto' }, t(a.note)) : null,
+    i === 0 && lead.exact ? h('details', { class: 'precise' }, h('summary', {}, t(words.exact)), copyable({ shown: lead.exact })) : null,
+    i === 0 && !a.together && others.length ? h('div', { class: 'also' }, others.map((row) => copyable(row))) : null,
+    a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null);
+}
+
 async function showAnswers(text) {
   const mine = ++turn;
-  const found = searchTools(text, (tool) => t(tool.name));
-  const suggestions = suggest(text);
-  const answers = (await Promise.all(suggestions.slice(0, 7).map(async (s) => {
-    try { return { ...s, output: (await runTool(s.tool, s.inputs))[0] }; } catch { return null; }
-  }))).filter((s) => s?.output);
+  const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
   if (mine !== turn) return;
 
-  const best = answers[0], tool = best && getTool(best.tool);
+  const best = answers[0], tool = best?.tool && getTool(best.tool);
   tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
-  pulled = (value) => { ask.value = `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; showAnswers(ask.value); };
+  pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
 
-  const list = h('ul', { class: 'answers' }, answers.map(({ tool: id, inputs, output }) => h('li', {},
-    h('a', { href: `#${id}`, onclick: () => { memory.set(id, { ...startInputs(id), ...inputs }); ask.value = ''; } },
-      h('span', { class: 'value', dir: 'auto' }, output.kind === 'svg' ? t(words.makeQr) : t(output.value).slice(0, 200), getTool(id).units ? h('span', { class: 'unit' }, ` ${t(output.label)}`) : null),
-      h('span', { class: 'what' }, t(getTool(id).name))))));
-  const parts = [answers.length > 0 && list, found.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(found.slice(0, 8)))].filter(Boolean);
-  if (found.length && suggestions[0]?.generic) parts.reverse();
-  main.replaceChildren(...(parts.length ? parts : [h('p', { class: 'idle', dir: 'auto' }, t(words.nothing))]));
+  main.replaceChildren(...[
+    notice && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
+    open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
+    answers.length > 0 && h('ul', { class: 'answers' }, answers.map(renderAnswer)),
+    named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
+    encoders.length > 0 && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
+  ].filter(Boolean));
+}
+
+/** Long questions shrink to fit the box. */
+const fitAsk = () => {
+  const text = ask.value || ask.placeholder;
+  // Chinese characters are about twice as wide as letters.
+  ask.style.setProperty('--length', Math.max(text.length + (text.match(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/g)?.length ?? 0), 6));
+};
+
+/* While the box is empty it runs once through a few things to try. */
+let exampleTimer;
+function showExamples() {
+  clearInterval(exampleTimer);
+  const list = words.examples[currentLanguage().startsWith('zh') ? 'zh' : 'en'];
+  let i = 0;
+  ask.placeholder = list[0];
+  fitAsk();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  exampleTimer = setInterval(() => {
+    if (ask.value || ask.hidden) return;
+    ask.placeholder = list[++i % list.length];
+    fitAsk();
+    if (i === list.length) clearInterval(exampleTimer);
+  }, 3500);
 }
 
 /* Tools */
@@ -261,25 +302,23 @@ function show() {
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
+  fitAsk();
   if (ask.value.trim()) showAnswers(ask.value); else showHome();
 }
 
 function drawWords() {
   $('brand').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
-  ask.placeholder = '150 lb';
-  $('lang').value = currentLanguage();
-  $('lang').setAttribute('aria-label', t(words.language));
-  $('lang-code').textContent = currentLanguage().toUpperCase();
+  showExamples();
+  languageMenu.draw();
   drawOffline();
 }
 
-$('lang').append(...Object.entries(languages).map(([code, name]) => h('option', { value: code }, name)));
-$('lang').addEventListener('change', async (e) => { await useLanguage(e.target.value); save('lang', currentLanguage()); drawWords(); show(); });
-ask.addEventListener('input', show);
+const languageMenu = createLanguageMenu(async (code) => { save('lang', code); await useLanguage(code); drawWords(); show(); });
+ask.addEventListener('input', () => { fitAsk(); show(); });
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) main.querySelector('.answers a, .links a')?.click();
-  if (e.key === 'Escape') { ask.value = ''; show(); }
+  if (e.key === 'Escape') { ask.value = ''; fitAsk(); show(); }
 });
 addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.target.closest('input, textarea, select')) return;

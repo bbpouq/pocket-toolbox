@@ -1,0 +1,88 @@
+import './helpers.js';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ask } from '../site/js/ask/index.js';
+const eq = assert.equal;
+const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
+const WINTER = Date.UTC(2026, 0, 15, 20), SUMMER = Date.UTC(2026, 6, 15, 20);
+/** What someone sees first, as one line of Chinese. */
+async function seen(text, now = WINTER) {
+  const r = await ask(text, { now });
+  if (r.notice) return zh(r.notice);
+  const a = r.answers[0];
+  if (!a) return `工具：${r.tools[0]?.id}`;
+  return a.rows.filter((x, i) => i === 0 || a.together).map((x) => [zh(x.label), zh(x.shown)].filter(Boolean).join(' ')).join('，');
+}
+const table = async (rows) => { for (const [text, expected, now] of rows) eq(await seen(text, now), expected, text); };
+
+test('R1 arithmetic', () => table([
+  ['2+2', '4'], ['(3+4)*2/7', '2'], ['0.1+0.2', '0.3'], ['1/0', '不能除以 0。'], ['3×（4+5）', '27'], ['100-20', '80'], ['12÷4=', '3'], ['-3+5', '2'],
+  ['1,000*3', '3000'], ['2*-3', '-6'], ['64*15%', '9.6'], ['100 - 20 - 30', '50'], ['3x4', '12'], ['1/3', '0.3333333333'], ['5/(2-2)', '不能除以 0。'],
+]));
+test('R2 tips', () => table([
+  ['15% tip on 64', '小费 9.60，总额 73.60'], ['$64 小费 15%', '小费 9.60，总额 73.60'], ['15% tip on $64', '小费 9.60，总额 73.60'], ['64 20% tip', '小费 12.80，总额 76.80'], ['tip 18% on 33.33', '小费 6.00，总额 39.33'], ['小费 64 15%', '小费 9.60，总额 73.60'],
+]));
+test('R3 cups and spoons of an ingredient', () => table([
+  ['2 cups flour', '克 240'], ['两杯面粉', '克 240'], ['1 cup of butter', '克 226'], ['半杯糖', '克 99'], ['2 tbsp honey', '克 42'], ['100 g flour', '杯（美制） 0.833'], ['1 1/2 cups milk', '克 341'], ['一杯半牛奶', '克 341'],
+]));
+test('R3 an ingredient without a weight gives the volume and says why', async () => {
+  const r = await ask('2 cups spinach');
+  eq(r.answers[0].rows[0].shown, '473.18');
+  eq(zh(r.answers[0].note), '没有“spinach”的克数，这里只给出体积。');
+});
+test('R4 times between cities', () => table([
+  ['3pm Seattle in Beijing', '次日 07:00'], ['3pm Seattle in Beijing', '次日 06:00', SUMMER], ['15:00 Seattle to Beijing', '次日 07:00'], ['下午3点 西雅图 北京', '次日 07:00'], ['西雅图下午三点半是北京几点', '次日 07:30'],
+  ['9am Beijing in Seattle', '前一天 17:00'], ['9:30 am London to Paris', '当天 10:30'], ['3pm PST to Tokyo', '次日 08:00'], ['8点 北京 罗马', '没看懂。'], ['8:00 Beijing Rome', '当天 01:00'],
+]));
+test('R4 the time somewhere now', async () => {
+  for (const text of ['北京现在几点', 'now in Beijing', 'what time is it in Beijing?', '现在北京时间', 'time in Beijing']) {
+    const [a] = (await ask(text, { now: WINTER })).answers;
+    assert.deepEqual([a.rows[0].shown, a.detail], ['04:00', [text.includes('北京') ? '北京' : 'Beijing', '2026-01-16']], text);
+  }
+});
+test('R5 admits what it doesn’t understand, and money', async () => {
+  await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
+  const r = await ask('hello');
+  assert.deepEqual(r.answers, []);
+  assert.ok(r.encoders.map((e) => e.tool).includes('base64') && r.encoders.map((e) => e.tool).includes('hash'));
+  eq((await ask('wieght')).tools[0].id, 'weight');
+  eq((await ask('convert temperature please')).tools[0].id, 'temperature');
+});
+test('R6 sensible precision, with the exact value to hand', async () => {
+  await table([['150 lb', '千克 68.04'], ['72 F', '摄氏度 22.2'], ['1 g to oz', '盎司 0.0353'], ['98.6 F', '摄氏度 37'], ['1 mm to km', '公里 0.000001'], ['1 gib to byte', '字节 1073741824'], ['100 kg to lb', '磅 220.46'], ['32.5 F', '摄氏度 0.3'], ['100 C to K', '开尔文 373.2'], ['-300 C', '低于绝对零度（−273.15 °C，−459.67 °F）。']]);
+  const [row] = (await ask('150 lb')).answers[0].rows;
+  eq(row.exact, '68.0388555');
+  eq((await ask('10 ft to in')).answers[0].rows[0].exact, undefined);
+});
+test('R7 two or three everyday units come along', async () => {
+  for (const text of ['150 lb', '180 cm', '1 gal', '60 mph', '1000 sq ft', '30 mpg', '2 cups flour']) {
+    const n = (await ask(text)).answers[0].rows.length - 1;
+    assert.ok(n >= 2 && n <= 3, `${text}: ${n}`);
+  }
+  eq((await ask('180 cm')).answers[0].rows[1].shown, '5 ft 10.87 in');
+});
+test('斤 is offered beside an answer only in Chinese', async () => {
+  const units = async (chinese) => (await ask('150 lb', { chinese })).answers[0].rows.map((r) => r.label.en);
+  assert.ok((await units(true)).includes('Jin'));
+  assert.ok(!(await units(false)).includes('Jin'));
+});
+test('R8 Chinese numbers', () => table([
+  ['三斤', '千克 1.5'], ['一斤半', '千克 0.75'], ['半斤', '千克 0.25'], ['二两', '克 100'], ['两斤', '千克 1'], ['十二斤', '千克 6'], ['三斤二两', '千克 1.6'], ['一百五十磅', '千克 68.04'], ['一点五公斤', '磅 3.31'], ['三千克', '磅 6.61'], ['两千米', '英里 1.24'], ['二十摄氏度', '华氏度 68'], ['兩斤', '千克 1'],
+]));
+test('R9 broken JSON points at the mistake', async () => {
+  await table([['{"a":1,}', '第 7 个字符是多余的逗号。'], ['[1,2,]', '第 5 个字符是多余的逗号。']]);
+  eq((await ask('{"a":1,}')).open.tool, 'json');
+  assert.match(await seen('{"a" 1}'), /1/);
+});
+test('what 2.0 understood still works', () => table([
+  ['150磅', '千克 68.04'], [`5'11"`, '米 1.8'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
+  ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['0xff', '十进制 255'], ['3/4 cup', '毫升 177.44'], ['8 oz to ml', '毫升 236.59'],
+]));
+test('naming a tool finds it', async () => { for (const [text, id] of [['hash', 'hash'], ['二维码', 'qr'], ['password', 'password'], ['tip', 'percent'], ['time', 'timezone']]) { const r = await ask(text); eq(r.notice, undefined, text); eq(r.tools[0].id, id); } });
+test('nothing crashes, whatever is typed', async () => {
+  for (const text of ['', ' ', '(', ')', '1+', '+', '((((1', '1..2+3', '%', '15% tip', 'tip on', '小费', '一', '半', '点', '两两', '3pm', 'now', 'in Beijing', '25:00 Seattle Beijing', '下午 北京', '1 cup', 'cup flour', '杯', '$', '{', '[', '9'.repeat(400) + '+1', '1+'.repeat(500) + '1', '('.repeat(5000), '🍄+🍄', '2:30am 2026']) {
+    const r = await ask(text, { now: WINTER });
+    assert.ok(Array.isArray(r.answers), text.slice(0, 20));
+    for (const a of r.answers) for (const row of a.rows) assert.doesNotMatch(String(zh(row.shown)), /NaN|undefined|Infinity/, text.slice(0, 20));
+  }
+});
