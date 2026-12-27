@@ -1,0 +1,16 @@
+{
+  "name": "Pocket Toolbox",
+  "short_name": "Toolbox",
+  "description": "Unit converters, encoders, decoders and text tools that work with no connection.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffc917",
+  "theme_color": "#ffc917",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

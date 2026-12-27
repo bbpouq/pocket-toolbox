@@ -1,0 +1,33 @@
+# Pocket Toolbox
+
+38 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in English and Chinese. What you type never leaves the device and is never stored.
+
+## Put it on GitHub Pages
+
+1. Create an empty repository on GitHub, for example `pocket-toolbox`.
+2. In this folder:
+   ```sh
+   git remote add origin https://github.com/YOUR-NAME/pocket-toolbox.git
+   git push -u origin main
+   ```
+3. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
+4. Open the **Actions** tab and run **Test and deploy** once (the first push may have failed because Pages was still off).
+
+The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push to `main` runs the tests and deploys, and installed copies offer the update.
+
+## Install it on a phone or computer
+
+Open the address once and wait for "Works offline" at the top. On iPhone: Share, then Add to Home Screen, then open it from there once while still online. In Chrome or Edge: the install icon in the address bar.
+
+## Work on it
+
+```sh
+npm start             # preview at http://localhost:8080/sub/
+npm test              # logic tests, nothing to install (Node 22+)
+npm install && npx playwright install chromium
+npm run test:browser  # the real app with the network off
+```
+
+To add a tool, write an object with `id`, `name`, `category`, `keywords`, `fields` and `run`, and add it to a list in `site/js/tools/`. The page, search and language switch pick it up. A new file must also be listed in `site/sw.js`; a test checks that.
+
+The typeface is Barlow Semi Condensed (SIL Open Font License, in `site/fonts/OFL.txt`).

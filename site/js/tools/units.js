@@ -1,0 +1,226 @@
+import { L, ToolError, parseNumber, formatNumber, blank, option, NUMBER_SOURCE } from './kit.js';
+
+// unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
+const u = (id, en, zh, size, pair, ...aliases) => ({
+  id, label: L(en, zh), pair, aliases: [id, en, zh, ...aliases],
+  toBase: (x) => x * size, fromBase: (x) => x / size,
+});
+
+// Offsets leave floating-point dust such as 5.7e-14 where the answer is 0.
+const tidy = (x) => Number(x.toFixed(9));
+
+const measures = [
+  { id: 'weight', name: L('Weight', '重量'), start: ['150', 'lb'], units: [
+    u('kg', 'Kilograms', '千克', 1, 'lb', 'kilogram', 'kilo', 'kilos', 'kgs', '公斤'),
+    u('lb', 'Pounds', '磅', 0.45359237, 'kg', 'lbs', 'pound', 'lb.'),
+    u('g', 'Grams', '克', 0.001, 'oz', 'gram'),
+    u('oz', 'Ounces', '盎司', 0.028349523125, 'g', 'ounce'),
+    u('mg', 'Milligrams', '毫克', 1e-6, 'g', 'milligram'),
+    u('st', 'Stone', '英石', 6.35029318, 'kg', 'stones'),
+    u('t', 'Tonnes', '吨', 1000, 'ton', 'tonne', 'metric ton', '公吨'),
+    u('ton', 'US tons', '美吨', 907.18474, 't', 'tons', 'short ton', 'US ton'),
+    u('jin', 'Jin', '斤', 0.5, 'kg', '市斤'),
+    u('liang', 'Liang', '两', 0.05, 'g'),
+  ] },
+  { id: 'length', name: L('Length', '长度'), start: ['10', 'ft'], units: [
+    u('m', 'Meters', '米', 1, 'ft', 'meter', 'metre', 'meters', '公尺'),
+    u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎'),
+    u('cm', 'Centimeters', '厘米', 0.01, 'in', 'centimeter', 'centimeters', 'centimetre', '公分'),
+    u('in', 'Inches', '英寸', 0.0254, 'cm', 'inch', '"', '″', '”', '寸'),
+    u('mm', 'Millimeters', '毫米', 0.001, 'in', 'millimeter', 'millimeters', 'millimetre'),
+    u('km', 'Kilometers', '公里', 1000, 'mi', 'kilometer', 'kilometers', 'kilometre', 'kms', '千米'),
+    u('mi', 'Miles', '英里', 1609.344, 'km', 'mile'),
+    u('yd', 'Yards', '码', 0.9144, 'm', 'yard', 'yds'),
+    u('nmi', 'Nautical miles', '海里', 1852, 'km', 'nautical mile'),
+    u('li', 'Li', '里', 500, 'km', '华里'),
+  ] },
+  { id: 'temperature', name: L('Temperature', '温度'), start: ['72', 'f'], min: 0, units: [
+    { ...u('c', 'Celsius', '摄氏度', 1, 'f', '°c', '℃', 'centigrade'), toBase: (x) => x + 273.15, fromBase: (k) => tidy(k - 273.15) },
+    { ...u('f', 'Fahrenheit', '华氏度', 1, 'c', '°f', '℉'), toBase: (x) => (x + 459.67) * 5 / 9, fromBase: (k) => tidy(k * 9 / 5 - 459.67) },
+    u('k', 'Kelvin', '开尔文', 1, 'c', 'K'),
+  ] },
+  { id: 'volume', name: L('Volume', '体积'), start: ['1', 'gal'], units: [
+    u('l', 'Liters', '升', 1, 'gal', 'liter', 'litre', 'liters', '公升'),
+    u('ml', 'Milliliters', '毫升', 0.001, 'floz', 'milliliter', 'milliliters', 'millilitre', 'cc'),
+    u('gal', 'US gallons', '美制加仑', 3.785411784, 'l', 'gallon', 'gallons', '加仑'),
+    u('qt', 'US quarts', '夸脱', 0.946352946, 'l', 'quart', 'quarts'),
+    u('pt', 'US pints', '美制品脱', 0.473176473, 'ml', 'pint', 'pints', '品脱'),
+    u('cup', 'US cups', '杯', 0.2365882365, 'ml', 'cups', 'c'),
+    u('floz', 'US fluid ounces', '美制液盎司', 0.0295735295625, 'ml', 'fl oz', 'fluid ounce', 'fluid ounces', 'oz', '液盎司'),
+    u('tbsp', 'Tablespoons', '汤匙', 0.01478676478125, 'ml', 'tablespoon', 'T', '大勺'),
+    u('tsp', 'Teaspoons', '茶匙', 0.00492892159375, 'ml', 'teaspoon', '小勺'),
+    u('ukgal', 'UK gallons', '英制加仑', 4.54609, 'l', 'uk gallon', 'imperial gallon', 'imperial gallons'),
+    u('ukpt', 'UK pints', '英制品脱', 0.56826125, 'ml', 'uk pint', 'imperial pint'),
+    u('m3', 'Cubic meters', '立方米', 1000, 'ft3', 'm³', 'cubic meter', 'cubic meters'),
+    u('ft3', 'Cubic feet', '立方英尺', 28.316846592, 'm3', 'ft³', 'cubic foot', 'cu ft'),
+  ] },
+  { id: 'area', name: L('Area', '面积'), start: ['1000', 'ft2'], units: [
+    u('m2', 'Square meters', '平方米', 1, 'ft2', 'm²', 'sqm', 'sq m', 'square meters', 'square meter', '平米', '平'),
+    u('ft2', 'Square feet', '平方英尺', 0.09290304, 'm2', 'ft²', 'sqft', 'sq ft', 'square foot', '平方呎'),
+    u('ac', 'Acres', '英亩', 4046.8564224, 'ha', 'acre'),
+    u('ha', 'Hectares', '公顷', 10000, 'ac', 'hectare'),
+    u('km2', 'Square kilometers', '平方公里', 1e6, 'mi2', 'km²', 'sq km', 'square kilometers', '平方千米'),
+    u('mi2', 'Square miles', '平方英里', 2589988.110336, 'km2', 'mi²', 'sq mi', 'square mile'),
+    u('yd2', 'Square yards', '平方码', 0.83612736, 'm2', 'yd²', 'sq yd'),
+    u('in2', 'Square inches', '平方英寸', 0.00064516, 'cm2', 'in²', 'sq in'),
+    u('cm2', 'Square centimeters', '平方厘米', 0.0001, 'in2', 'cm²', 'sq cm'),
+    u('mu', 'Mu', '亩', 10000 / 15, 'm2'),
+  ] },
+  { id: 'speed', name: L('Speed', '速度'), start: ['60', 'mph'], units: [
+    u('kmh', 'Kilometers per hour', '公里/小时', 1 / 3.6, 'mph', 'km/h', 'kph', '千米/小时', '时速'),
+    u('mph', 'Miles per hour', '英里/小时', 0.44704, 'kmh', 'mi/h'),
+    u('ms', 'Meters per second', '米/秒', 1, 'kmh', 'm/s'),
+    u('kn', 'Knots', '节', 1852 / 3600, 'kmh', 'knot', 'kt', 'kts'),
+    u('fts', 'Feet per second', '英尺/秒', 0.3048, 'ms', 'ft/s', 'fps'),
+  ] },
+  { id: 'fuel', name: L('Fuel economy', '油耗'), start: ['30', 'mpg'], positive: true, units: [
+    { ...u('l100', 'Liters per 100 km', '升/百公里', 1, 'mpg', 'l/100km', 'l/100 km'), toBase: (x) => 100 / x, fromBase: (x) => 100 / x },
+    u('mpg', 'Miles per US gallon', '英里/美制加仑', 1.609344 / 3.785411784, 'l100', 'mi/gal'),
+    u('kml', 'Kilometers per liter', '公里/升', 1, 'l100', 'km/l'),
+    u('ukmpg', 'Miles per UK gallon', '英里/英制加仑', 1.609344 / 4.54609, 'l100', 'uk mpg'),
+  ] },
+  { id: 'data', name: L('Data size', '数据大小'), start: ['1', 'gb'], units: [
+    u('byte', 'Bytes', '字节', 1, 'kb', 'B', 'byte'),
+    u('kb', 'Kilobytes (1000)', 'KB（1000）', 1e3, 'mb', 'KB', 'kilobyte', 'kilobytes'),
+    u('mb', 'Megabytes (1000)', 'MB（1000）', 1e6, 'mib', 'MB', 'megabyte', 'megabytes'),
+    u('gb', 'Gigabytes (1000)', 'GB（1000）', 1e9, 'gib', 'GB', 'gigabyte', 'gigabytes', 'gig', 'gigs'),
+    u('tb', 'Terabytes (1000)', 'TB（1000）', 1e12, 'tib', 'TB', 'terabyte', 'terabytes'),
+    u('kib', 'Kibibytes (1024)', 'KiB（1024）', 1024, 'kb', 'KiB'),
+    u('mib', 'Mebibytes (1024)', 'MiB（1024）', 1024 ** 2, 'mb', 'MiB'),
+    u('gib', 'Gibibytes (1024)', 'GiB（1024）', 1024 ** 3, 'gb', 'GiB'),
+    u('tib', 'Tebibytes (1024)', 'TiB（1024）', 1024 ** 4, 'tb', 'TiB'),
+    u('bit', 'Bits', '比特', 1 / 8, 'byte'),
+    u('mbit', 'Megabits', '兆比特', 125000, 'mb', 'Mb', 'megabit'),
+    u('gbit', 'Gigabits', '吉比特', 125e6, 'gb', 'Gb', 'gigabit'),
+  ] },
+  { id: 'pressure', name: L('Pressure', '压力'), start: ['32', 'psi'], units: [
+    u('psi', 'PSI', '磅/平方英寸', 6894.757293168361, 'bar'),
+    u('bar', 'Bar', '巴', 1e5, 'psi'),
+    u('kpa', 'Kilopascals', '千帕', 1000, 'psi', 'kPa'),
+    u('hpa', 'Hectopascals (mbar)', '百帕', 100, 'inhg', 'hPa', 'mbar'),
+    u('pa', 'Pascals', '帕斯卡', 1, 'psi', 'Pa', 'pascal'),
+    u('atm', 'Atmospheres', '标准大气压', 101325, 'kpa', 'atmosphere'),
+    u('mmhg', 'mmHg', '毫米汞柱', 133.322387415, 'kpa', 'mm Hg'),
+    u('inhg', 'inHg', '英寸汞柱', 3386.388640341, 'hpa', 'in Hg'),
+  ] },
+  { id: 'energy', name: L('Energy', '能量'), start: ['500', 'kcal'], units: [
+    u('kj', 'Kilojoules', '千焦', 1000, 'kcal', 'kJ', 'kilojoule'),
+    u('kcal', 'Kilocalories (food calories)', '千卡（大卡）', 4184, 'kj', 'calories', 'calorie', 'Cal', '大卡', '千卡', '卡路里'),
+    u('kwh', 'Kilowatt-hours', '千瓦时（度）', 3.6e6, 'kj', 'kWh', '度电', '千瓦时'),
+    u('btu', 'BTU', '英热单位', 1055.05585262, 'kj', 'BTUs'),
+    u('j', 'Joules', '焦耳', 1, 'cal', 'J', 'joule'),
+    u('cal', 'Small calories', '卡', 4.184, 'j'),
+    u('ftlb', 'Foot-pounds', '英尺磅', 1.3558179483314, 'j', 'ft lb', 'ft-lb'),
+  ] },
+  { id: 'power', name: L('Power', '功率'), start: ['200', 'hp'], units: [
+    u('kw', 'Kilowatts', '千瓦', 1000, 'hp', 'kW', 'kilowatt'),
+    u('hp', 'Horsepower', '英制马力', 745.69987158227, 'kw', 'bhp', '马力'),
+    u('ps', 'Metric horsepower', '公制马力', 735.49875, 'kw', 'PS', 'cv'),
+    u('w', 'Watts', '瓦', 1, 'btuh', 'W', 'watt'),
+    u('btuh', 'BTU per hour', '英热单位/小时', 0.29307107017, 'w', 'btu/h', 'btu/hr'),
+  ] },
+  { id: 'angle', name: L('Angle', '角度'), start: ['180', 'deg'], units: [
+    u('deg', 'Degrees', '度', 1, 'rad', '°', 'degree'),
+    u('rad', 'Radians', '弧度', 180 / Math.PI, 'deg', 'radian'),
+    u('turn', 'Full turns', '圈', 360, 'deg', 'turns'),
+    u('grad', 'Gradians', '百分度', 0.9, 'deg', 'gon'),
+    u('arcmin', 'Arcminutes', '角分', 1 / 60, 'deg'),
+    u('arcsec', 'Arcseconds', '角秒', 1 / 3600, 'deg'),
+  ] },
+];
+
+const FEET_INCHES = /^(\d+)\s*(?:'|′|’|ft|feet|foot|英尺)\s*(?:(\d+(?:\.\d+)?)\s*(?:"|″|”|''|in|inch|inches|英寸)?)?$/i;
+
+/** 5'11" as feet, or null. */
+export function parseFeetInches(text) {
+  const m = String(text).trim().match(FEET_INCHES);
+  return m && m[2] !== undefined ? Number(m[1]) + Number(m[2]) / 12 : null;
+}
+
+function feetAndInches(metres) {
+  const inches = Math.round(Math.abs(metres) / 0.0254 * 100) / 100;
+  return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
+}
+
+const converter = ({ id, name, start, units, min, positive }) => ({
+  id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
+  fields: [
+    { id: 'value', type: 'number', label: L('Amount', '数值'), def: start[0] },
+    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: start[1], options: units.map((x) => option(x.id, x.label)) },
+  ],
+  run({ value, unit, to }) {
+    if (blank(value)) return [];
+    const from = units.find((x) => x.id === unit);
+    const feet = id === 'length' ? parseFeetInches(value) : null;
+    const amount = feet ?? parseNumber(value);
+    if (positive && amount <= 0) throw new ToolError('Enter an amount that is more than zero.', '请输入大于零的数值。');
+    const base = (feet === null ? from : units.find((x) => x.id === 'ft')).toBase(amount);
+    if (base < min) throw new ToolError('That’s below absolute zero (−273.15 °C, −459.67 °F).', '低于绝对零度（−273.15 °C，−459.67 °F）。');
+    const first = to && to !== unit ? to : from.pair;
+    const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
+    const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ label: x.label, value: formatNumber(x.fromBase(base)) }));
+    if (id === 'length') outputs.splice(1, 0, { label: L('Feet and inches', '英尺加英寸'), value: feetAndInches(base) });
+    return outputs;
+  },
+});
+
+export const unitTools = measures.map(converter);
+
+const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
+function findUnits(word) {
+  const exact = aliasIndex.filter((a) => a.alias === word);
+  // MB and Mb differ only by case, so an exact match settles data sizes.
+  if (exact.some((a) => a.tool === 'data')) return exact.filter((a) => a.tool === 'data');
+  const lower = word.toLowerCase();
+  const all = [...exact, ...aliasIndex.filter((a) => a.alias.toLowerCase() === lower)];
+  if (!all.length && /[a-z]{4,}s$/i.test(word)) return findUnits(word.slice(0, -1));
+  return all.filter((a, i) => all.findIndex((b) => b.tool === a.tool) === i);
+}
+
+const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:\s*(?:\s(?:to|in|as|into)\s|=|->|→|转换成|转换为|换成|转成|等于多少|是多少|转|到)\s*(.*))?$`, 'i');
+
+/** Reads "150 lb", "8 oz to ml" or 5'11" and returns every reading, likeliest first. */
+export function readQuantity(text) {
+  const s = text.trim();
+  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft' } }];
+  const m = s.match(QUANTITY);
+  if (!m) return [];
+  const targets = m[3] ? findUnits(m[3].trim()) : [];
+  const readings = findUnits(m[2].trim()).map(({ tool, unit }) => {
+    const to = targets.find((x) => x.tool === tool)?.unit;
+    return { tool, inputs: { value: m[1], unit, ...(to && { to }) } };
+  });
+  const matching = readings.filter((r) => r.inputs.to);
+  return matching.length ? matching : readings;
+}
+
+const cups = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, ml: 1 / 236.5882365 };
+const grams = { g: 1, oz: 28.349523125, lb: 453.59237 };
+// Grams in one US cup, after King Arthur Baking's ingredient weight chart.
+const ingredients = [
+  ['flour', L('All-purpose flour', '中筋面粉'), 120], ['bread', L('Bread flour', '高筋面粉'), 120],
+  ['sugar', L('Granulated sugar', '白砂糖'), 198], ['brown', L('Brown sugar, packed', '红糖（压实）'), 213],
+  ['icing', L('Powdered sugar', '糖粉'), 113], ['butter', L('Butter', '黄油'), 226],
+  ['oil', L('Vegetable oil', '植物油'), 198], ['honey', L('Honey', '蜂蜜'), 336],
+  ['milk', L('Milk', '牛奶'), 227], ['water', L('Water', '水'), 237], ['oats', L('Rolled oats', '燕麦片'), 89],
+  ['cocoa', L('Cocoa powder', '可可粉'), 84], ['rice', L('Rice, uncooked', '生米'), 198], ['salt', L('Table salt', '食盐'), 288],
+];
+const cookingUnits = [['g', L('Grams', '克')], ['cup', L('US cups', '杯（美制）')], ['tbsp', L('Tablespoons', '汤匙')], ['tsp', L('Teaspoons', '茶匙')], ['oz', L('Ounces', '盎司')], ['lb', L('Pounds', '磅')], ['ml', L('Milliliters', '毫升')]];
+
+export const cooking = {
+  id: 'cooking', name: L('Cups to grams', '烘焙换算'), category: 'units',
+  keywords: ['cooking', 'baking', 'recipe', 'flour', 'sugar', 'butter', '面粉', '做饭', '杯', '克'],
+  note: L('Weights are typical. Brand and how tightly you pack the cup can shift them by 10% or more.', '重量为常见值，品牌和压实程度可能带来 10% 以上的差异。'),
+  fields: [
+    { id: 'value', type: 'number', label: L('Amount', '数值'), def: '1' },
+    { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'cup', options: cookingUnits.map(([v, l]) => option(v, l)) },
+    { id: 'ingredient', type: 'select', label: L('Ingredient', '食材'), def: 'flour', options: ingredients.map(([v, l]) => option(v, l)) },
+  ],
+  run({ value, unit, ingredient }) {
+    if (blank(value)) return [];
+    const perCup = ingredients.find(([v]) => v === ingredient)[2];
+    const weight = parseNumber(value) * (unit in grams ? grams[unit] : cups[unit] * perCup);
+    const show = (n) => formatNumber(Number(n.toPrecision(3)));
+    return cookingUnits.filter(([v]) => v !== unit).map(([v, label]) => ({ label, value: show(v in grams ? weight / grams[v] : weight / perCup / cups[v]) }));
+  },
+};

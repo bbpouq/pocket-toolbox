@@ -1,0 +1,38 @@
+// Shared by every tool: bilingual text, errors, number reading and writing.
+
+/** Bilingual text. The interface picks one with t(). */
+export const L = (en, zh) => ({ en, zh });
+
+/** Bad input, explained in both languages. Anything else thrown is a bug. */
+export class ToolError extends Error {
+  constructor(en, zh) { super(en); this.text = L(en, zh); }
+}
+
+const NUMBER = String.raw`[-+−]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?`;
+export const NUMBER_SOURCE = String.raw`(?:[-+−]?\d+\s+\d+/\d+|[-+−]?\d+/\d+|${NUMBER})`;
+const whole = new RegExp(`^${NUMBER_SOURCE}$`, 'i');
+
+/** Reads 1,234.5, 1/2, 1 1/2 and 1e3. */
+export function parseNumber(text) {
+  const s = String(text).trim();
+  const plain = s.replace(/−/g, '-').replace(/,/g, '');
+  const sign = plain.startsWith('-') ? -1 : 1;
+  const fraction = plain.match(/^[-+]?(?:(\d+)\s+)?(\d+)\/(\d+)$/);
+  const n = fraction ? sign * (Number(fraction[1] ?? 0) + fraction[2] / fraction[3]) : Number(plain);
+  if (!whole.test(s) || !Number.isFinite(n)) {
+    throw new ToolError(`“${s}” isn’t a number I can read. Try 12.5, 1,200 or 1 1/2.`, `无法识别数字“${s}”。可以试试 12.5、1,200 或 1 1/2。`);
+  }
+  return n;
+}
+
+/** Seven significant digits, but never rounds away whole-number digits. */
+export function formatNumber(n) {
+  if (n === 0) return '0';
+  const size = Math.abs(n);
+  if (size >= 1e21 || size < 1e-6) return String(Number(n.toPrecision(7)));
+  const s = size >= 1e6 ? String(Number(n.toPrecision(15)).toFixed(size >= 1e9 ? 0 : 2)) : String(Number(n.toPrecision(7)));
+  return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+}
+
+export const blank = (s) => String(s ?? '').trim() === '';
+export const option = (v, label) => ({ v, label });

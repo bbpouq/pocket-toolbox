@@ -1,0 +1,9 @@
+// The only things kept on the device: language, favorites and recent tools.
+// What people type is never stored. The prefix keeps clear of other sites on the same github.io address.
+const PREFIX = 'pocket-toolbox:';
+export function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(PREFIX + key)) ?? fallback; } catch { return fallback; }
+}
+export function save(key, value) {
+  try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch { /* Private mode: carry on without it. */ }
+}
