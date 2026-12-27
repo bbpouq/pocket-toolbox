@@ -222,6 +222,7 @@ test('going back to the home page puts everything where it was', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
   await visit.goto(site.url);
+  await visit.getByText('Ciphers', { exact: true }).click();
   const morse = visit.locator('.groups a[href="#morse"]'), top = () => morse.evaluate((el) => el.getBoundingClientRect().top);
   for (const back of [() => visit.goBack(), () => visit.getByRole('button', { name: 'All tools' }).click()]) {
     await visit.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -311,6 +312,26 @@ test('a new question can start from any tool', async () => {
     await visit.goBack();
     await visit.getByRole('heading', { name }).waitFor();
   }
+  await fresh.close();
+});
+
+test('on a phone the groups of tools fold, and stay as they were left', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.locator('.fold').first().waitFor();
+  assert.equal(await visit.locator('.fold[open]').count(), 0);
+  assert.ok(await visit.evaluate(() => document.documentElement.scrollHeight) <= 1800);
+  assert.equal(await visit.locator('.fold summary').first().innerText(), 'Time and dates\n4');
+  await visit.locator('.fold summary').first().focus();
+  await visit.keyboard.press('Enter');
+  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
+  await visit.reload();
+  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
+  assert.equal(await visit.locator('.fold[open]').count(), 1);
+  await visit.setViewportSize({ width: 1280, height: 800 });
+  await visit.getByRole('link', { name: 'Morse code' }).waitFor();
+  assert.equal(await visit.locator('.fold').count(), 0);
   await fresh.close();
 });
 

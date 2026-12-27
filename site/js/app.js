@@ -25,6 +25,13 @@ const tape = createTape($('scale'), (value) => pulled(value));
 const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
+const phone = matchMedia('(max-width: 760px)');
+/** On phones a group of tools folds away behind its name. Which ones are open is remembered. */
+function foldable(id, name, list) {
+  const isOpen = () => load('open', []).includes(id);
+  return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
+    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, list.length)), toolLinks(list));
+}
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
 function showHome() {
@@ -37,7 +44,7 @@ function showHome() {
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
     section(categories.units, 'units', toolLinks(leading.map(getTool), 'lead'), toolLinks(inCategory('units').filter((tool) => !leading.includes(tool.id)))),
-    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => section(name, '', toolLinks(inCategory(id))))),
+    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id)) : section(name, '', toolLinks(inCategory(id)))))),
     !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
@@ -363,6 +370,7 @@ addEventListener('keydown', (e) => {
 });
 $('brand').addEventListener('click', (e) => { e.preventDefault(); visits.clear(); startAfresh(); });
 addEventListener('hashchange', arrive);
+phone.addEventListener('change', () => { if (!$('box').hidden && !ask.value.trim()) showHome(); });
 
 drawWords();
 arrive();
