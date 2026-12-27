@@ -1,4 +1,6 @@
-// Chinese numbers: 三斤, 一斤半, 半杯, 一百五十磅, 一点五公斤.
+// Chinese sums and numbers: 二加二, 三斤, 一斤半, 半杯, 一百五十磅, 一点五公斤.
+import { plainDigits } from '../tools/kit.js';
+
 const DIGITS = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const PLACES = { 十: 10, 百: 100, 千: 1000 };
 const RUN = '[零〇一二两兩三四五六七八九十百千万]';
@@ -42,4 +44,20 @@ export function digitsFirst(text) {
   if (pair) return `${Number((Number(pair[1]) + (readChineseNumber(pair[2]) ?? Number(pair[2])) / 10).toFixed(6))}斤`;
   const half = s.match(HALVED);
   return half ? `${Number(half[1]) + 0.5}${half[2]}${half[3]}` : s;
+}
+
+const SIGNS = { 加: '+', 减: '-', 減: '-', 乘: '*', 乘以: '*', 除以: '/' };
+/**
+ * 三乘以五等于多少 as "3 * 5", or null. Every part must be a whole number, so 加州 and 加元 stay as they are.
+ * 除 alone isn't read: 三除六 means 6 ÷ 3 to some people and 3 ÷ 6 to others.
+ */
+export function chineseSum(text) {
+  const parts = text.trim().replace(/\s*(?:(?:等于|等於|是)(?:多少|几|幾)?|[=＝])?\s*[?？]?$/, '').split(/(乘以|除以|[加减減乘])/);
+  if (parts.length < 3) return null;
+  const read = parts.map((part, i) => {
+    if (i % 2) return SIGNS[part];
+    const s = plainDigits(part).trim();
+    return /^\d+(?:\.\d+)?$/.test(s) ? s : s && readChineseNumber(s);
+  });
+  return read.every((x) => x !== null && x !== '') ? read.join(' ') : null;
 }

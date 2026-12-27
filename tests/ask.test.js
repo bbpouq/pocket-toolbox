@@ -52,6 +52,23 @@ test('feet with inches become centimeters, unless another unit is asked for', as
   await table([['5 ft 11 in', '厘米 180.34'], ['5英尺11英寸', '厘米 180.34'], [`5'11" to m`, '米 1.8'], ['5 ft 11 in to m', '米 1.8'], [`5'11"转米`, '米 1.8'], [`5'11"等于多少`, '厘米 180.34'], ['6 ft', '米 1.83'], ['5 ft in m', '米 1.52'], [`5'11" to kg`, '没看懂。']]);
   assert.deepEqual((await ask(`5'11"`)).answers[0].inputs, { value: `5'11"`, unit: 'ft', to: 'cm' });
 });
+test('sums in Chinese words', () => table([
+  ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
+  ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],
+]));
+test('加州 is still a place', async () => {
+  const [a] = (await ask('加州现在几点', { now: WINTER })).answers;
+  eq(a.rows[0].shown, '12:00');
+});
+test('a word before the amount is dropped when it fits the unit', async () => {
+  for (const [text, plain] of [['身高180cm', '180cm'], ['身高：180 cm', '180 cm'], [`身高5'11"`, `5'11"`], ['体重是150磅', '150磅'], ['体重一百五十磅', '150磅'], ['体温 98.6 F', '98.6 F'], ['weight: 150 lb', '150 lb'], ['Height 6 ft', '6 ft'], ['temperature 72 F', '72 F'], ['长度10米', '10米']]) {
+    const [a, b] = [await ask(text), await ask(plain)];
+    assert.deepEqual(a.answers[0]?.rows, b.answers[0].rows, text);
+  }
+  await table([['身高150磅', '没看懂。'], ['体温37度', '没看懂。']]);
+  eq((await ask('weight')).tools[0].id, 'weight');
+  assert.deepEqual((await ask('气温20')).answers, []);
+});
 test('R5 admits what it doesn’t understand, and money', async () => {
   await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');
