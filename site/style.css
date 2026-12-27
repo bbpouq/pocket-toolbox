@@ -46,7 +46,7 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
   .brand:is(:hover, :focus-visible) .ruler { animation: pull 360ms ease-out; }
   .brand:active .ruler { animation: none; }
 }
-.status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
+.status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
 /* Room for the tape to come out without touching the button. */
 .bar .status { margin-inline-start: 6px; }
 .status::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
@@ -56,7 +56,7 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .status[data-state="missing"] { padding: 0 6px; border: 2px solid var(--print); }
 @keyframes turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .status::before { animation: none !important; } }
-.lang { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 6px; background: none; border: 0; border-radius: 5px; font-weight: 500; }
+.lang { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 0 6px; background: none; border: 0; border-radius: 5px; font-weight: 500; }
 .lang::after, .pick::after { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 
 /* The box: the biggest thing on the page */
