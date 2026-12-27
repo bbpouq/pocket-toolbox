@@ -47,7 +47,7 @@ let turn = 0;
 const copyable = (row, cls = '') => {
   const text = t(row.shown);
   return h('button', { type: 'button', class: `copyable ${cls}`, title: t(words.copy), onclick: () => copy(text) },
-    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null);
+    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null, icon('copy'));
 };
 /** Opens a tool with its fields already filled in. */
 const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });

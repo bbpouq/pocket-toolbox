@@ -107,6 +107,8 @@ main { padding-block: 36px 72px; }
 .copyable { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; max-width: 100%; padding: 0; background: none; border: 0; text-align: start; line-height: 1.15; }
 .copyable .value { font-weight: 500; font-size: 28px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .copyable .unit { font-size: 18px; }
+.copyable .icon { width: 16px; height: 16px; margin-inline-start: 4px; color: var(--quiet); }
+.answer-item:first-child .headline .icon { width: 22px; height: 22px; }
 .copyable:hover .unit, .copyable:hover .value { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
 .answer-item { padding-block: 14px; }
 .answer-item:first-child { padding-top: 0; }
@@ -114,9 +116,10 @@ main { padding-block: 36px 72px; }
 .answer-item:first-child .headline .unit { font-size: clamp(20px, 3vw, 32px); }
 .answer-item.long:first-child .headline .value { font-weight: 500; font-size: 24px; line-height: 1.35; white-space: pre-wrap; }
 .together { display: flex; flex-wrap: wrap; gap: 8px 56px; }
-.together .copyable { flex-direction: column; }
+.together .copyable { display: grid; grid-template-columns: auto auto; justify-content: start; }
+.together .unit { grid-row: 2; }
 .answer-item:not(:first-child) .together { gap: 4px 28px; }
-.answer-item:not(:first-child) .together .copyable { flex-direction: row; }
+.answer-item:not(:first-child) .together .copyable { display: flex; }
 .also { display: flex; flex-wrap: wrap; gap: 10px 36px; margin-top: 18px; }
 .precise { margin-top: 6px; }
 .precise summary { width: fit-content; padding-block: 8px; color: var(--quiet); cursor: pointer; }
