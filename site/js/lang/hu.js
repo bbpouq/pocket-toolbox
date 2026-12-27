@@ -2,7 +2,7 @@ export default {
   "Type it, paste it, convert it.": "Írd be, illeszd be, váltsd át.",
   "Saved offline": "Offline mentve",
   "Offline mode": "Offline mód",
-  "Not saved yet": "Még nincs mentve",
+  "Not saved yet": "Nincs mentve",
   "Online only": "Csak online",
   "Saving {0} of {1}": "Mentés: {0}/{1}",
   "Checking": "Ellenőrzés",

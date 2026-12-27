@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "Typ, plak en reken om.",
-  "Saved offline": "Offline opgeslagen",
+  "Saved offline": "Offline klaar",
   "Offline mode": "Offlinemodus",
-  "Not saved yet": "Nog niet opgeslagen",
+  "Not saved yet": "Niet bewaard",
   "Online only": "Alleen online",
-  "Saving {0} of {1}": "{0} van {1} opslaan",
+  "Saving {0} of {1}": "Opslaan {0}/{1}",
   "Checking": "Controleren",
   "Offline use": "Offline gebruik",
   "You’re offline, and every tool still works.": "Je bent offline en alle tools werken nog.",

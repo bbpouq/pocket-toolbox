@@ -1,8 +1,8 @@
 export default {
   "Type it, paste it, convert it.": "लिखें, पेस्ट करें, बदलें।",
-  "Saved offline": "ऑफ़लाइन सहेजा गया",
+  "Saved offline": "ऑफ़लाइन तैयार",
   "Offline mode": "ऑफ़लाइन मोड",
-  "Not saved yet": "अभी सहेजा नहीं गया",
+  "Not saved yet": "सहेजा नहीं गया",
   "Online only": "केवल ऑनलाइन",
   "Saving {0} of {1}": "{1} में से {0} सहेजे",
   "Checking": "जाँच जारी",

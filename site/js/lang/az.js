@@ -2,7 +2,7 @@ export default {
   "Type it, paste it, convert it.": "Yaz, yapışdır, çevir.",
   "Saved offline": "Oflayn saxlanıb",
   "Offline mode": "Oflayn rejim",
-  "Not saved yet": "Hələ saxlanmayıb",
+  "Not saved yet": "Saxlanmayıb",
   "Online only": "Yalnız onlayn",
   "Saving {0} of {1}": "Saxlanır: {0}/{1}",
   "Checking": "Yoxlanılır",

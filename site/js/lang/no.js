@@ -1,8 +1,8 @@
 export default {
   "Type it, paste it, convert it.": "Skriv, lim inn, regn om.",
   "Saved offline": "Lagret offline",
-  "Offline mode": "Frakoblet modus",
-  "Not saved yet": "Ikke lagret ennå",
+  "Offline mode": "Frakoblet",
+  "Not saved yet": "Ikke lagret",
   "Online only": "Bare på nett",
   "Saving {0} of {1}": "Lagrer {0} av {1}",
   "Checking": "Kontrollerer",

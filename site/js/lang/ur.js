@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "لکھیں، پیسٹ کریں، تبدیل کریں۔",
-  "Saved offline": "آف لائن محفوظ",
+  "Saved offline": "محفوظ",
   "Offline mode": "آف لائن موڈ",
   "Not saved yet": "ابھی محفوظ نہیں",
   "Online only": "صرف آن لائن",
-  "Saving {0} of {1}": "{1} میں سے {0} محفوظ",
+  "Saving {0} of {1}": "محفوظ {0}/{1}",
   "Checking": "جانچ جاری ہے",
   "Offline use": "آف لائن استعمال",
   "You’re offline, and every tool still works.": "آپ آف لائن ہیں، پھر بھی تمام ٹولز کام کر رہے ہیں۔",

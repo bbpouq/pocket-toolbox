@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "Kirjuta, kleebi, teisenda.",
-  "Saved offline": "Salvestatud võrguta",
+  "Saved offline": "Salvestatud",
   "Offline mode": "Võrguta režiim",
-  "Not saved yet": "Pole veel salvestatud",
+  "Not saved yet": "Salvestamata",
   "Online only": "Ainult võrgus",
-  "Saving {0} of {1}": "Salvestamine {0}/{1}",
+  "Saving {0} of {1}": "Koopia {0}/{1}",
   "Checking": "Kontrollimine",
   "Offline use": "Võrguta kasutus",
   "You’re offline, and every tool still works.": "Oled võrgust väljas, kuid kõik tööriistad töötavad.",

@@ -1,9 +1,9 @@
 export default {
   "Type it, paste it, convert it.": "入力して、貼り付けて、変換。",
-  "Saved offline": "オフライン保存済み",
-  "Offline mode": "オフラインモード",
+  "Saved offline": "保存済み",
+  "Offline mode": "オフライン",
   "Not saved yet": "未保存",
-  "Online only": "オンラインのみ",
+  "Online only": "要通信",
   "Saving {0} of {1}": "保存中 {0}/{1}",
   "Checking": "確認中",
   "Offline use": "オフラインでの使用",

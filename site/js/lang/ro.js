@@ -4,7 +4,7 @@ export default {
   "Offline mode": "Mod offline",
   "Not saved yet": "Încă nesalvat",
   "Online only": "Doar online",
-  "Saving {0} of {1}": "Se salvează {0} din {1}",
+  "Saving {0} of {1}": "Salvare {0}/{1}",
   "Checking": "Se verifică",
   "Offline use": "Utilizare offline",
   "You’re offline, and every tool still works.": "Ești offline și toate instrumentele funcționează în continuare.",

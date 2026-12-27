@@ -4,7 +4,7 @@ export default {
   "Offline mode": "अफलाइन मोड",
   "Not saved yet": "अझै सुरक्षित छैन",
   "Online only": "अनलाइन मात्र",
-  "Saving {0} of {1}": "{1} मध्ये {0} सुरक्षित",
+  "Saving {0} of {1}": "सुरक्षित {0}/{1}",
   "Checking": "जाँच हुँदै",
   "Offline use": "अफलाइन प्रयोग",
   "You’re offline, and every tool still works.": "तपाईं अफलाइन हुनुहुन्छ, तर सबै उपकरण चलिरहेका छन्।",

@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "הקלידו, הדביקו, המירו.",
-  "Saved offline": "נשמר לשימוש לא מקוון",
+  "Saved offline": "זמין אופליין",
   "Offline mode": "מצב לא מקוון",
   "Not saved yet": "עדיין לא נשמר",
   "Online only": "מקוון בלבד",
-  "Saving {0} of {1}": "נשמרים {0} מתוך {1}",
+  "Saving {0} of {1}": "שמירה {0}/{1}",
   "Checking": "בבדיקה",
   "Offline use": "שימוש לא מקוון",
   "You’re offline, and every tool still works.": "אין חיבור לאינטרנט, וכל הכלים עדיין פועלים.",

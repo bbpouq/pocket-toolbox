@@ -1,8 +1,8 @@
 export default {
   "Type it, paste it, convert it.": "입력하고, 붙여넣고, 변환하세요.",
-  "Saved offline": "오프라인 저장됨",
+  "Saved offline": "저장됨",
   "Offline mode": "오프라인 모드",
-  "Not saved yet": "아직 저장 안 됨",
+  "Not saved yet": "저장 안 됨",
   "Online only": "온라인 전용",
   "Saving {0} of {1}": "저장 중 {0}/{1}",
   "Checking": "확인 중",

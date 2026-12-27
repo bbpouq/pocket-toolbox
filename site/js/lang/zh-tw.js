@@ -4,7 +4,7 @@ export default {
   "Offline mode": "離線模式",
   "Not saved yet": "尚未儲存",
   "Online only": "僅限線上",
-  "Saving {0} of {1}": "正在儲存 {0}/{1}",
+  "Saving {0} of {1}": "儲存中 {0}/{1}",
   "Checking": "檢查中",
   "Offline use": "離線使用",
   "You’re offline, and every tool still works.": "目前處於離線狀態，所有工具仍可正常使用。",

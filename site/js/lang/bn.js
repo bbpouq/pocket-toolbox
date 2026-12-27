@@ -4,7 +4,7 @@ export default {
   "Offline mode": "অফলাইন মোড",
   "Not saved yet": "এখনও সংরক্ষিত নয়",
   "Online only": "শুধু অনলাইন",
-  "Saving {0} of {1}": "{1}টির মধ্যে {0}টি সংরক্ষিত",
+  "Saving {0} of {1}": "সংরক্ষণ {0}/{1}",
   "Checking": "যাচাই চলছে",
   "Offline use": "অফলাইন ব্যবহার",
   "You’re offline, and every tool still works.": "আপনি অফলাইনে আছেন, তবু সব টুল কাজ করছে।",

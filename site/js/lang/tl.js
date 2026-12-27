@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "I-type, i-paste, i-convert.",
-  "Saved offline": "Naka-save offline",
+  "Saved offline": "Handa offline",
   "Offline mode": "Offline mode",
-  "Not saved yet": "Hindi pa naka-save",
+  "Not saved yet": "Di naka-save",
   "Online only": "Online lang",
-  "Saving {0} of {1}": "Sine-save ang {0} sa {1}",
+  "Saving {0} of {1}": "Save {0}/{1}",
   "Checking": "Sinusuri",
   "Offline use": "Paggamit offline",
   "You’re offline, and every tool still works.": "Offline ka, at gumagana pa rin ang lahat ng tool.",

@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "Kirjoita, liitä, muunna.",
-  "Saved offline": "Tallennettu offline",
+  "Saved offline": "Offline-valmis",
   "Offline mode": "Offline-tila",
-  "Not saved yet": "Ei vielä tallennettu",
+  "Not saved yet": "Ei tallennettu",
   "Online only": "Vain verkossa",
-  "Saving {0} of {1}": "Tallennetaan {0}/{1}",
+  "Saving {0} of {1}": "Kopio {0}/{1}",
   "Checking": "Tarkistetaan",
   "Offline use": "Offline-käyttö",
   "You’re offline, and every tool still works.": "Olet offline-tilassa, ja kaikki työkalut toimivat silti.",

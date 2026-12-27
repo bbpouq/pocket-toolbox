@@ -1,6 +1,6 @@
 export default {
   "Type it, paste it, convert it.": "بنویسید، بچسبانید، تبدیل کنید.",
-  "Saved offline": "ذخیره‌شده آفلاین",
+  "Saved offline": "آماده آفلاین",
   "Offline mode": "حالت آفلاین",
   "Not saved yet": "هنوز ذخیره نشده",
   "Online only": "فقط آنلاین",

@@ -2,6 +2,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from '../../scripts/serve.js';
+import { checkHeader } from '../../scripts/check-header.js';
 
 let browser, site, context, page;
 const errors = [];
@@ -370,6 +371,18 @@ test('the red line never covers a number', async () => {
     assert.deepEqual(touching, [], `at ${value.toFixed(1)}`);
   }
   await fresh.close();
+});
+
+test('the header stays on one line in all 49 languages and every offline state', async () => {
+  assert.deepEqual(await checkHeader(browser, site.url, 390), []);
+  assert.deepEqual((await checkHeader(browser, site.url, 320)).filter((p) => p.problem !== 'wraps'), []);
+  const phone = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 700 } });
+  const visit = await phone.newPage();
+  await visit.goto(site.url);
+  await visit.locator('#status[data-state="saved"]').waitFor();
+  for (const id of ['#status', '#lang']) { const box = await visit.locator(id).boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, `${id} ${box.width}×${box.height}`); }
+  assert.equal((await visit.locator('.bar').boundingBox()).height, 60);
+  await phone.close();
 });
 
 test('all 49 languages fit a small phone, on the main views', async () => {

@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "Eintippen, einfügen, umrechnen.",
-  "Saved offline": "Offline gespeichert",
+  "Saved offline": "Offline bereit",
   "Offline mode": "Offline-Modus",
-  "Not saved yet": "Noch nicht gespeichert",
+  "Not saved yet": "Ungespeichert",
   "Online only": "Nur online",
-  "Saving {0} of {1}": "Speichere {0} von {1}",
+  "Saving {0} of {1}": "Sichern {0}/{1}",
   "Checking": "Wird geprüft",
   "Offline use": "Offline-Nutzung",
   "You’re offline, and every tool still works.": "Du bist offline, und alle Werkzeuge funktionieren weiter.",

@@ -1,7 +1,7 @@
 export default {
   "Type it, paste it, convert it.": "Nhập, dán, chuyển đổi.",
-  "Saved offline": "Đã lưu ngoại tuyến",
-  "Offline mode": "Chế độ ngoại tuyến",
+  "Saved offline": "Đã lưu",
+  "Offline mode": "Ngoại tuyến",
   "Not saved yet": "Chưa lưu",
   "Online only": "Chỉ trực tuyến",
   "Saving {0} of {1}": "Đang lưu {0}/{1}",

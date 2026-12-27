@@ -1,10 +1,10 @@
 export default {
   "Type it, paste it, convert it.": "Ketik, tempel, konversi.",
-  "Saved offline": "Tersimpan offline",
+  "Saved offline": "Siap offline",
   "Offline mode": "Mode offline",
-  "Not saved yet": "Belum tersimpan",
+  "Not saved yet": "Belum siap",
   "Online only": "Hanya online",
-  "Saving {0} of {1}": "Menyimpan {0} dari {1}",
+  "Saving {0} of {1}": "Simpan {0}/{1}",
   "Checking": "Memeriksa",
   "Offline use": "Penggunaan offline",
   "You’re offline, and every tool still works.": "Anda sedang offline, dan semua alat tetap berfungsi.",
