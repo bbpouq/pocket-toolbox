@@ -279,7 +279,10 @@ pre .cut { background: var(--cut); }
   .links a { grid-template-columns: 1fr; align-content: center; gap: 3px; padding-block: 9px; min-height: 64px; font-size: 17px; }
   .groups { margin-top: 36px; }
   .groups .links { grid-template-columns: 1fr 1fr; }
-  .equation { --most: 68px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 12px; padding-block: 0 20px; }
+  .title { min-height: 48px; }
+  .big { height: 60px; }
+  .in-tool .scale { height: 104px; }
+  .equation { --most: 59px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 12px; padding-block: 0 10px; }
   .equation .side:first-child { grid-column: 1; }
   .equation .tool { grid-column: 2; grid-row: 1 / 3; }
   .equation .side:last-child { grid-column: 1; }

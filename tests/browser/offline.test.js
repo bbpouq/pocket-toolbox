@@ -333,6 +333,7 @@ test('the red line never covers a number', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 800 } });
   const visit = await fresh.newPage();
   await visit.goto(`${site.url}#length`);
+  assert.ok((await visit.locator('.tape').boundingBox()).height <= 450);
   for (let value = 0; value < 130; value += 3.7) {
     await visit.fill('#f-value', value.toFixed(1));
     const covered = await visit.evaluate(async () => {
@@ -341,6 +342,11 @@ test('the red line never covers a number', async () => {
       return [...document.querySelectorAll('#scale text')].filter((el) => { const b = el.getBoundingClientRect(); return b.left < x - 1 && b.right > x + 1; }).map((el) => el.textContent);
     });
     assert.deepEqual(covered, [], `at ${value.toFixed(1)}`);
+    const touching = await visit.evaluate(() => {
+      const all = [...document.querySelectorAll('#scale text')].map((el) => [el.textContent, el.getBBox()]);
+      return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.x < q.x + q.width && q.x < p.x + p.width && Math.abs(p.y - q.y) < 13).map(([b]) => `${a} ${b}`));
+    });
+    assert.deepEqual(touching, [], `at ${value.toFixed(1)}`);
   }
   await fresh.close();
 });
