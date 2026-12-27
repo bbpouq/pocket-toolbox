@@ -66,7 +66,7 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 #ask:placeholder-shown + #clear { display: none; }
 #clear { margin-inline: 4px 0; }
 #ask:focus { outline: none; }
-#ask::placeholder { color: var(--print); opacity: .32; }
+#ask::placeholder { color: var(--print); opacity: .55; font-weight: 500; }
 
 /* The scale */
 .scale { display: block; width: 100%; height: 128px; direction: ltr; user-select: none; -webkit-user-select: none; }
