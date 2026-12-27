@@ -291,6 +291,29 @@ test('one tap clears the box', async () => {
   }
 });
 
+test('a new question can start from any tool', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 700 }, hasTouch: true });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.fill('#ask', '150 lb');
+  await visit.locator('.answers a').first().click();
+  for (const [hash, name] of [['weight', 'Weight'], ['base64', 'Base64'], ['fuel', 'Fuel economy']]) {
+    await visit.evaluate((v) => { location.hash = v; }, hash);
+    await visit.getByRole('heading', { name }).waitFor();
+    const search = visit.getByRole('button', { name: 'Type it, paste it, convert it.' });
+    const [title, star, button] = await Promise.all(['.name', '.title .star', '.title .search'].map((s) => visit.locator(s).boundingBox()));
+    assert.ok(title.x + title.width <= star.x && star.x + star.width <= button.x && button.x + button.width <= 320);
+    // The keyboard only opens on an iPhone if the box is focused before the tap is over.
+    assert.equal(await search.evaluate((el) => { el.click(); return document.activeElement.id; }), 'ask');
+    assert.equal(await visit.inputValue('#ask'), '');
+    await visit.keyboard.type('2+2');
+    await visit.locator('.answers').getByText('4', { exact: true }).waitFor();
+    await visit.goBack();
+    await visit.getByRole('heading', { name }).waitFor();
+  }
+  await fresh.close();
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();

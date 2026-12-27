@@ -181,7 +181,8 @@ function renderOutput(output, i) {
 }
 
 function titleRow(name, ...buttons) {
-  return h('div', { class: 'title' }, iconButton('back', words.all, () => { if (history.state.fromHome) history.back(); else location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons);
+  return h('div', { class: 'title' }, iconButton('back', words.all, () => { if (history.state.fromHome) history.back(); else location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons,
+    iconButton('search', words.ask, () => { startAfresh(); ask.focus(); }));
 }
 function starButton(tool) {
   const isFavorite = () => load('favorites', []).includes(tool.id);
