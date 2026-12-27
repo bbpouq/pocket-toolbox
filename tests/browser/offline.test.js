@@ -175,6 +175,21 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await phone.close();
 });
 
+test('questions of ordinary length fit the box without being cut off', async () => {
+  for (const width of [360, 395, 430, 1200]) {
+    const fresh = await browser.newContext({ locale: 'zh-CN', viewport: { width, height: 800 } });
+    const visit = await fresh.newPage();
+    await visit.goto(site.url);
+    await visit.evaluate(() => document.fonts.ready);
+    for (const text of ['65美元账单20%小费', '65美元', '西雅图下午3点是北京几点', '3pm Seattle in Beijing', '15% tip on $64', 'WWWWWW@@%%', '2+2', '一百五十磅等于多少公斤']) {
+      await visit.fill('#ask', text);
+      const [content, box] = await visit.locator('#ask').evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      assert.ok(content <= box, `“${text}” at ${width}px: ${content} > ${box}`);
+    }
+    await fresh.close();
+  }
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();

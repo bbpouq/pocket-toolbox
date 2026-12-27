@@ -81,12 +81,15 @@ async function showAnswers(text) {
   ].filter(Boolean));
 }
 
-/** Long questions shrink to fit the box. */
+/** Long questions shrink to fit the box, by the width the text really has in this font. */
+const ruler = document.createElement('canvas').getContext('2d');
 const fitAsk = () => {
-  const text = ask.value || ask.placeholder;
-  // Chinese characters are about twice as wide as letters.
-  ask.style.setProperty('--length', Math.max(text.length + (text.match(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/g)?.length ?? 0), 6));
+  const { fontWeight, fontFamily } = getComputedStyle(ask);
+  ruler.font = `${fontWeight} 100px ${fontFamily}`;
+  // In ems, with a little room for the cursor. The stylesheet turns it into a size.
+  ask.style.setProperty('--ems', Math.max(ruler.measureText(ask.value || ask.placeholder).width / 100 + 0.2, 2.6).toFixed(3));
 };
+document.fonts.ready.then(() => fitAsk());
 
 /* While the box is empty it runs once through a few things to try. */
 let exampleTimer;
