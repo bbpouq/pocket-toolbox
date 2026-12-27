@@ -2,6 +2,8 @@ import './helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
+import { getTool, runTool } from '../site/js/tools/index.js';
+import { byImportance } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
 const WINTER = Date.UTC(2026, 0, 15, 20), SUMMER = Date.UTC(2026, 6, 15, 20);
@@ -40,6 +42,35 @@ test('R4 the time somewhere now', async () => {
     assert.deepEqual([a.rows[0].shown, a.detail], ['04:00', [text.includes('北京') ? '北京' : 'Beijing', '2026-01-16']], text);
   }
 });
+test('a seven-digit phone number is not a subtraction, unless it is spaced like one', async () => {
+  await table([['555-1234', '没看懂。'], ['５５５－１２３４', '没看懂。'], ['555 - 1234', '-679'], ['206-555-1234', '没看懂。'], ['100-20', '80'], ['555-123', '432'], ['5555-1234', '4321']]);
+  assert.deepEqual((await ask('555-1234')).answers, []);
+});
+test('a percentage of a number, said either way round', () => table([
+  ['64的15%', '64 的 15% 9.6'], ['64的15％是多少', '64 的 15% 9.6'], ['64 的 15%', '64 的 15% 9.6'], ['六十四的15%', '64 的 15% 9.6'], ['15%的64', '64 的 15% 9.6'], ['15％的64是多少', '64 的 15% 9.6'], ['20% of 85', '85 的 20% 17'],
+  ['我的15%', '没看懂。'], ['64的15', '没看懂。'],
+]));
+test('feet with inches become centimeters, unless another unit is asked for', async () => {
+  await table([['5 ft 11 in', '厘米 180.34'], ['5英尺11英寸', '厘米 180.34'], [`5'11" to m`, '米 1.8'], ['5 ft 11 in to m', '米 1.8'], [`5'11"转米`, '米 1.8'], [`5'11"等于多少`, '厘米 180.34'], ['6 ft', '米 1.83'], ['5 ft in m', '米 1.52'], [`5'11" to kg`, '没看懂。']]);
+  assert.deepEqual((await ask(`5'11"`)).answers[0].inputs, { value: `5'11"`, unit: 'ft', to: 'cm' });
+});
+test('sums in Chinese words', () => table([
+  ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
+  ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],
+]));
+test('加州 is still a place', async () => {
+  const [a] = (await ask('加州现在几点', { now: WINTER })).answers;
+  eq(a.rows[0].shown, '12:00');
+});
+test('a word before the amount is dropped when it fits the unit', async () => {
+  for (const [text, plain] of [['身高180cm', '180cm'], ['身高：180 cm', '180 cm'], [`身高5'11"`, `5'11"`], ['体重是150磅', '150磅'], ['体重一百五十磅', '150磅'], ['体温 98.6 F', '98.6 F'], ['weight: 150 lb', '150 lb'], ['Height 6 ft', '6 ft'], ['temperature 72 F', '72 F'], ['长度10米', '10米']]) {
+    const [a, b] = [await ask(text), await ask(plain)];
+    assert.deepEqual(a.answers[0]?.rows, b.answers[0].rows, text);
+  }
+  await table([['身高150磅', '没看懂。'], ['体温37度', '没看懂。']]);
+  eq((await ask('weight')).tools[0].id, 'weight');
+  assert.deepEqual((await ask('气温20')).answers, []);
+});
 test('R5 admits what it doesn’t understand, and money', async () => {
   await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');
@@ -66,6 +97,30 @@ test('斤 is offered beside an answer only in Chinese', async () => {
   assert.ok((await units(true)).includes('Jin'));
   assert.ok(!(await units(false)).includes('Jin'));
 });
+test('units nobody asked for stay out of the way', async () => {
+  const units = async (text, chinese = false) => (await ask(text, { chinese })).answers[0].rows.map((r) => r.label.en);
+  assert.deepEqual(await units('72 F'), ['Celsius']);
+  assert.deepEqual(await units('300 K'), ['Celsius', 'Fahrenheit']);
+  assert.deepEqual((await units('100 C to K'))[0], 'Kelvin');
+  for (const text of ['10 lb', '150 lb', '80 kg']) assert.ok(!(await units(text)).includes('Ounces'), text);
+  assert.ok((await units('9 lb')).includes('Ounces'));
+  const jin = (await ask('150磅', { chinese: true })).answers[0].rows.find((r) => r.label.zh === '斤');
+  eq(jin.shown, '136.08');
+});
+test('a converter shows four units first, and keeps the rest', async () => {
+  const split = async (id, value, unit, chinese) => {
+    const tool = getTool(id), inputs = { value, unit }, outputs = await runTool(id, inputs), { main, more } = byImportance(tool, outputs, inputs, chinese);
+    eq(main.length + more.length, outputs.length - 1);
+    return [main, more].map((list) => list.map((o) => o.label.en));
+  };
+  const [main, more] = await split('weight', '150', 'lb', false);
+  assert.deepEqual([...main].sort(), ['Grams', 'Ounces', 'Stone', 'Tonnes']);
+  for (const unit of ['Milligrams', 'Jin', 'Liang']) assert.ok(more.includes(unit), unit);
+  assert.deepEqual((await split('weight', '150', 'lb', true))[0].slice(0, 2), ['Jin', 'Liang']);
+  assert.ok((await split('area', '1000', 'ft2', false))[1].includes('Mu'));
+  eq((await split('area', '1000', 'ft2', true))[0][0], 'Mu');
+  eq((await split('length', '180', 'cm', false))[0][0], 'Feet and inches');
+});
 test('R8 Chinese numbers', () => table([
   ['三斤', '千克 1.5'], ['一斤半', '千克 0.75'], ['半斤', '千克 0.25'], ['二两', '克 100'], ['两斤', '千克 1'], ['十二斤', '千克 6'], ['三斤二两', '千克 1.6'], ['一百五十磅', '千克 68.04'], ['一点五公斤', '磅 3.31'], ['三千克', '磅 6.61'], ['两千米', '英里 1.24'], ['二十摄氏度', '华氏度 68'], ['兩斤', '千克 1'],
 ]));
@@ -75,8 +130,12 @@ test('R9 broken JSON points at the mistake', async () => {
   assert.match(await seen('{"a" 1}'), /1/);
 });
 test('what 2.0 understood still works', () => table([
-  ['150磅', '千克 68.04'], [`5'11"`, '米 1.8'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
+  ['150磅', '千克 68.04'], [`5'11"`, '厘米 180.34'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
   ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['0xff', '十进制 255'], ['3/4 cup', '毫升 177.44'], ['8 oz to ml', '毫升 236.59'],
+]));
+test('3.1: what 3.0 already got right', () => table([
+  ['(3+4)*2/7', '2'], ['1/0', '不能除以 0。'], ['3×（4+5）', '27'], ['$64 小费 15%', '小费 9.60，总额 73.60'], ['2 cups flour', '克 240'], ['两杯面粉', '克 240'], ['2杯酱油', '毫升 473.18'], ['3pm Seattle in Beijing', '次日 07:00'],
+  ['一斤半', '千克 0.75'], ['150 lb', '千克 68.04'], ['1 g to oz', '盎司 0.0353'], ['{"a":1,}', '第 7 个字符是多余的逗号。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['hello', '没看懂。'],
 ]));
 test('naming a tool finds it', async () => { for (const [text, id] of [['hash', 'hash'], ['二维码', 'qr'], ['password', 'password'], ['tip', 'percent'], ['time', 'timezone']]) { const r = await ask(text); eq(r.notice, undefined, text); eq(r.tools[0].id, id); } });
 test('nothing crashes, whatever is typed', async () => {

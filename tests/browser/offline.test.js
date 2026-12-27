@@ -2,6 +2,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { serve } from '../../scripts/serve.js';
+import { checkHeader } from '../../scripts/check-header.js';
 
 let browser, site, context, page;
 const errors = [];
@@ -155,13 +156,22 @@ test('the box answers, copies, and admits what it does not know', async () => {
   const type = async (text, shows) => { await visit.fill('#ask', text); await visit.locator('main').getByText(shows, { exact: true }).first().waitFor(); };
   await type('2+2', '4');
   await type('15% tip on 64', '73.60');
+  const icons = () => visit.locator('.copyable').evaluateAll((all) => all.filter((el) => el.checkVisibility()).map((el) => el.querySelectorAll('svg.copy').length));
+  assert.deepEqual(await icons(), [1, 1]);
   await visit.getByRole('button', { name: '9.60 Tip' }).click();
   assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '9.60');
   await type('150 lb', '68.04');
+  assert.ok((await icons()).every((n) => n === 1));
+  await visit.locator('.headline').click();
+  assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '68.04');
   await visit.getByText('Exact value').click();
   await visit.getByRole('button', { name: '68.0388555' }).click();
   assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '68.0388555');
+  await visit.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('blocked')); });
+  await visit.locator('.headline').click();
+  await visit.getByText('Your browser blocked copying.', { exact: false }).waitFor();
   await type('2 cups flour', '240');
+  assert.ok((await icons()).every((n) => n === 1));
   await visit.locator('.answers a').click();
   assert.equal(await visit.inputValue('#f-value'), '2');
   await visit.getByRole('button', { name: 'All tools' }).click();
@@ -209,6 +219,123 @@ test('the logo goes home; its tape moves only when asked, and pushes nothing', a
   }
 });
 
+test('going back to the home page puts everything where it was', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.getByText('Ciphers', { exact: true }).click();
+  const morse = visit.locator('.groups a[href="#morse"]'), top = () => morse.evaluate((el) => el.getBoundingClientRect().top);
+  for (const back of [() => visit.goBack(), () => visit.getByRole('button', { name: 'All tools' }).click()]) {
+    await visit.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const before = await top();
+    await morse.click();
+    await visit.getByRole('heading', { name: 'Morse code' }).waitFor();
+    assert.equal(await visit.evaluate(() => scrollY), 0);
+    await visit.getByRole('button', { name: 'Add to favorites' }).click();
+    await back();
+    await morse.waitFor();
+    await visit.waitForFunction(() => scrollY > 0);
+    const after = await top();
+    assert.ok(Math.abs(after - before) <= 20, `${before} → ${after}`);
+    await visit.evaluate(() => { localStorage.removeItem('pocket-toolbox:favorites'); });
+    await visit.reload();
+  }
+  await visit.fill('#ask', '150 lb');
+  await visit.locator('.answers a', { hasText: 'Weight' }).click();
+  await visit.locator('.answer').waitFor();
+  await visit.goBack();
+  await visit.locator('.answers').getByText('68.04', { exact: true }).waitFor();
+  assert.equal(await visit.inputValue('#ask'), '150 lb');
+  assert.doesNotMatch(await visit.evaluate(() => JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }])), /150/);
+  await visit.getByRole('link', { name: 'Pocket Toolbox' }).click();
+  assert.equal(await visit.inputValue('#ask'), '');
+  assert.equal(await visit.evaluate(() => scrollY), 0);
+  await fresh.close();
+});
+
+test('a tool opened from a link goes back to the home page, not off the site', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US' });
+  const visit = await fresh.newPage();
+  await visit.goto(`${site.url}#weight`);
+  for (let i = 0; i < 2; i++) {
+    await visit.getByRole('button', { name: 'All tools' }).click();
+    await visit.locator('.lead').waitFor();
+    // Back to the tool: the step before it is still outside the site.
+    await visit.goBack();
+    await visit.locator('.answer').waitFor();
+  }
+  await fresh.close();
+});
+
+test('one tap clears the box', async () => {
+  for (const [locale, name] of [['en-US', 'Clear'], ['zh-CN', '清空'], ['ar', 'مسح']]) {
+    const fresh = await browser.newContext({ locale, viewport: { width: 320, height: 700 } });
+    const visit = await fresh.newPage();
+    await visit.goto(site.url);
+    const clear = visit.getByRole('button', { name, exact: true });
+    await visit.locator('.lead').waitFor();
+    assert.equal(await clear.isVisible(), false);
+    await visit.fill('#ask', '3pm Seattle in Beijing');
+    await visit.locator('.answers').waitFor();
+    const button = await clear.boundingBox(), text = await visit.locator('#ask').boundingBox();
+    assert.ok(button.width >= 44 && button.height >= 44);
+    if (locale === 'ar') assert.ok(button.x + button.width <= text.x); else assert.ok(text.x + text.width <= button.x);
+    const [content, room] = await visit.locator('#ask').evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    assert.ok(content <= room, `${content} > ${room}`);
+    await clear.click();
+    await visit.locator('.lead').waitFor();
+    assert.equal(await clear.isVisible(), false);
+    await visit.keyboard.type('2+2');
+    assert.equal(await visit.inputValue('#ask'), '2+2');
+    await visit.keyboard.press('Escape');
+    assert.equal(await visit.inputValue('#ask'), '');
+    await fresh.close();
+  }
+});
+
+test('a new question can start from any tool', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 700 }, hasTouch: true });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.fill('#ask', '150 lb');
+  await visit.locator('.answers a').first().click();
+  for (const [hash, name] of [['weight', 'Weight'], ['base64', 'Base64'], ['fuel', 'Fuel economy']]) {
+    await visit.evaluate((v) => { location.hash = v; }, hash);
+    await visit.getByRole('heading', { name }).waitFor();
+    const search = visit.getByRole('button', { name: 'Type it, paste it, convert it.' });
+    const [title, star, button] = await Promise.all(['.name', '.title .star', '.title .search'].map((s) => visit.locator(s).boundingBox()));
+    assert.ok(title.x + title.width <= star.x && star.x + star.width <= button.x && button.x + button.width <= 320);
+    // The keyboard only opens on an iPhone if the box is focused before the tap is over.
+    assert.equal(await search.evaluate((el) => { el.click(); return document.activeElement.id; }), 'ask');
+    assert.equal(await visit.inputValue('#ask'), '');
+    await visit.keyboard.type('2+2');
+    await visit.locator('.answers').getByText('4', { exact: true }).waitFor();
+    await visit.goBack();
+    await visit.getByRole('heading', { name }).waitFor();
+  }
+  await fresh.close();
+});
+
+test('on a phone the groups of tools fold, and stay as they were left', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.locator('.fold').first().waitFor();
+  assert.equal(await visit.locator('.fold[open]').count(), 0);
+  assert.ok(await visit.evaluate(() => document.documentElement.scrollHeight) <= 1800);
+  assert.equal(await visit.locator('.fold summary').first().innerText(), 'Time and dates\n4');
+  await visit.locator('.fold summary').first().focus();
+  await visit.keyboard.press('Enter');
+  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
+  await visit.reload();
+  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
+  assert.equal(await visit.locator('.fold[open]').count(), 1);
+  await visit.setViewportSize({ width: 1280, height: 800 });
+  await visit.getByRole('link', { name: 'Morse code' }).waitFor();
+  assert.equal(await visit.locator('.fold').count(), 0);
+  await fresh.close();
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();
@@ -228,6 +355,7 @@ test('the red line never covers a number', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 800 } });
   const visit = await fresh.newPage();
   await visit.goto(`${site.url}#length`);
+  assert.ok((await visit.locator('.tape').boundingBox()).height <= 450);
   for (let value = 0; value < 130; value += 3.7) {
     await visit.fill('#f-value', value.toFixed(1));
     const covered = await visit.evaluate(async () => {
@@ -236,8 +364,25 @@ test('the red line never covers a number', async () => {
       return [...document.querySelectorAll('#scale text')].filter((el) => { const b = el.getBoundingClientRect(); return b.left < x - 1 && b.right > x + 1; }).map((el) => el.textContent);
     });
     assert.deepEqual(covered, [], `at ${value.toFixed(1)}`);
+    const touching = await visit.evaluate(() => {
+      const all = [...document.querySelectorAll('#scale text')].map((el) => [el.textContent, el.getBBox()]);
+      return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.x < q.x + q.width && q.x < p.x + p.width && Math.abs(p.y - q.y) < 13).map(([b]) => `${a} ${b}`));
+    });
+    assert.deepEqual(touching, [], `at ${value.toFixed(1)}`);
   }
   await fresh.close();
+});
+
+test('the header stays on one line in all 49 languages and every offline state', async () => {
+  assert.deepEqual(await checkHeader(browser, site.url, 390), []);
+  assert.deepEqual((await checkHeader(browser, site.url, 320)).filter((p) => p.problem !== 'wraps'), []);
+  const phone = await browser.newContext({ locale: 'en-US', viewport: { width: 320, height: 700 } });
+  const visit = await phone.newPage();
+  await visit.goto(site.url);
+  await visit.locator('#status[data-state="saved"]').waitFor();
+  for (const id of ['#status', '#lang']) { const box = await visit.locator(id).boundingBox(); assert.ok(box.width >= 44 && box.height >= 44, `${id} ${box.width}×${box.height}`); }
+  assert.equal((await visit.locator('.bar').boundingBox()).height, 60);
+  await phone.close();
 });
 
 test('all 49 languages fit a small phone, on the main views', async () => {

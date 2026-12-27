@@ -36,7 +36,7 @@ test('text, units, weekdays and direction follow the language', async () => {
   eq(t(getTool('weight').name), 'Gewicht');
   eq(t((await runTool('weight', { value: '1', unit: 'lb' }))[0].label), 'Kilogramm');
   eq(t((await runTool('dateadd', { date: '2026-12-26', amount: '0', unit: 'day' }))[1].value), 'Samstag');
-  eq(t({ en: 'Saving {0} of {1}', args: [3, 9] }), 'Speichere 3 von 9');
+  eq(t({ en: 'Saving {0} of {1}', args: [3, 9] }), 'Sichern 3/9');
   eq(t({ en: 'Not translated', zh: '未翻译' }), 'Not translated');
   eq(searchTools('gewicht', (tool) => t(tool.name))[0].id, 'weight');
   await useLanguage('ar'); eq(document.documentElement.dir, 'rtl');

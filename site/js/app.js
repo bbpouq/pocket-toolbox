@@ -25,6 +25,13 @@ const tape = createTape($('scale'), (value) => pulled(value));
 const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
+const phone = matchMedia('(max-width: 760px)');
+/** On phones a group of tools folds away behind its name. Which ones are open is remembered. */
+function foldable(id, name, list) {
+  const isOpen = () => load('open', []).includes(id);
+  return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
+    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, list.length)), toolLinks(list));
+}
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
 function showHome() {
@@ -37,7 +44,7 @@ function showHome() {
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
     section(categories.units, 'units', toolLinks(leading.map(getTool), 'lead'), toolLinks(inCategory('units').filter((tool) => !leading.includes(tool.id)))),
-    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => section(name, '', toolLinks(inCategory(id))))),
+    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id)) : section(name, '', toolLinks(inCategory(id)))))),
     !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
@@ -47,10 +54,10 @@ let turn = 0;
 const copyable = (row, cls = '') => {
   const text = t(row.shown);
   return h('button', { type: 'button', class: `copyable ${cls}`, title: t(words.copy), onclick: () => copy(text) },
-    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null);
+    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null, icon('copy'));
 };
 /** Opens a tool with its fields already filled in. */
-const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => { memory.set(id, { ...startInputs(id), ...inputs }); ask.value = ''; } });
+const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });
 
 function renderAnswer(a, i) {
   const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
@@ -101,7 +108,7 @@ function showExamples() {
   fitAsk();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   exampleTimer = setInterval(() => {
-    if (ask.value || ask.hidden) return;
+    if (ask.value || $('box').hidden) return;
     ask.placeholder = list[++i % list.length];
     fitAsk();
     if (i === list.length) clearInterval(exampleTimer);
@@ -181,7 +188,8 @@ function renderOutput(output, i) {
 }
 
 function titleRow(name, ...buttons) {
-  return h('div', { class: 'title' }, iconButton('back', words.all, () => { location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons);
+  return h('div', { class: 'title' }, iconButton('back', words.all, () => { if (history.state.fromHome) history.back(); else location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons,
+    iconButton('search', words.ask, () => { startAfresh(); ask.focus(); }));
 }
 function starButton(tool) {
   const isFavorite = () => load('favorites', []).includes(tool.id);
@@ -293,6 +301,32 @@ $('status').addEventListener('click', () => { $('panel').showModal(); offline.ch
 $('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
 
 /* Page */
+/**
+ * What each visit to the home page looked like when it was left: { query, y, start }. In memory only, because it holds what was typed.
+ * start is where the tools began, so that a longer list of favorites above them doesn't shift the place people return to.
+ */
+const visits = new Map();
+history.scrollRestoration = 'manual';
+let visit = null, count = 0;
+const toolsStart = () => main.querySelector('.units')?.offsetTop ?? 0;
+
+/** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
+async function arrive() {
+  const fromHome = visit !== null && !document.body.classList.contains('in-tool');
+  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: toolsStart() });
+  // A new step in the browser's history has no state yet. fromHome says that going back from it leads home, not off the site.
+  if (!history.state?.visit) history.replaceState({ visit: `${performance.timeOrigin}-${++count}`, fromHome }, '');
+  const here = visit = history.state.visit;
+  const { query = '', y = 0, start = 0 } = location.hash.length > 1 ? {} : visits.get(here) ?? {};
+  ask.value = query;
+  await show();
+  if (here === visit) scrollTo(0, y && y + toolsStart() - start);
+}
+/** An empty home page, ready to type in. Stays inside the tap that asked for it, or iPhones won't open the keyboard. */
+function startAfresh() {
+  if (location.hash.length > 1) { history.pushState(null, '', '#'); arrive(); } else { ask.value = ''; show(); scrollTo(0, 0); }
+}
+
 function show() {
   turn++;
   pulled = () => {};
@@ -301,37 +335,43 @@ function show() {
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  ask.hidden = Boolean(title);
+  $('box').hidden = Boolean(title);
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
   fitAsk();
-  if (ask.value.trim()) showAnswers(ask.value); else showHome();
+  return ask.value.trim() ? showAnswers(ask.value) : showHome();
 }
 
 function drawWords() {
   $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
+  $('clear').title = t(words.clear);
+  $('clear').setAttribute('aria-label', t(words.clear));
   showExamples();
   languageMenu.draw();
   drawOffline();
 }
 
 const languageMenu = createLanguageMenu(async (code) => { save('lang', code); await useLanguage(code); drawWords(); show(); });
+const clearAsk = () => { ask.value = ''; fitAsk(); show(); ask.focus(); };
 ask.addEventListener('input', () => { fitAsk(); show(); });
+$('clear').append(icon('close'));
+$('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) main.querySelector('.answers a, .links a')?.click();
-  if (e.key === 'Escape') { ask.value = ''; fitAsk(); show(); }
+  if (e.key === 'Escape') clearAsk();
 });
 addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.target.closest('input, textarea, select')) return;
   e.preventDefault();
-  if (location.hash) { location.hash = ''; setTimeout(() => ask.focus()); } else ask.focus();
+  if (location.hash.length > 1) startAfresh();
+  ask.focus();
 });
-main.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) { ask.value = ''; scrollTo(0, 0); } });
-$('brand').addEventListener('click', (e) => { e.preventDefault(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
-addEventListener('hashchange', show);
+$('brand').addEventListener('click', (e) => { e.preventDefault(); visits.clear(); startAfresh(); });
+addEventListener('hashchange', arrive);
+phone.addEventListener('change', () => { if (!$('box').hidden && !ask.value.trim()) showHome(); });
 
 drawWords();
-show();
+arrive();
 offline.start();

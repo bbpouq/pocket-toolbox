@@ -1,7 +1,7 @@
 // The measuring tape: two units printed on one strip, with a red line at the current amount.
 import { formatNumber } from './tools/kit.js';
 
-const HEIGHT = 128, MAJOR = 92;
+const MAJOR = 92;
 
 /** The nearest 1, 2 or 5 times a power of ten, and how many small marks it divides into. */
 function nice(size) {
@@ -13,7 +13,8 @@ const tidy = (n) => Number(n.toPrecision(10));
 
 /** onDrag(amount) runs as someone pulls the tape. */
 export function createTape(svg, onDrag) {
-  let state = null, drag = null;
+  // The stylesheet sets the height; a shorter tape has shorter marks. major: a long mark, foot: how far the lower numbers sit above the edge.
+  let state = null, drag = null, height = 128, major = 34, foot = 22;
 
   /** Marks for one edge. place turns an amount into a position across the strip. */
   function edge(from, to, { step, parts }, place, min, top, line) {
@@ -23,13 +24,13 @@ export function createTape(svg, onDrag) {
     for (let i = 0; i <= count; i++) {
       const k = first + i, x = place(tidy(k * small));
       if (!Number.isFinite(x)) continue;
-      const major = k % parts === 0, length = major ? 34 : parts === 10 && k % 5 === 0 ? 22 : 12;
-      marks += `M${x.toFixed(1)} ${top ? 0 : HEIGHT}v${top ? length : -length}`;
-      if (major && Math.abs(x - last) > 52) {
+      const long = k % parts === 0, length = long ? major : parts === 10 && k % 5 === 0 ? 22 : 12;
+      marks += `M${x.toFixed(1)} ${top ? 0 : height}v${top ? length : -length}`;
+      if (long && Math.abs(x - last) > 52) {
         const text = formatNumber(tidy(k * small)), room = text.length * 9 + 10;
         // The red line must never cover a number, so a number that would sit under it moves to the other side of its mark.
         const covered = line !== null && line > x + 2 && line < x + room;
-        labels += `<text x="${(covered ? x - 6 : Math.max(x + 6, line !== null && Math.abs(line - x) <= 2 ? line + 8 : 0)).toFixed(1)}" y="${top ? 34 : HEIGHT - 22}"${covered ? ' text-anchor="end"' : ''}>${text}</text>`;
+        labels += `<text x="${(covered ? x - 6 : Math.max(x + 6, line !== null && Math.abs(line - x) <= 2 ? line + 8 : 0)).toFixed(1)}" y="${top ? major : height - foot}"${covered ? ' text-anchor="end"' : ''}>${text}</text>`;
         last = x;
       }
     }
@@ -38,7 +39,9 @@ export function createTape(svg, onDrag) {
   function draw() {
     if (!state) return;
     const width = svg.clientWidth || innerWidth;
-    svg.setAttribute('viewBox', `0 0 ${width} ${HEIGHT}`);
+    height = svg.clientHeight || 128;
+    [major, foot] = height < 120 ? [28, 16] : [34, 22];
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     const { value, scale, symbols, resting } = state;
     const main = drag?.main ?? (resting ? { step: 1, parts: 8 } : nice(Math.max(Math.abs(value), 1e-6) / 10));
     if (value === 0 && !drag && !resting) Object.assign(main, { step: 1, parts: 10 });
@@ -54,8 +57,8 @@ export function createTape(svg, onDrag) {
     const lowest = Math.min(scale.forward(near), scale.forward(amount(width)));
     svg.innerHTML = edge(amount(0), amount(width), main, place, scale.min, true, resting ? null : middle)
       + edge(scale.forward(near), scale.forward(amount(width)), other, (y) => place(scale.back(y)), lowest, false, resting ? null : middle)
-      + (resting ? '' : `<path class="line" d="M${middle} 0v${HEIGHT}"/>`)
-      + symbols.map((s, i) => `<text class="unit" x="${width - 14}" y="${i ? HEIGHT - 46 : 58}" text-anchor="end">${s}</text>`).join('');
+      + (resting ? '' : `<path class="line" d="M${middle} 0v${height}"/>`)
+      + symbols.map((s, i) => `<text class="unit" x="${width - 14}" y="${i ? height - foot - 22 : major + 20}" text-anchor="end">${s}</text>`).join('');
   }
 
   svg.addEventListener('pointerdown', (e) => {

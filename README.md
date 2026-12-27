@@ -43,15 +43,15 @@ To add a tool, write an object with `id`, `name`, `category`, `keywords`, `field
 
 ### Versions
 
-V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2 and V3 each went in as one merge commit. To take out V3 and keep the history:
+V3.1 is a round of fixes on top of V3: going back restores the page, the box has a clear button, answers show a copy icon, groups of tools fold on phones. V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2, V3 and V3.1 each went in as one merge commit. To take out V3.1 and keep the history (undo V3 only after that):
 
 ```sh
-git revert -m 1 $(git log --merges --grep='^V3:' --format=%H -1)
+git revert -m 1 $(git log --merges --grep='^V3.1:' --format=%H -1)
 git push
 ```
 
 ### Languages
 
-English and Chinese are written beside the code as `L(en, zh)` and cover everything. The other 47 each have a file in `site/js/lang/`, keyed by the English text. Unit and weekday names come from the browser. Text with no translation shows in English: mainly error messages, tool notes, some option names and the install guide. To correct a translation, edit that language's file; to translate more, add the same key to every file (a test checks they match).
+English and Chinese are written beside the code as `L(en, zh)` and cover everything. The other 47 each have a file in `site/js/lang/`, keyed by the English text. Unit and weekday names come from the browser. Text with no translation shows in English: mainly error messages, tool notes, some option names and the install guide. To correct a translation, edit that language's file; to translate more, add the same key to every file (a test checks they match). `node scripts/check-header.js` lists status texts too long for a phone's header.
 
 The typeface is Barlow Semi Condensed (SIL Open Font License, in `site/fonts/OFL.txt`).

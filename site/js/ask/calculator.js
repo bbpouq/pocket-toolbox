@@ -5,7 +5,7 @@ import { isDate } from '../tools/time.js';
 const TYPED = { '＋': '+', '－': '-', '−': '-', '–': '-', '×': '*', '＊': '*', '·': '*', '÷': '/', '／': '/', '（': '(', '）': ')', '．': '.', '％': '%', '＝': '=' };
 const NUMBER = /\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?|\.\d+/y;
 // Things that look like subtraction or division but aren't.
-const PHONE_OR_ID = /^\+?(?:\d{1,3}-)?(?:\d{3}-\d{3}-\d{4}|\d{3}-\d{4}-\d{4}|\d{3}-\d{2}-\d{4})$/, DATELIKE = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/;
+const PHONE_OR_ID = /^\+?(?:\d{1,3}-)?(?:\d{3}-\d{3}-\d{4}|\d{3}-\d{4}-\d{4}|\d{3}-\d{2}-\d{4}|\d{3}-\d{4})$/, DATELIKE = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/;
 
 /** The value of a sum such as "3×(4+5)", or null when the text isn't one. Throws a ToolError on division by zero. */
 export function calculate(text) {

@@ -1,9 +1,10 @@
 // The box on the home page: one question in, what to show out.
 import { L } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
+import { readQuantity } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
-import { digitsFirst } from './chinese.js';
+import { chineseSum, digitsFirst } from './chinese.js';
 import { readClock } from './clock.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
 
@@ -13,19 +14,27 @@ export const notices = {
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
 
-const CHINESE_UNITS = new Set(['jin', 'mu']);
-
 /** Turns a tool's outputs into rows, with the units people reach for beside the headline. */
 async function fromTool({ tool: id, inputs }, chinese) {
   const tool = getTool(id), outputs = await runTool(id, inputs);
   if (!outputs.length) return null;
   const row = (o) => ({ label: o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
-  const others = tool.units ? tool.everyday(outputs.filter((o, i) => i === 0 || chinese || !CHINESE_UNITS.has(o.id)), inputs).slice(0, 3) : [];
+  const others = tool.units ? tool.everyday(outputs, inputs, chinese).slice(0, 3) : [];
   return { tool: id, inputs, rows: [outputs[0], ...others].map(row) };
 }
 
+const LABELS = { length: '身高|长度|height', weight: '体重|重量|weight', temperature: '体温|气温|temperature' };
+/** 身高180cm as 180cm. The word is dropped only when it fits the unit after it. */
+function dropLabel(text) {
+  for (const [tool, names] of Object.entries(LABELS)) {
+    const rest = text.match(new RegExp(`^(?:${names})\\s*(?:是|:|：)?\\s*(.+)$`, 'i'))?.[1];
+    if (rest && readQuantity(digitsFirst(rest)).some((x) => x.tool === tool)) return rest;
+  }
+  return text;
+}
+
 async function understand(text, now, chinese) {
-  const s = digitsFirst(text);
+  const bare = dropLabel(text), s = chineseSum(bare) ?? digitsFirst(bare);
 
   const tips = readTip(s);
   if (tips) {
