@@ -83,7 +83,8 @@ main { padding-block: 36px 72px; }
 .lead a:hover { background: var(--tape); color: var(--print); }
 .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 28px; margin-top: 8px; }
 .links a { display: grid; grid-template-columns: 66px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; line-height: 1.2; overflow-wrap: break-word; }
-.links .glyph { font-size: 27px; line-height: 1; white-space: nowrap; }
+.links .glyph { justify-self: start; font-size: 27px; line-height: 1; white-space: nowrap; }
+.links .glyph b + b { margin-inline-start: .25em; opacity: .6; }
 .links a:hover { box-shadow: inset 0 -3px var(--tape); }
 .units .links { margin-top: 18px; }
 .groups { columns: 3 280px; column-gap: 28px; margin-top: 52px; }
