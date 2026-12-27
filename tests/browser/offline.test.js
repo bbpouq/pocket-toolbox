@@ -87,14 +87,31 @@ test('the install guide opens on the right device, and others can be chosen', as
     await visit.getByRole('link', { name: 'Add to your screen as an app' }).click();
     await visit.getByRole('heading', { name: 'Add to your screen as an app' }).waitFor();
     assert.ok(await visit.getByRole('radio', { name: device }).isChecked(), device);
-    await visit.locator('.steps').getByText(step, { exact: false }).first().waitFor();
+    await visit.locator('#main .steps').getByText(step, { exact: false }).first().waitFor();
     await visit.getByRole('radio', { name: 'Mac' }).check();
-    await visit.locator('.steps').getByText('Add to Dock', { exact: false }).waitFor();
+    await visit.locator('#main .steps').getByText('Add to Dock', { exact: false }).waitFor();
     await visit.getByRole('button', { name: '中文' }).click();
-    await visit.locator('.steps').getByText('添加到程序坞', { exact: false }).waitFor();
+    await visit.locator('#main .steps').getByText('添加到程序坞', { exact: false }).waitFor();
     assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
     await phone.close();
   }
+});
+
+test('the offline panel holds the guide, and keeps it open while the panel updates', async () => {
+  const phone = await browser.newContext({ locale: 'en-US', userAgent: IPHONE, viewport: { width: 360, height: 640 } });
+  const visit = await phone.newPage();
+  const panel = visit.getByRole('dialog');
+  await visit.goto(site.url);
+  await visit.getByRole('button', { name: 'Saved offline' }).click();
+  await panel.getByText('Add to your screen as an app').click();
+  await panel.getByText('tap Add to Home Screen', { exact: false }).waitFor();
+  await panel.getByRole('radio', { name: 'Android' }).check();
+  await panel.getByText('Tap Install and create shortcut', { exact: false }).waitFor();
+  await phone.setOffline(true);
+  await panel.getByText('You’re offline', { exact: false }).waitFor();
+  assert.ok(await panel.getByText('Tap Install and create shortcut', { exact: false }).isVisible());
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await phone.close();
 });
 
 test('when the browser can install directly, one button does it', async () => {
@@ -158,7 +175,7 @@ test('with the server gone and the network off', async (t) => {
   });
   await t.test('the install guide can still be read', async () => {
     await open('#install');
-    await page.locator('.steps li').first().waitFor();
+    await page.locator('#main .steps li').first().waitFor();
   });
   await t.test('hashes work', async () => {
     await open('#hash');

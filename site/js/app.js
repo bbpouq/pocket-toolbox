@@ -198,21 +198,25 @@ function showTool(tool) {
 }
 
 /* Install guide */
-const install = watchInstall(() => { if (location.hash === '#install' || !location.hash) show(); });
+const install = watchInstall(() => { drawOffline(); if (location.hash === '#install' || !location.hash) show(); });
 let device = detectDevice();
 
-function showGuide() {
+/** Device picker and steps, for the guide page and the offline panel. redraw runs after another device is picked. */
+function guideParts(group, redraw) {
   const guide = guides[device];
+  return [
+    install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, t(words.installNow)),
+    h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, ...Object.entries(guides).map(([id, g]) => h('label', {},
+      h('input', { type: 'radio', name: group, value: id, checked: id === device, onchange: () => { device = id; redraw(); document.querySelector(`input[name="${group}"]:checked`).focus(); } }), h('span', {}, t(g.name)))))),
+    h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, t(step)))),
+    ...guide.notes.map((note) => h('p', { class: 'note' }, t(note))),
+  ].filter(Boolean);
+}
+
+function showGuide() {
   main.replaceChildren(
     h('div', { class: 'title' }, h('h1', {}, t(words.install)), h('button', { type: 'button', class: 'plain', onclick: () => { location.hash = ''; } }, t(words.all))),
-    h('div', { class: 'guide' }, ...[
-      h('p', {}, t(install.installed ? words.installed : words.installWhy)),
-      install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, t(words.installNow)),
-      h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, ...Object.entries(guides).map(([id, g]) => h('label', {},
-        h('input', { type: 'radio', name: 'device', value: id, checked: id === device, onchange: () => { device = id; showGuide(); main.querySelector('input:checked').focus(); } }), h('span', {}, t(g.name)))))),
-      h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, t(step)))),
-      ...guide.notes.map((note) => h('p', { class: 'note' }, t(note))),
-    ].filter(Boolean)),
+    h('div', { class: 'guide' }, h('p', {}, t(install.installed ? words.installed : words.installWhy)), ...guideParts('device', showGuide)),
   );
 }
 
@@ -271,13 +275,15 @@ function drawOffline() {
   const action = { saved: [words.checkAgain, offline.check], missing: [words.saveAgain, offline.repair] }[state];
   const panelButton = (text, onclick) => h('button', { type: 'button', class: 'plain', onclick }, t(text));
   const hadFocus = $('panel').contains(document.activeElement);
+  const guideOpen = $('panel').querySelector('details')?.open ?? false;
   $('panel').replaceChildren(...[
     h('h2', { id: 'panel-title' }, t(words.panel)),
     connected === 'offline' && h('p', { class: 'strong' }, t(words.nowOffline)),
     h('p', { role: 'status' }, t(detail)),
     state === 'saving' && total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
     state === 'saved' && h('p', { class: 'hint' }, t(words.keep)),
-    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), ...(install.installed ? [] : [panelButton(words.install, () => { $('panel').close(); ask.value = ''; location.hash = 'install'; })]), panelButton(words.close, () => $('panel').close())),
+    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), panelButton(words.close, () => $('panel').close())),
+    !install.installed && h('details', { open: guideOpen }, h('summary', {}, t(words.install)), h('div', { class: 'guide' }, ...guideParts('panel-device', drawOffline))),
   ].filter(Boolean));
   if (hadFocus) $('panel').querySelector('button').focus();
 }

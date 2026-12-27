@@ -17,7 +17,7 @@ The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push t
 
 ## Install it on a phone or computer
 
-Open the address and tap **Add to your screen as an app** for steps that match your device. In short:
+Open the address and tap **Add to your screen as an app** for steps that match your device. The same guide is in the panel behind "Saved offline". In short:
 
 - **iPhone or iPad:** in Safari, tap the page menu, then Share > Add to Home Screen, keep "Open as Web App" on, and tap Add.
 - **Android:** in Chrome, tap More > Install and create shortcut > Install.
