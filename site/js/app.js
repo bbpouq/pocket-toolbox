@@ -329,16 +329,9 @@ addEventListener('keydown', (e) => {
   if (location.hash) { location.hash = ''; setTimeout(() => ask.focus()); } else ask.focus();
 });
 main.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) { ask.value = ''; scrollTo(0, 0); } });
-/** The logo is a tape measure: its blade runs back into the case and out again. */
-function pullBlade(from = 1) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const pullOut = [{ width: '0%', offset: from ? 0.3 : 0, easing: 'cubic-bezier(.16, 1, .3, 1)' }, { width: '100%' }];
-  $('blade').animate(from ? [{ width: '100%', easing: 'ease-in' }, ...pullOut] : pullOut, { duration: from ? 750 : 600 });
-}
-$('brand').addEventListener('click', (e) => { e.preventDefault(); pullBlade(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
+$('brand').addEventListener('click', (e) => { e.preventDefault(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
 addEventListener('hashchange', show);
 
 drawWords();
 show();
 offline.start();
-pullBlade(0);
