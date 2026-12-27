@@ -50,7 +50,7 @@ const copyable = (row, cls = '') => {
     h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null);
 };
 /** Opens a tool with its fields already filled in. */
-const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => { memory.set(id, { ...startInputs(id), ...inputs }); ask.value = ''; } });
+const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });
 
 function renderAnswer(a, i) {
   const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
@@ -181,7 +181,7 @@ function renderOutput(output, i) {
 }
 
 function titleRow(name, ...buttons) {
-  return h('div', { class: 'title' }, iconButton('back', words.all, () => { location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons);
+  return h('div', { class: 'title' }, iconButton('back', words.all, () => { if (history.state.fromHome) history.back(); else location.hash = ''; }), h('p', { class: 'name', 'aria-hidden': 'true' }, t(name)), buttons);
 }
 function starButton(tool) {
   const isFavorite = () => load('favorites', []).includes(tool.id);
@@ -293,6 +293,32 @@ $('status').addEventListener('click', () => { $('panel').showModal(); offline.ch
 $('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
 
 /* Page */
+/**
+ * What each visit to the home page looked like when it was left: { query, y, start }. In memory only, because it holds what was typed.
+ * start is where the tools began, so that a longer list of favorites above them doesn't shift the place people return to.
+ */
+const visits = new Map();
+history.scrollRestoration = 'manual';
+let visit = null, count = 0;
+const toolsStart = () => main.querySelector('.units')?.offsetTop ?? 0;
+
+/** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
+async function arrive() {
+  const fromHome = visit !== null && !document.body.classList.contains('in-tool');
+  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: toolsStart() });
+  // A new step in the browser's history has no state yet. fromHome says that going back from it leads home, not off the site.
+  if (!history.state?.visit) history.replaceState({ visit: `${performance.timeOrigin}-${++count}`, fromHome }, '');
+  const here = visit = history.state.visit;
+  const { query = '', y = 0, start = 0 } = location.hash.length > 1 ? {} : visits.get(here) ?? {};
+  ask.value = query;
+  await show();
+  if (here === visit) scrollTo(0, y && y + toolsStart() - start);
+}
+/** An empty home page, ready to type in. Stays inside the tap that asked for it, or iPhones won't open the keyboard. */
+function startAfresh() {
+  if (location.hash.length > 1) { history.pushState(null, '', '#'); arrive(); } else { ask.value = ''; show(); scrollTo(0, 0); }
+}
+
 function show() {
   turn++;
   pulled = () => {};
@@ -306,7 +332,7 @@ function show() {
   if (tool) return showTool(tool);
   stage.replaceChildren();
   fitAsk();
-  if (ask.value.trim()) showAnswers(ask.value); else showHome();
+  return ask.value.trim() ? showAnswers(ask.value) : showHome();
 }
 
 function drawWords() {
@@ -326,12 +352,12 @@ ask.addEventListener('keydown', (e) => {
 addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.target.closest('input, textarea, select')) return;
   e.preventDefault();
-  if (location.hash) { location.hash = ''; setTimeout(() => ask.focus()); } else ask.focus();
+  if (location.hash.length > 1) startAfresh();
+  ask.focus();
 });
-main.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) { ask.value = ''; scrollTo(0, 0); } });
-$('brand').addEventListener('click', (e) => { e.preventDefault(); ask.value = ''; if (location.hash) location.hash = ''; else show(); });
-addEventListener('hashchange', show);
+$('brand').addEventListener('click', (e) => { e.preventDefault(); visits.clear(); startAfresh(); });
+addEventListener('hashchange', arrive);
 
 drawWords();
-show();
+arrive();
 offline.start();

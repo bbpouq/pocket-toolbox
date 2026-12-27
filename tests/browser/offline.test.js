@@ -209,6 +209,53 @@ test('the logo goes home; its tape moves only when asked, and pushes nothing', a
   }
 });
 
+test('going back to the home page puts everything where it was', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  const morse = visit.locator('.groups a[href="#morse"]'), top = () => morse.evaluate((el) => el.getBoundingClientRect().top);
+  for (const back of [() => visit.goBack(), () => visit.getByRole('button', { name: 'All tools' }).click()]) {
+    await visit.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const before = await top();
+    await morse.click();
+    await visit.getByRole('heading', { name: 'Morse code' }).waitFor();
+    assert.equal(await visit.evaluate(() => scrollY), 0);
+    await visit.getByRole('button', { name: 'Add to favorites' }).click();
+    await back();
+    await morse.waitFor();
+    await visit.waitForFunction(() => scrollY > 0);
+    const after = await top();
+    assert.ok(Math.abs(after - before) <= 20, `${before} → ${after}`);
+    await visit.evaluate(() => { localStorage.removeItem('pocket-toolbox:favorites'); });
+    await visit.reload();
+  }
+  await visit.fill('#ask', '150 lb');
+  await visit.locator('.answers a', { hasText: 'Weight' }).click();
+  await visit.locator('.answer').waitFor();
+  await visit.goBack();
+  await visit.locator('.answers').getByText('68.04', { exact: true }).waitFor();
+  assert.equal(await visit.inputValue('#ask'), '150 lb');
+  assert.doesNotMatch(await visit.evaluate(() => JSON.stringify([location.href, history.state, { ...localStorage }, { ...sessionStorage }])), /150/);
+  await visit.getByRole('link', { name: 'Pocket Toolbox' }).click();
+  assert.equal(await visit.inputValue('#ask'), '');
+  assert.equal(await visit.evaluate(() => scrollY), 0);
+  await fresh.close();
+});
+
+test('a tool opened from a link goes back to the home page, not off the site', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US' });
+  const visit = await fresh.newPage();
+  await visit.goto(`${site.url}#weight`);
+  for (let i = 0; i < 2; i++) {
+    await visit.getByRole('button', { name: 'All tools' }).click();
+    await visit.locator('.lead').waitFor();
+    // Back to the tool: the step before it is still outside the site.
+    await visit.goBack();
+    await visit.locator('.answer').waitFor();
+  }
+  await fresh.close();
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();
