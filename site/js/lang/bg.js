@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Използвай резултата като вход",
   "Save as PNG": "Запази като PNG",
   "Copy as SVG": "Копирай като SVG",
+  "More units": "Още единици",
   "A new version is ready.": "Има нова версия.",
   "Reload": "Презареди",
   "Make a QR code": "Създай QR код",

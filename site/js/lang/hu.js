@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Eredmény használata bemenetként",
   "Save as PNG": "Mentés PNG-ként",
   "Copy as SVG": "Másolás SVG-ként",
+  "More units": "További mértékegységek",
   "A new version is ready.": "Új verzió érhető el.",
   "Reload": "Újratöltés",
   "Make a QR code": "QR-kód készítése",

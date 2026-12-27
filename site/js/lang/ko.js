@@ -24,6 +24,7 @@ export default {
   "Use result as input": "결과를 입력으로 사용",
   "Save as PNG": "PNG로 저장",
   "Copy as SVG": "SVG로 복사",
+  "More units": "단위 더 보기",
   "A new version is ready.": "새 버전이 준비되었습니다.",
   "Reload": "새로고침",
   "Make a QR code": "QR 코드 만들기",

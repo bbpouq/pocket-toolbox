@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Dùng kết quả làm đầu vào",
   "Save as PNG": "Lưu thành PNG",
   "Copy as SVG": "Sao chép dạng SVG",
+  "More units": "Đơn vị khác",
   "A new version is ready.": "Đã có phiên bản mới.",
   "Reload": "Tải lại",
   "Make a QR code": "Tạo mã QR",

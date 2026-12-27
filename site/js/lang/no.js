@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Bruk resultatet som inndata",
   "Save as PNG": "Lagre som PNG",
   "Copy as SVG": "Kopier som SVG",
+  "More units": "Flere enheter",
   "A new version is ready.": "En ny versjon er klar.",
   "Reload": "Last inn på nytt",
   "Make a QR code": "Lag en QR-kode",

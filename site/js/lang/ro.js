@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Folosește rezultatul ca intrare",
   "Save as PNG": "Salvează ca PNG",
   "Copy as SVG": "Copiază ca SVG",
+  "More units": "Mai multe unități",
   "A new version is ready.": "O versiune nouă este gata.",
   "Reload": "Reîncarcă",
   "Make a QR code": "Creează un cod QR",

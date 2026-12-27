@@ -1,10 +1,10 @@
 // A unit converter: an equation, the tape under it, and the same amount in every other unit.
 import { $, h, icon, iconButton, copy } from './dom.js';
-import { t } from './language.js';
+import { currentLanguage, t } from './language.js';
 import { words } from './i18n.js';
 import { runTool } from './tools/index.js';
 import { formatNumber, L } from './tools/kit.js';
-import { symbolOf } from './tools/units.js';
+import { byImportance, symbolOf } from './tools/units.js';
 
 export const tapeFor = (tool, inputs) => {
   const to = inputs.to && inputs.to !== inputs.unit ? inputs.to : tool.pairOf(inputs.unit);
@@ -18,7 +18,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
   const pick = (id, key) => h('span', { class: 'pick' }, h('select', { id, 'aria-label': t(L('Unit', '单位')), onchange: (e) => choose(key, e.target.value) }, tool.units.map((u) => h('option', { value: u.v }, t(u.label)))));
   const from = pick('f-unit', 'unit'), to = pick('f-to', 'to');
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
-  const others = h('ul', { class: 'others' });
+  const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
   const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(exact.textContent) });
   let result = '', full = '', run = 0;
 
@@ -53,8 +53,12 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     answer.disabled = !result;
     fit(amount, amount.value);
     fit(answer, result);
-    others.replaceChildren(...outputs.slice(1).filter((o) => o.id !== inputs.unit).map((o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
-      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(o.label))))));
+    const item = (o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
+      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(o.label))));
+    const sorted = byImportance(tool, outputs, inputs, currentLanguage().startsWith('zh'));
+    others.replaceChildren(...sorted.main.map(item));
+    rest.replaceChildren(...sorted.more.map(item));
+    more.hidden = !sorted.more.length;
     tape.show(result ? tapeFor(tool, inputs) : null);
   }
 
@@ -63,7 +67,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to, exact))),
     message,
   ]);
-  main.replaceChildren(...[...extras.controls(update), others, extras.note].filter(Boolean));
+  main.replaceChildren(...[...extras.controls(update), others, more, extras.note].filter(Boolean));
   update();
   return { drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
 }

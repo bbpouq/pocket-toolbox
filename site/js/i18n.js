@@ -21,6 +21,7 @@ export const words = {
   saveAgain: L('Save again', '重新保存'),
   language: L('Language', '语言'),
   exact: L('Exact value', '精确值'),
+  more: L('More units', '更多单位'),
   useIn: L('Use this text in', '用这段文本'),
   findLanguage: L('Search languages', '搜索语言'),
   close: L('Close', '关闭'),

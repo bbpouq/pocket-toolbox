@@ -24,6 +24,7 @@ export default {
   "Use result as input": "結果を入力に使う",
   "Save as PNG": "PNGで保存",
   "Copy as SVG": "SVGでコピー",
+  "More units": "その他の単位",
   "A new version is ready.": "新しいバージョンがあります。",
   "Reload": "再読み込み",
   "Make a QR code": "QRコードを作成",

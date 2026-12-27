@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Үр дүнг оролт болгох",
   "Save as PNG": "PNG болгож хадгалах",
   "Copy as SVG": "SVG болгож хуулах",
+  "More units": "Бусад нэгж",
   "A new version is ready.": "Шинэ хувилбар бэлэн.",
   "Reload": "Дахин ачаалах",
   "Make a QR code": "QR код үүсгэх",

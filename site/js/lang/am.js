@@ -24,6 +24,7 @@ export default {
   "Use result as input": "ውጤቱን እንደ ግብዓት ተጠቀም",
   "Save as PNG": "እንደ PNG አስቀምጥ",
   "Copy as SVG": "እንደ SVG ቅዳ",
+  "More units": "ተጨማሪ መለኪያዎች",
   "A new version is ready.": "አዲስ ስሪት ዝግጁ ነው።",
   "Reload": "እንደገና ጫን",
   "Make a QR code": "የQR ኮድ ፍጠር",

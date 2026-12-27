@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Nəticəni giriş kimi istifadə et",
   "Save as PNG": "PNG kimi saxla",
   "Copy as SVG": "SVG kimi kopyala",
+  "More units": "Digər vahidlər",
   "A new version is ready.": "Yeni versiya hazırdır.",
   "Reload": "Yenilə",
   "Make a QR code": "QR kod yarat",

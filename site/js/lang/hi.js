@@ -24,6 +24,7 @@ export default {
   "Use result as input": "परिणाम को इनपुट बनाएँ",
   "Save as PNG": "PNG सहेजें",
   "Copy as SVG": "SVG कॉपी करें",
+  "More units": "और इकाइयाँ",
   "A new version is ready.": "नया संस्करण तैयार है।",
   "Reload": "रीलोड करें",
   "Make a QR code": "QR कोड बनाएँ",

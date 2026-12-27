@@ -158,8 +158,12 @@ function feetAndInches(metres) {
   return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
 }
 
+/** A size of number that is easy to take in. */
+const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 && n < 1e4; };
+/** Units that only people who read Chinese are likely to want. */
+const CHINESE = new Set(['jin', 'liang', 'mu']);
 const EVERYDAY = {
-  weight: ['kg', 'lb', 'jin', 'oz', 'g', 'st'], length: ['m', 'cm', 'ft', 'in', 'km', 'mi'], temperature: ['c', 'f', 'k'], volume: ['ml', 'l', 'cup', 'floz', 'gal', 'tbsp'], area: ['m2', 'ft2', 'ac', 'mu', 'ha'],
+  weight: ['kg', 'lb', 'jin', 'oz', 'g', 'st'], length: ['m', 'cm', 'ft', 'in', 'km', 'mi'], temperature: ['c', 'f'], volume: ['ml', 'l', 'cup', 'floz', 'gal', 'tbsp'], area: ['m2', 'ft2', 'ac', 'mu', 'ha'],
   speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'atm'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
 };
 const converter = ({ id, name, start, units, min, positive }) => ({
@@ -172,9 +176,11 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     return { forward: (x) => b.fromBase(a.toBase(x)), back: (y) => a.fromBase(b.toBase(y)), min: min === undefined ? 0 : a.fromBase(min) };
   },
   /** The outputs worth showing beside the headline, best first. */
-  everyday(outputs, inputs) {
-    const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 && n < 1e4; };
-    const wanted = EVERYDAY[id].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit);
+  everyday(outputs, inputs, chinese = false) {
+    const known = outputs.filter((o, i) => i === 0 || chinese || !CHINESE.has(o.id));
+    const wanted = EVERYDAY[id].map((x) => known.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit)
+      // Nobody counts ounces past ten pounds.
+      .filter((o) => !(o.id === 'oz' && Math.abs(Number(o.value)) > 159.999));
     const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => !o.id && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
     const picked = wanted.filter(sensible);
     return [...(inFeet ? [inFeet] : []), ...picked, ...(picked.length < 2 ? wanted.filter((o) => !picked.includes(o)).slice(0, 2 - picked.length) : [])];
@@ -201,6 +207,19 @@ const converter = ({ id, name, start, units, min, positive }) => ({
 });
 
 export const unitTools = measures.map(converter);
+
+/** Splits the outputs under a converter's headline into the four to show and the rest, in the order everyday() prefers. */
+export function byImportance(tool, outputs, inputs, chinese) {
+  const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = EVERYDAY[tool.id] ?? [];
+  const rank = (o) => {
+    if (CHINESE.has(o.id)) return chinese ? 0 : 9;
+    if (first.includes(o) && (!o.id || sensible(o))) return 1 + first.indexOf(o) / 10;
+    if (usual.includes(o.id) && Math.abs(Number(o.value)) >= 0.05) return 2;
+    return sensible(o) ? 3 : usual.includes(o.id) ? 4 : 5;
+  };
+  const ranked = others.map((o) => [rank(o), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
+  return { main: ranked.slice(0, 4), more: ranked.slice(4) };
+}
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
 function findUnits(word) {

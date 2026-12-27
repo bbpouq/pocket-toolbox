@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Použít výsledek jako vstup",
   "Save as PNG": "Uložit jako PNG",
   "Copy as SVG": "Kopírovat jako SVG",
+  "More units": "Další jednotky",
   "A new version is ready.": "Je připravena nová verze.",
   "Reload": "Načíst znovu",
   "Make a QR code": "Vytvořit QR kód",

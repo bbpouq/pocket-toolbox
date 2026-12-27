@@ -24,6 +24,7 @@ export default {
   "Use result as input": "ใช้ผลลัพธ์เป็นข้อมูลเข้า",
   "Save as PNG": "บันทึกเป็น PNG",
   "Copy as SVG": "คัดลอกเป็น SVG",
+  "More units": "หน่วยอื่นๆ",
   "A new version is ready.": "มีเวอร์ชันใหม่แล้ว",
   "Reload": "โหลดใหม่",
   "Make a QR code": "สร้างคิวอาร์โค้ด",

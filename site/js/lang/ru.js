@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Использовать результат как ввод",
   "Save as PNG": "Сохранить как PNG",
   "Copy as SVG": "Копировать как SVG",
+  "More units": "Другие единицы",
   "A new version is ready.": "Доступна новая версия.",
   "Reload": "Обновить",
   "Make a QR code": "Создать QR-код",

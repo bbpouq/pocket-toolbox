@@ -14,14 +14,12 @@ export const notices = {
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
 
-const CHINESE_UNITS = new Set(['jin', 'mu']);
-
 /** Turns a tool's outputs into rows, with the units people reach for beside the headline. */
 async function fromTool({ tool: id, inputs }, chinese) {
   const tool = getTool(id), outputs = await runTool(id, inputs);
   if (!outputs.length) return null;
   const row = (o) => ({ label: o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
-  const others = tool.units ? tool.everyday(outputs.filter((o, i) => i === 0 || chinese || !CHINESE_UNITS.has(o.id)), inputs).slice(0, 3) : [];
+  const others = tool.units ? tool.everyday(outputs, inputs, chinese).slice(0, 3) : [];
   return { tool: id, inputs, rows: [outputs[0], ...others].map(row) };
 }
 

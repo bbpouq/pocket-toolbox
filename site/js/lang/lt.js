@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Naudoti rezultatą kaip įvestį",
   "Save as PNG": "Išsaugoti kaip PNG",
   "Copy as SVG": "Kopijuoti kaip SVG",
+  "More units": "Daugiau vienetų",
   "A new version is ready.": "Parengta nauja versija.",
   "Reload": "Įkelti iš naujo",
   "Make a QR code": "Sukurti QR kodą",

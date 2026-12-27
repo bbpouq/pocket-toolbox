@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Χρήση αποτελέσματος ως εισόδου",
   "Save as PNG": "Αποθήκευση ως PNG",
   "Copy as SVG": "Αντιγραφή ως SVG",
+  "More units": "Περισσότερες μονάδες",
   "A new version is ready.": "Υπάρχει νέα έκδοση.",
   "Reload": "Επαναφόρτωση",
   "Make a QR code": "Δημιουργία κωδικού QR",

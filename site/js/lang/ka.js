@@ -24,6 +24,7 @@ export default {
   "Use result as input": "შედეგის შესატანად გამოყენება",
   "Save as PNG": "PNG-ად შენახვა",
   "Copy as SVG": "SVG-ად კოპირება",
+  "More units": "სხვა ერთეულები",
   "A new version is ready.": "ახალი ვერსია მზადაა.",
   "Reload": "გადატვირთვა",
   "Make a QR code": "QR კოდის შექმნა",

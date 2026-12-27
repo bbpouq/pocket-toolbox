@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Guna hasil sebagai input",
   "Save as PNG": "Simpan sebagai PNG",
   "Copy as SVG": "Salin sebagai SVG",
+  "More units": "Lagi unit",
   "A new version is ready.": "Versi baharu sudah sedia.",
   "Reload": "Muat semula",
   "Make a QR code": "Buat kod QR",

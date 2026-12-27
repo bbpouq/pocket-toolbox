@@ -24,6 +24,7 @@ export default {
   "Use result as input": "שימוש בתוצאה כקלט",
   "Save as PNG": "שמירה כ־PNG",
   "Copy as SVG": "העתקה כ־SVG",
+  "More units": "יחידות נוספות",
   "A new version is ready.": "גרסה חדשה מוכנה.",
   "Reload": "טעינה מחדש",
   "Make a QR code": "יצירת קוד QR",

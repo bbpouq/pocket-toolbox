@@ -24,6 +24,7 @@ export default {
   "Use result as input": "ফলাফলকে ইনপুট করুন",
   "Save as PNG": "PNG সংরক্ষণ করুন",
   "Copy as SVG": "SVG কপি করুন",
+  "More units": "আরও একক",
   "A new version is ready.": "নতুন সংস্করণ প্রস্তুত।",
   "Reload": "রিলোড করুন",
   "Make a QR code": "QR কোড তৈরি করুন",

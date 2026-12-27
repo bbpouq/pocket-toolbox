@@ -169,6 +169,9 @@ main { padding-block: 36px 72px; }
 .others .label { color: var(--quiet); }
 .others button:hover .label { color: var(--ink); text-decoration: underline; }
 main > .field { margin-bottom: 28px; }
+.more { margin-top: 12px; }
+.more summary { width: fit-content; min-height: 44px; padding-block: 9px; color: var(--quiet); cursor: pointer; }
+.more summary:hover { color: var(--ink); }
 
 [dir="rtl"] .big { text-align: right; justify-content: flex-end; }
 

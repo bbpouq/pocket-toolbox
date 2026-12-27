@@ -24,6 +24,7 @@ export default {
   "Use result as input": "استخدام النتيجة كمُدخل",
   "Save as PNG": "حفظ بصيغة PNG",
   "Copy as SVG": "نسخ بصيغة SVG",
+  "More units": "وحدات أخرى",
   "A new version is ready.": "يتوفر إصدار جديد.",
   "Reload": "إعادة التحميل",
   "Make a QR code": "إنشاء رمز QR",

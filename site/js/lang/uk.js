@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Використати результат як ввід",
   "Save as PNG": "Зберегти як PNG",
   "Copy as SVG": "Копіювати як SVG",
+  "More units": "Інші одиниці",
   "A new version is ready.": "Доступна нова версія.",
   "Reload": "Оновити",
   "Make a QR code": "Створити QR-код",

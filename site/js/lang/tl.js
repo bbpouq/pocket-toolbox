@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Gamitin ang resulta bilang input",
   "Save as PNG": "I-save bilang PNG",
   "Copy as SVG": "Kopyahin bilang SVG",
+  "More units": "Iba pang yunit",
   "A new version is ready.": "Handa na ang bagong bersyon.",
   "Reload": "I-reload",
   "Make a QR code": "Gumawa ng QR code",

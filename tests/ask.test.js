@@ -2,6 +2,8 @@ import './helpers.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
+import { getTool, runTool } from '../site/js/tools/index.js';
+import { byImportance } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
 const WINTER = Date.UTC(2026, 0, 15, 20), SUMMER = Date.UTC(2026, 6, 15, 20);
@@ -94,6 +96,30 @@ test('斤 is offered beside an answer only in Chinese', async () => {
   const units = async (chinese) => (await ask('150 lb', { chinese })).answers[0].rows.map((r) => r.label.en);
   assert.ok((await units(true)).includes('Jin'));
   assert.ok(!(await units(false)).includes('Jin'));
+});
+test('units nobody asked for stay out of the way', async () => {
+  const units = async (text, chinese = false) => (await ask(text, { chinese })).answers[0].rows.map((r) => r.label.en);
+  assert.deepEqual(await units('72 F'), ['Celsius']);
+  assert.deepEqual(await units('300 K'), ['Celsius', 'Fahrenheit']);
+  assert.deepEqual((await units('100 C to K'))[0], 'Kelvin');
+  for (const text of ['10 lb', '150 lb', '80 kg']) assert.ok(!(await units(text)).includes('Ounces'), text);
+  assert.ok((await units('9 lb')).includes('Ounces'));
+  const jin = (await ask('150磅', { chinese: true })).answers[0].rows.find((r) => r.label.zh === '斤');
+  eq(jin.shown, '136.08');
+});
+test('a converter shows four units first, and keeps the rest', async () => {
+  const split = async (id, value, unit, chinese) => {
+    const tool = getTool(id), inputs = { value, unit }, outputs = await runTool(id, inputs), { main, more } = byImportance(tool, outputs, inputs, chinese);
+    eq(main.length + more.length, outputs.length - 1);
+    return [main, more].map((list) => list.map((o) => o.label.en));
+  };
+  const [main, more] = await split('weight', '150', 'lb', false);
+  assert.deepEqual([...main].sort(), ['Grams', 'Ounces', 'Stone', 'Tonnes']);
+  for (const unit of ['Milligrams', 'Jin', 'Liang']) assert.ok(more.includes(unit), unit);
+  assert.deepEqual((await split('weight', '150', 'lb', true))[0].slice(0, 2), ['Jin', 'Liang']);
+  assert.ok((await split('area', '1000', 'ft2', false))[1].includes('Mu'));
+  eq((await split('area', '1000', 'ft2', true))[0][0], 'Mu');
+  eq((await split('length', '180', 'cm', false))[0][0], 'Feet and inches');
 });
 test('R8 Chinese numbers', () => table([
   ['三斤', '千克 1.5'], ['一斤半', '千克 0.75'], ['半斤', '千克 0.25'], ['二两', '克 100'], ['两斤', '千克 1'], ['十二斤', '千克 6'], ['三斤二两', '千克 1.6'], ['一百五十磅', '千克 68.04'], ['一点五公斤', '磅 3.31'], ['三千克', '磅 6.61'], ['两千米', '英里 1.24'], ['二十摄氏度', '华氏度 68'], ['兩斤', '千克 1'],

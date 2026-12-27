@@ -24,6 +24,7 @@ export default {
   "Use result as input": "將結果作為輸入",
   "Save as PNG": "儲存為 PNG",
   "Copy as SVG": "複製 SVG",
+  "More units": "更多單位",
   "A new version is ready.": "新版本已準備就緒。",
   "Reload": "重新載入",
   "Make a QR code": "產生 QR 碼",

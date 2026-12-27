@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Koristi rezultat kao unos",
   "Save as PNG": "Sačuvaj kao PNG",
   "Copy as SVG": "Kopiraj kao SVG",
+  "More units": "Još jedinica",
   "A new version is ready.": "Nova verzija je spremna.",
   "Reload": "Osveži",
   "Make a QR code": "Napravi QR kod",

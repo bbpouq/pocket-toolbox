@@ -24,6 +24,7 @@ export default {
   "Use result as input": "استفاده از نتیجه به‌عنوان ورودی",
   "Save as PNG": "ذخیره به‌صورت PNG",
   "Copy as SVG": "کپی به‌صورت SVG",
+  "More units": "واحدهای بیشتر",
   "A new version is ready.": "نسخهٔ جدید آماده است.",
   "Reload": "بارگذاری مجدد",
   "Make a QR code": "ساخت کد QR",

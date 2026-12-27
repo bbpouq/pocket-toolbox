@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Lietot rezultātu kā ievadi",
   "Save as PNG": "Saglabāt kā PNG",
   "Copy as SVG": "Kopēt kā SVG",
+  "More units": "Citas mērvienības",
   "A new version is ready.": "Jaunā versija ir gatava.",
   "Reload": "Pārlādēt",
   "Make a QR code": "Izveidot QR kodu",

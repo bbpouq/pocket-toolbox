@@ -24,6 +24,7 @@ export default {
   "Use result as input": "نتیجے کو ان پٹ بنائیں",
   "Save as PNG": "PNG محفوظ کریں",
   "Copy as SVG": "SVG کاپی کریں",
+  "More units": "مزید اکائیاں",
   "A new version is ready.": "نیا ورژن تیار ہے۔",
   "Reload": "دوبارہ لوڈ کریں",
   "Make a QR code": "QR کوڈ بنائیں",

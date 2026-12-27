@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Përdor rezultatin si hyrje",
   "Save as PNG": "Ruaj si PNG",
   "Copy as SVG": "Kopjo si SVG",
+  "More units": "Më shumë njësi",
   "A new version is ready.": "Një version i ri është gati.",
   "Reload": "Ringarko",
   "Make a QR code": "Krijo një kod QR",

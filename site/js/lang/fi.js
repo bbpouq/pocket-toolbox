@@ -24,6 +24,7 @@ export default {
   "Use result as input": "Käytä tulosta syötteenä",
   "Save as PNG": "Tallenna PNG-kuvana",
   "Copy as SVG": "Kopioi SVG-muodossa",
+  "More units": "Lisää yksiköitä",
   "A new version is ready.": "Uusi versio on valmis.",
   "Reload": "Lataa uudelleen",
   "Make a QR code": "Luo QR-koodi",
