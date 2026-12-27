@@ -213,12 +213,19 @@ function findUnits(word) {
   return all.filter((a, i) => all.findIndex((b) => b.tool === a.tool) === i);
 }
 
-const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:\s*(?:\s(?:to|in|as|into)\s|=|->|→|转换成|转换为|换成|转成|等于多少|是多少|转|到)\s*(.*))?$`, 'i');
+const INTO = String.raw`\s*(?:\s(?:to|in|as|into)\s|=|->|→|转换成|转换为|换成|转成|等于多少|是多少|转|到)\s*`;
+const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:${INTO}(.*))?$`, 'i'), HEIGHT_INTO = new RegExp(`^(.+)${INTO}(.*)$`, 'i');
 
 /** Reads "150 lb", "8 oz to ml" or 5'11" and returns every reading, likeliest first. */
 export function readQuantity(text) {
   const s = plainDigits(text).trim();
-  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft' } }];
+  // Feet and inches are nearly always a height, which the rest of the world gives in centimeters.
+  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft', to: 'cm' } }];
+  const height = s.match(HEIGHT_INTO);
+  if (height && parseFeetInches(height[1]) !== null) {
+    const to = height[2] ? findUnits(height[2].trim()).find((x) => x.tool === 'length')?.unit : 'cm';
+    return to ? [{ tool: 'length', inputs: { value: height[1], unit: 'ft', to } }] : [];
+  }
   const m = s.match(QUANTITY);
   if (!m) return [];
   const targets = m[3] ? findUnits(m[3].trim()) : [];

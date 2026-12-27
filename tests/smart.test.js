@@ -13,7 +13,7 @@ const ids = (text) => suggest(text).map((s) => s.tool);
 
 test('measurements in the many ways people type them', async () => {
   await same('150 lb', 'weight', '68.03886'); await same('150lbs', 'weight', '68.03886'); await same('72F', 'temperature', '22.22222');
-  await same('10 ft to m', 'length', '3.048'); await same(`5'11"`, 'length', '1.8034'); await same('5 ft 11 in', 'length', '1.8034');
+  await same('10 ft to m', 'length', '3.048'); await same(`5'11"`, 'length', '180.34'); await same('5 ft 11 in', 'length', '180.34');
   await same('100 km/h to mph', 'speed', '62.13712'); await same('-40 °F', 'temperature', '-40'); await same('1 1/2 cups to ml', 'volume', '354.8824');
   await same('14 lb in st', 'weight', '1'); await same('1,000 sq ft', 'area', '92.90304');
 });

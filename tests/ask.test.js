@@ -48,6 +48,10 @@ test('a percentage of a number, said either way round', () => table([
   ['64的15%', '64 的 15% 9.6'], ['64的15％是多少', '64 的 15% 9.6'], ['64 的 15%', '64 的 15% 9.6'], ['六十四的15%', '64 的 15% 9.6'], ['15%的64', '64 的 15% 9.6'], ['15％的64是多少', '64 的 15% 9.6'], ['20% of 85', '85 的 20% 17'],
   ['我的15%', '没看懂。'], ['64的15', '没看懂。'],
 ]));
+test('feet with inches become centimeters, unless another unit is asked for', async () => {
+  await table([['5 ft 11 in', '厘米 180.34'], ['5英尺11英寸', '厘米 180.34'], [`5'11" to m`, '米 1.8'], ['5 ft 11 in to m', '米 1.8'], [`5'11"转米`, '米 1.8'], [`5'11"等于多少`, '厘米 180.34'], ['6 ft', '米 1.83'], ['5 ft in m', '米 1.52'], [`5'11" to kg`, '没看懂。']]);
+  assert.deepEqual((await ask(`5'11"`)).answers[0].inputs, { value: `5'11"`, unit: 'ft', to: 'cm' });
+});
 test('R5 admits what it doesn’t understand, and money', async () => {
   await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');
@@ -83,7 +87,7 @@ test('R9 broken JSON points at the mistake', async () => {
   assert.match(await seen('{"a" 1}'), /1/);
 });
 test('what 2.0 understood still works', () => table([
-  ['150磅', '千克 68.04'], [`5'11"`, '米 1.8'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
+  ['150磅', '千克 68.04'], [`5'11"`, '厘米 180.34'], ['72f to c', '摄氏度 22.2'], ['20% of 85', '85 的 20% 17'], ['MCMXCIV', '数字 1994'], ['{"a":1}', '有效的 JSON {\n  "a": 1\n}'], ['SGVsbG8sIHdvcmxk', '解码结果 Hello, world'],
   ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['0xff', '十进制 255'], ['3/4 cup', '毫升 177.44'], ['8 oz to ml', '毫升 236.59'],
 ]));
 test('3.1: what 3.0 already got right', () => table([
