@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "كل الأدوات ({0}) محفوظة على هذا الجهاز: {1} من {1} ملفًا، {2} كيلوبايت.",
   "Save again": "احفظ مجددًا",
   "Close": "إغلاق",
+  "Clear": "مسح",
   "Favorites": "المفضلة",
   "Recent": "الأخيرة",
   "Tools": "الأدوات",

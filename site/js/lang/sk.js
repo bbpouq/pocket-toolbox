@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Všetky nástroje ({0}) sú uložené v tomto zariadení: súbory {1} z {1}, {2} kB.",
   "Save again": "Uložiť znova",
   "Close": "Zavrieť",
+  "Clear": "Vymazať",
   "Favorites": "Obľúbené",
   "Recent": "Nedávne",
   "Tools": "Nástroje",

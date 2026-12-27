@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Усі інструменти ({0}) збережено на цьому пристрої: файлів {1} з {1}, {2} КБ.",
   "Save again": "Зберегти знову",
   "Close": "Закрити",
+  "Clear": "Очистити",
   "Favorites": "Обране",
   "Recent": "Нещодавні",
   "Tools": "Інструменти",

@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Alle {0} tools zijn op dit apparaat opgeslagen: {1} van {1} bestanden, {2} KB.",
   "Save again": "Opnieuw opslaan",
   "Close": "Sluiten",
+  "Clear": "Wissen",
   "Favorites": "Favorieten",
   "Recent": "Recent",
   "Tools": "Tools",

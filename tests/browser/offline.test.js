@@ -256,6 +256,32 @@ test('a tool opened from a link goes back to the home page, not off the site', a
   await fresh.close();
 });
 
+test('one tap clears the box', async () => {
+  for (const [locale, name] of [['en-US', 'Clear'], ['zh-CN', '清空'], ['ar', 'مسح']]) {
+    const fresh = await browser.newContext({ locale, viewport: { width: 320, height: 700 } });
+    const visit = await fresh.newPage();
+    await visit.goto(site.url);
+    const clear = visit.getByRole('button', { name, exact: true });
+    await visit.locator('.lead').waitFor();
+    assert.equal(await clear.isVisible(), false);
+    await visit.fill('#ask', '3pm Seattle in Beijing');
+    await visit.locator('.answers').waitFor();
+    const button = await clear.boundingBox(), text = await visit.locator('#ask').boundingBox();
+    assert.ok(button.width >= 44 && button.height >= 44);
+    if (locale === 'ar') assert.ok(button.x + button.width <= text.x); else assert.ok(text.x + text.width <= button.x);
+    const [content, room] = await visit.locator('#ask').evaluate((el) => [el.scrollWidth, el.clientWidth]);
+    assert.ok(content <= room, `${content} > ${room}`);
+    await clear.click();
+    await visit.locator('.lead').waitFor();
+    assert.equal(await clear.isVisible(), false);
+    await visit.keyboard.type('2+2');
+    assert.equal(await visit.inputValue('#ask'), '2+2');
+    await visit.keyboard.press('Escape');
+    assert.equal(await visit.inputValue('#ask'), '');
+    await fresh.close();
+  }
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();

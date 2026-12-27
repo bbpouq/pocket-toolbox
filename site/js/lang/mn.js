@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Бүх {0} хэрэгсэл энэ төхөөрөмжид хадгалагдсан: {1}/{1} файл, {2} KB.",
   "Save again": "Дахин хадгалах",
   "Close": "Хаах",
+  "Clear": "Арилгах",
   "Favorites": "Дуртай",
   "Recent": "Сүүлийн",
   "Tools": "Хэрэгслүүд",

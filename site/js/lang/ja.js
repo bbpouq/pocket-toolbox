@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "{0}個のツールすべてがこの端末に保存されています：{1}/{1}ファイル、{2} KB。",
   "Save again": "再保存",
   "Close": "閉じる",
+  "Clear": "消去",
   "Favorites": "お気に入り",
   "Recent": "最近使用",
   "Tools": "ツール",

@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Visi įrankiai ({0}) išsaugoti šiame įrenginyje: failai {1} iš {1}, {2} KB.",
   "Save again": "Išsaugoti dar kartą",
   "Close": "Uždaryti",
+  "Clear": "Išvalyti",
   "Favorites": "Mėgstami",
   "Recent": "Naujausi",
   "Tools": "Įrankiai",

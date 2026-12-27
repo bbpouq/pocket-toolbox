@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Toate cele {0} instrumente sunt salvate pe acest dispozitiv: {1} din {1} fișiere, {2} KB.",
   "Save again": "Salvează din nou",
   "Close": "Închide",
+  "Clear": "Șterge",
   "Favorites": "Favorite",
   "Recent": "Recente",
   "Tools": "Instrumente",

@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Сите {0} алатки се зачувани на уредов: {1} од {1} датотеки, {2} KB.",
   "Save again": "Зачувај пак",
   "Close": "Затвори",
+  "Clear": "Исчисти",
   "Favorites": "Омилени",
   "Recent": "Неодамнешни",
   "Tools": "Алатки",

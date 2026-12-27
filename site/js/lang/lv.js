@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Visi rīki ({0}) ir saglabāti šajā ierīcē: faili {1} no {1}, {2} KB.",
   "Save again": "Saglabāt vēlreiz",
   "Close": "Aizvērt",
+  "Clear": "Notīrīt",
   "Favorites": "Izlase",
   "Recent": "Nesenie",
   "Tools": "Rīki",

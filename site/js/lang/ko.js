@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "도구 {0}개가 모두 이 기기에 저장되었습니다: 파일 {1}/{1}개, {2} KB.",
   "Save again": "다시 저장",
   "Close": "닫기",
+  "Clear": "지우기",
   "Favorites": "즐겨찾기",
   "Recent": "최근 사용",
   "Tools": "도구",

@@ -24,6 +24,7 @@ export const words = {
   useIn: L('Use this text in', '用这段文本'),
   findLanguage: L('Search languages', '搜索语言'),
   close: L('Close', '关闭'),
+  clear: L('Clear', '清空'),
   install: L('Add to your screen as an app', '添加到屏幕，像 App 一样使用'),
   device: L('Your device', '你的设备'),
   installNow: L('Install now', '立即安装'),

@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Alle {0} verktøy er lagret på enheten: {1} av {1} filer, {2} kB.",
   "Save again": "Lagre igjen",
   "Close": "Lukk",
+  "Clear": "Tøm",
   "Favorites": "Favoritter",
   "Recent": "Nylige",
   "Tools": "Verktøy",

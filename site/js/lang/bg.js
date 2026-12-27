@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Всички {0} инструмента са запазени на устройството: {1} от {1} файла, {2} KB.",
   "Save again": "Запази пак",
   "Close": "Затвори",
+  "Clear": "Изчистване",
   "Favorites": "Любими",
   "Recent": "Скорошни",
   "Tools": "Инструменти",

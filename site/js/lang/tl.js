@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Naka-save sa device na ito ang lahat ng {0} tool: {1} sa {1} file, {2} KB.",
   "Save again": "I-save ulit",
   "Close": "Isara",
+  "Clear": "Burahin",
   "Favorites": "Mga paborito",
   "Recent": "Kamakailan",
   "Tools": "Mga tool",

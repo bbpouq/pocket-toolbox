@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Mind a(z) {0} eszköz mentve van ezen a készüléken: {1}/{1} fájl, {2} KB.",
   "Save again": "Újramentés",
   "Close": "Bezárás",
+  "Clear": "Törlés",
   "Favorites": "Kedvencek",
   "Recent": "Legutóbbiak",
   "Tools": "Eszközök",

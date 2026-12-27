@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Kaikki {0} työkalua on tallennettu tälle laitteelle: {1}/{1} tiedostoa, {2} kt.",
   "Save again": "Tallenna uudelleen",
   "Close": "Sulje",
+  "Clear": "Tyhjennä",
   "Favorites": "Suosikit",
   "Recent": "Viimeisimmät",
   "Tools": "Työkalut",

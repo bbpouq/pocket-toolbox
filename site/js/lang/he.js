@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "כל {0} הכלים שמורים במכשיר: {1} מתוך {1} קבצים, {2} ק״ב.",
   "Save again": "שמירה חוזרת",
   "Close": "סגירה",
+  "Clear": "ניקוי",
   "Favorites": "מועדפים",
   "Recent": "אחרונים",
   "Tools": "כלים",

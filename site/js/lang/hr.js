@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Svi alati ({0}) spremljeni su na ovom uređaju: datoteke {1} od {1}, {2} KB.",
   "Save again": "Spremi ponovno",
   "Close": "Zatvori",
+  "Clear": "Očisti",
   "Favorites": "Favoriti",
   "Recent": "Nedavno",
   "Tools": "Alati",

@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Të {0} mjetet janë ruajtur në këtë pajisje: {1} nga {1} skedarë, {2} KB.",
   "Save again": "Ruaj përsëri",
   "Close": "Mbyll",
+  "Clear": "Pastro",
   "Favorites": "Të preferuarat",
   "Recent": "Të fundit",
   "Tools": "Mjetet",

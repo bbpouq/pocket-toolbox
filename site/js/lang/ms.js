@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Semua {0} alat disimpan pada peranti ini: {1} daripada {1} fail, {2} KB.",
   "Save again": "Simpan lagi",
   "Close": "Tutup",
+  "Clear": "Kosongkan",
   "Favorites": "Kegemaran",
   "Recent": "Terkini",
   "Tools": "Alat",

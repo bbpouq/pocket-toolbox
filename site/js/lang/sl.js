@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Vsa orodja ({0}) so shranjena v tej napravi: datoteke {1} od {1}, {2} KB.",
   "Save again": "Shrani znova",
   "Close": "Zapri",
+  "Clear": "Počisti",
   "Favorites": "Priljubljene",
   "Recent": "Nedavno",
   "Tools": "Orodja",

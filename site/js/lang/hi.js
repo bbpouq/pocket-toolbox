@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "सभी {0} टूल इस डिवाइस पर सहेजे गए हैं: {1} में से {1} फ़ाइलें, {2} KB।",
   "Save again": "फिर से सहेजें",
   "Close": "बंद करें",
+  "Clear": "साफ़ करें",
   "Favorites": "पसंदीदा",
   "Recent": "हाल के",
   "Tools": "टूल",

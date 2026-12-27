@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "تمام {0} ٹولز اس ڈیوائس پر محفوظ ہیں: {1} میں سے {1} فائلیں، {2} KB۔",
   "Save again": "دوبارہ محفوظ کریں",
   "Close": "بند کریں",
+  "Clear": "صاف کریں",
   "Favorites": "پسندیدہ",
   "Recent": "حالیہ",
   "Tools": "ٹولز",

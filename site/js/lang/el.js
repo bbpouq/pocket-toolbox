@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Και τα {0} εργαλεία είναι αποθηκευμένα στη συσκευή: {1} από {1} αρχεία, {2} KB.",
   "Save again": "Νέα αποθήκευση",
   "Close": "Κλείσιμο",
+  "Clear": "Εκκαθάριση",
   "Favorites": "Αγαπημένα",
   "Recent": "Πρόσφατα",
   "Tools": "Εργαλεία",

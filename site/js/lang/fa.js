@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "هر {0} ابزار در این دستگاه ذخیره شده‌اند: {1} از {1} فایل، {2} کیلوبایت.",
   "Save again": "ذخیرهٔ دوباره",
   "Close": "بستن",
+  "Clear": "پاک کردن",
   "Favorites": "علاقه‌مندی‌ها",
   "Recent": "اخیر",
   "Tools": "ابزارها",

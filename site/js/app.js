@@ -101,7 +101,7 @@ function showExamples() {
   fitAsk();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   exampleTimer = setInterval(() => {
-    if (ask.value || ask.hidden) return;
+    if (ask.value || $('box').hidden) return;
     ask.placeholder = list[++i % list.length];
     fitAsk();
     if (i === list.length) clearInterval(exampleTimer);
@@ -327,7 +327,7 @@ function show() {
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  ask.hidden = Boolean(title);
+  $('box').hidden = Boolean(title);
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
@@ -338,16 +338,21 @@ function show() {
 function drawWords() {
   $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
+  $('clear').title = t(words.clear);
+  $('clear').setAttribute('aria-label', t(words.clear));
   showExamples();
   languageMenu.draw();
   drawOffline();
 }
 
 const languageMenu = createLanguageMenu(async (code) => { save('lang', code); await useLanguage(code); drawWords(); show(); });
+const clearAsk = () => { ask.value = ''; fitAsk(); show(); ask.focus(); };
 ask.addEventListener('input', () => { fitAsk(); show(); });
+$('clear').append(icon('close'));
+$('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) main.querySelector('.answers a, .links a')?.click();
-  if (e.key === 'Escape') { ask.value = ''; fitAsk(); show(); }
+  if (e.key === 'Escape') clearAsk();
 });
 addEventListener('keydown', (e) => {
   if (e.key !== '/' || e.target.closest('input, textarea, select')) return;

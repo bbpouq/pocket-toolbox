@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "全部 {0} 個工具已儲存到此裝置：{1}/{1} 個檔案，{2} KB。",
   "Save again": "重新儲存",
   "Close": "關閉",
+  "Clear": "清除",
   "Favorites": "我的最愛",
   "Recent": "最近使用",
   "Tools": "工具",

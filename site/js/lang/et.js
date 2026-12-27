@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Kõik {0} tööriista on sellesse seadmesse salvestatud: {1}/{1} faili, {2} KB.",
   "Save again": "Salvesta uuesti",
   "Close": "Sulge",
+  "Clear": "Tühjenda",
   "Favorites": "Lemmikud",
   "Recent": "Hiljutised",
   "Tools": "Tööriistad",

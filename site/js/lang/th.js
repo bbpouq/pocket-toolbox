@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "เครื่องมือทั้ง {0} รายการบันทึกไว้ในอุปกรณ์นี้แล้ว: {1} จาก {1} ไฟล์, {2} KB",
   "Save again": "บันทึกอีกครั้ง",
   "Close": "ปิด",
+  "Clear": "ล้าง",
   "Favorites": "รายการโปรด",
   "Recent": "ล่าสุด",
   "Tools": "เครื่องมือ",

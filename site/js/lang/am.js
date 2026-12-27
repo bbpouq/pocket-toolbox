@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "ሁሉም {0} መሣሪያዎች በዚህ ስልክ ወይም ኮምፒውተር ላይ ተቀምጠዋል፦ {1} ከ{1} ፋይሎች፣ {2} KB።",
   "Save again": "እንደገና አስቀምጥ",
   "Close": "ዝጋ",
+  "Clear": "አጽዳ",
   "Favorites": "ተወዳጆች",
   "Recent": "የቅርብ ጊዜ",
   "Tools": "መሣሪያዎች",

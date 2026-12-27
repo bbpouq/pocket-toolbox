@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Bütün {0} alət bu cihazda saxlanıb: {1}/{1} fayl, {2} KB.",
   "Save again": "Yenidən saxla",
   "Close": "Bağla",
+  "Clear": "Təmizlə",
   "Favorites": "Sevimlilər",
   "Recent": "Son istifadə",
   "Tools": "Alətlər",

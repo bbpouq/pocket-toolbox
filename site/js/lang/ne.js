@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "सबै {0} उपकरण यो यन्त्रमा सुरक्षित छन्: {1} मध्ये {1} फाइल, {2} KB।",
   "Save again": "फेरि सुरक्षित गर्नुहोस्",
   "Close": "बन्द गर्नुहोस्",
+  "Clear": "मेटाउनुहोस्",
   "Favorites": "मनपर्ने",
   "Recent": "हालका",
   "Tools": "उपकरण",

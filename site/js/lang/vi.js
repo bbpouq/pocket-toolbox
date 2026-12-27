@@ -11,6 +11,7 @@ export default {
   "All {0} tools are saved on this device: {1} of {1} files, {2} KB.": "Cả {0} công cụ đã được lưu trên thiết bị này: {1}/{1} tệp, {2} KB.",
   "Save again": "Lưu lại",
   "Close": "Đóng",
+  "Clear": "Xóa",
   "Favorites": "Yêu thích",
   "Recent": "Gần đây",
   "Tools": "Công cụ",
