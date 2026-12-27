@@ -265,7 +265,7 @@ function show() {
 }
 
 function drawWords() {
-  $('brand').textContent = t(words.brand);
+  $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
   ask.placeholder = '150 lb';
   $('lang').value = currentLanguage();

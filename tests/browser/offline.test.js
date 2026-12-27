@@ -146,6 +146,25 @@ test('the tape, the swap button and the list of units all convert', async () => 
   await fresh.close();
 });
 
+test('the logo goes home; its tape moves only when asked, and pushes nothing', async () => {
+  for (const [locale, name, reducedMotion] of [['zh-CN', '口袋工具箱', 'no-preference'], ['ar', 'Pocket Toolbox', 'no-preference'], ['en-US', 'Pocket Toolbox', 'reduce']]) {
+    const fresh = await browser.newContext({ locale, reducedMotion, viewport: { width: 390, height: 700 } });
+    const visit = await fresh.newPage();
+    await visit.goto(`${site.url}#weight`);
+    const logo = visit.getByRole('link', { name, exact: true });
+    const look = () => visit.evaluate(() => ({ moving: document.querySelector('.ruler').getAnimations().length, left: document.getElementById('status').getBoundingClientRect().left, wide: document.documentElement.scrollWidth }));
+    await visit.locator('#status[data-state="saved"]').waitFor();
+    const before = await look();
+    assert.equal(before.moving, 0);
+    await logo.hover();
+    assert.deepEqual(await look(), { ...before, moving: reducedMotion === 'reduce' ? 0 : 1 });
+    assert.ok((await logo.boundingBox()).height >= 44);
+    await logo.click();
+    await visit.locator('.lead a').first().waitFor();
+    await fresh.close();
+  }
+});
+
 test('all 49 languages fit a small phone, on the main views', async () => {
   const phone = await browser.newContext({ locale: 'de-DE', viewport: { width: 360, height: 740 } });
   const visit = await phone.newPage();

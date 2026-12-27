@@ -2,7 +2,7 @@
 @font-face { font-family: Tape; font-weight: 500; src: url(fonts/Medium.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Tape; font-weight: 700; src: url(fonts/Bold.woff) format("woff"); font-display: swap; }
 
-/* Yellow blade, black print, black case. Red is only ever the line that marks your amount, or a mistake. */
+/* Yellow blade, black print, black case. Red is the line that marks your amount, the hook on the logo, or a mistake. */
 :root {
   color-scheme: light dark;
   --tape: #ffc917; --print: #1a1914; --line-red: #d3210f;
@@ -33,12 +33,27 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .tape { background: var(--tape); color: var(--print); padding-top: env(safe-area-inset-top); }
 .tape :focus-visible { outline-color: var(--print); }
 .bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-.brand { flex: none; font-weight: 700; font-size: 20px; margin-inline-end: auto; padding-block: 8px; }
+/* The logo: the name is the case of a tape measure. --out is how much tape shows, --pull how much further it comes out. */
+.brand { --out: 26px; --pull: 18px; position: relative; isolation: isolate; flex: none; display: flex; align-items: center; min-height: 44px; margin-inline-end: auto; padding-inline-end: var(--out); }
+.shell { z-index: 1; padding-inline: 12px; border-radius: 6px; background: var(--print); color: var(--tape); font-weight: 700; font-size: 17px; line-height: 32px; white-space: nowrap; }
+.ruler { position: absolute; inset-inline-end: 0; top: 15px; display: flex; justify-content: flex-end; gap: 4px; width: calc(var(--out) + var(--pull) + 6px); height: 14px; padding-inline-end: 8px; background: #fff8e0; pointer-events: none; }
+.ruler i { flex: none; width: 2px; height: 8px; background: var(--print); }
+.ruler i:nth-child(2) { height: 5px; }
+.ruler::after { content: ""; position: absolute; inset-inline-end: 0; top: -4px; width: 4px; height: 22px; background: var(--line-red); }
+@keyframes pull { 45% { inset-inline-end: calc(-1 * var(--pull)); animation-timing-function: ease-in; } }
+/* Pressing clears the animation, so letting go plays it again even while the pointer stays on the logo. */
+@media (prefers-reduced-motion: no-preference) {
+  .brand:is(:hover, :focus-visible) .ruler { animation: pull 360ms ease-out; }
+  .brand:active .ruler { animation: none; }
+}
 .status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
+/* Room for the tape to come out without touching the button. */
+.bar .status { margin-inline-start: 6px; }
 .status::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
 .status[data-state="saved"]::before, .status[data-state="offline"]::before { width: 7px; height: 12px; border-width: 0 2px 2px 0; border-radius: 0; transform: translateY(-2px) rotate(45deg); }
 .status[data-state="saving"]::before { border-right-color: transparent; animation: turn 1s linear infinite; }
-.status[data-state="offline"], .status[data-state="missing"] { background: var(--print); color: var(--tape); }
+.status[data-state="offline"] { background: var(--print); color: var(--tape); }
+.status[data-state="missing"] { padding: 0 6px; border: 2px solid var(--print); }
 @keyframes turn { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .status::before { animation: none !important; } }
 .lang { position: relative; flex: none; padding-inline: 3px; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; font-weight: 500; }
@@ -218,8 +233,9 @@ pre .cut { background: var(--cut); }
 @media (max-width: 760px) {
   main { padding-top: 24px; }
   .bar { gap: 6px; }
-  .brand { font-size: 19px; }
   .status { font-size: 15px; padding: 0 6px; }
+  .bar .status { margin-inline-start: 12px; }
+  .status[data-state="missing"] { padding: 0 4px; }
   .lead { grid-template-columns: 1fr 1fr; }
   .lead a { min-height: 132px; padding: 14px; font-size: 18px; }
   .lead .glyph { font-size: 46px; }
@@ -238,4 +254,16 @@ pre .cut { background: var(--cut); }
   .two-way > .tool { margin: 0; justify-self: center; transform: rotate(90deg); }
   .two-way textarea, .two-way pre { min-height: 130px; }
   .two-way .results { margin-top: -44px; }
+}
+/* Short of room, the logo gives up tape first, then type size. */
+@media (max-width: 385px) {
+  .brand { --out: 12px; --pull: 8px; }
+  .bar .status { margin-inline-start: 2px; }
+  .status[data-state="missing"] { font-size: 14px; }
+}
+@media (max-width: 359px) {
+  .brand { --out: 0px; }
+  .ruler { display: none; }
+  .shell { font-size: 14px; }
+  .bar .status { margin-inline-start: 0; }
 }
