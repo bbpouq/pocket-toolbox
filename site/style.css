@@ -2,7 +2,7 @@
 @font-face { font-family: Tape; font-weight: 500; src: url(fonts/Medium.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Tape; font-weight: 700; src: url(fonts/Bold.woff) format("woff"); font-display: swap; }
 
-/* Yellow blade, black print, black case. Red is the frame round the name, the line that marks your amount, or a mistake. */
+/* Yellow blade, black print, black case. Red is the plate behind the name, the line that marks your amount, or a mistake. */
 :root {
   color-scheme: light dark;
   --tape: #ffc917; --print: #1a1914; --line-red: #d3210f;
@@ -33,11 +33,9 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .tape { background: var(--tape); color: var(--print); padding-top: env(safe-area-inset-top); }
 .tape :focus-visible { outline-color: var(--print); }
 .bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-.brand { flex: none; margin-inline-end: auto; padding: 4px 10px; border: 4px solid var(--line-red); border-radius: 9px; font-weight: 700; font-size: 20px; line-height: 1.25; transition: background-color .18s ease-out, color .18s ease-out; }
-/* Corners that ease into the straight sides, where the browser can draw them. */
-@supports (corner-shape: squircle) { .brand { border-radius: 16px; corner-shape: squircle; } }
-.brand:active { background: var(--line-red); color: #fff; }
-@media (hover: hover) { .brand:hover { background: var(--line-red); color: #fff; } }
+.brand { flex: none; margin-inline-end: auto; padding: 7px 13px; background: var(--line-red); color: #fff; font-weight: 700; font-size: 20px; line-height: 1.25; transition: background-color .18s ease-out; }
+.brand:active { background: var(--print); }
+@media (hover: hover) { .brand:hover { background: var(--print); } }
 @media (prefers-reduced-motion: reduce) { .brand { transition: none; } }
 .status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
 .status::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
@@ -250,7 +248,7 @@ pre .cut { background: var(--cut); }
 @media (max-width: 760px) {
   main { padding-top: 24px; }
   .bar { gap: 6px; }
-  .brand { padding-inline: 8px; font-size: 18px; }
+  .brand { padding-inline: 11px; font-size: 18px; }
   .status { font-size: 15px; padding: 0 6px; }
   .lead { grid-template-columns: 1fr 1fr; }
   .lead a { min-height: 132px; padding: 14px; font-size: 18px; }
