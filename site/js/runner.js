@@ -13,7 +13,7 @@ export function runSafely(id, inputs) {
   return new Promise((resolve, reject) => {
     const finish = (settle, value) => { clearTimeout(timer); mine.terminate(); settle(value); };
     const timer = setTimeout(() => finish(reject, new ToolError(words.slow.en, words.slow.zh)), LIMIT);
-    mine.onmessage = ({ data }) => (data.outputs ? finish(resolve, data.outputs) : finish(reject, data.error ? new ToolError(data.error.en, data.error.zh) : new Error(id)));
+    mine.onmessage = ({ data }) => (data.outputs ? finish(resolve, data.outputs) : finish(reject, data.error ? new ToolError(data.error.en, data.error.zh, ...(data.error.args ?? [])) : new Error(id)));
     mine.onerror = () => finish(reject, new Error(id));
     mine.postMessage({ id, inputs });
   });

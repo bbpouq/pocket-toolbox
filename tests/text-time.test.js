@@ -9,7 +9,7 @@ test('JSON is indented without touching the values', async () => {
     '{\n  "id": 12345678901234567890,\n  "a": [\n    1.0,\n    {}\n  ],\n  "s": "x, {y}: \\"z\\""\n}');
   eq(await main('json', { text: '{ "a" : [ 1 , 2 ] }', indent: 'min' }), '{"a":[1,2]}');
 });
-test('broken JSON says where', async () => assert.match(await errorOf('json', { text: '{\n  "a": 1,\n}' }), /line 3/));
+test('broken JSON says where', async () => assert.match(await errorOf('json', { text: '{\n  "a": 1,\n}' }), /comma at line 2, column 9/));
 test('regex', async () => {
   const r = await run('regex', { pattern: '(\\w+)@(\\w+)', flags: 'g', text: 'a@b c@d', replace: '$2' });
   eq(r['2 matches'], 'a@b c@d'); eq(r['After replacing'], 'b d'); eq(r['Match 1'], 'a@b\n1: a\n2: b');

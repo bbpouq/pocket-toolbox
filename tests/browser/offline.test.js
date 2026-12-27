@@ -9,6 +9,8 @@ const open = async (path = '') => { await page.goto(site.url + path); };
 const lead = () => page.locator('.answers .value, .outputs .value').first().innerText();
 const ask = async (text) => { await page.fill('#ask', text); await page.locator('.answers').waitFor(); };
 
+const choose = async (on, code) => { await on.locator('#lang').click(); await on.locator(`#languages [data-code="${code}"]`).click(); };
+
 before(async () => {
   site = await serve(0, 'one');
   browser = await chromium.launch();
@@ -34,13 +36,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 79 of 79 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 38 tools are saved on this device: 85 of 85 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 78 of 79 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 84 of 85 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('79 of 79 files', { exact: false }).waitFor();
+  await panel.getByText('85 of 85 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -64,8 +66,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('79 of 79 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 79$/.test(s)));
+  await visit.getByRole('dialog').getByText('85 of 85 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 85$/.test(s)));
   await fresh.close();
 });
 
@@ -91,7 +93,7 @@ test('the install guide opens on the right device, and others can be chosen', as
     await visit.locator('#main .steps').getByText(step, { exact: false }).first().waitFor();
     await visit.getByRole('radio', { name: 'Mac' }).check();
     await visit.locator('#main .steps').getByText('Add to Dock', { exact: false }).waitFor();
-    await visit.locator('#lang').selectOption('zh');
+    await choose(visit, 'zh');
     await visit.locator('#main .steps').getByText('添加到程序坞', { exact: false }).waitFor();
     assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
     await phone.close();
@@ -120,7 +122,7 @@ test('the tape, the swap button and the list of units all convert', async () => 
   const visit = await fresh.newPage();
   const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
   await visit.goto(`${site.url}#temperature`);
-  await answer('22.22222');
+  await answer('22.2');
   const box = await visit.locator('#scale').boundingBox();
   await visit.mouse.move(box.x + 200, box.y + 60);
   await visit.mouse.down();
@@ -134,7 +136,7 @@ test('the tape, the swap button and the list of units all convert', async () => 
   await answer('212');
   assert.equal(await visit.inputValue('#f-unit'), 'c');
   await visit.locator('.others button', { hasText: 'Kelvin' }).click();
-  await answer('373.15');
+  await answer('373.2');
   await visit.locator('#f-to').selectOption('c');
   assert.equal(await visit.inputValue('#f-unit'), 'k');
   for (const id of ['fuel', 'data', 'cooking', 'angle']) for (const value of ['0.001', '1', '99999999', '-5', '0', 'x', '']) {
@@ -144,6 +146,48 @@ test('the tape, the swap button and the list of units all convert', async () => 
     assert.doesNotMatch(await visit.locator('#scale').innerHTML(), /NaN|Infinity/, `${id} ${value}`);
   }
   await fresh.close();
+});
+
+test('the box answers, copies, and admits what it does not know', async () => {
+  const phone = await browser.newContext({ locale: 'en-US', timezoneId: 'America/Los_Angeles', viewport: { width: 360, height: 740 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const visit = await phone.newPage();
+  await visit.goto(site.url);
+  const type = async (text, shows) => { await visit.fill('#ask', text); await visit.locator('main').getByText(shows, { exact: true }).first().waitFor(); };
+  await type('2+2', '4');
+  await type('15% tip on 64', '73.60');
+  await visit.getByRole('button', { name: '9.60 Tip' }).click();
+  assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '9.60');
+  await type('150 lb', '68.04');
+  await visit.getByText('Exact value').click();
+  await visit.getByRole('button', { name: '68.0388555' }).click();
+  assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '68.0388555');
+  await type('2 cups flour', '240');
+  await visit.locator('.answers a').click();
+  assert.equal(await visit.inputValue('#f-value'), '2');
+  await visit.getByRole('button', { name: 'All tools' }).click();
+  await type('hello', 'Didn’t understand that.');
+  await visit.locator('.encoders a', { hasText: 'Base64' }).click();
+  await visit.locator('pre', { hasText: 'aGVsbG8=' }).waitFor();
+  await visit.getByRole('button', { name: 'All tools' }).click();
+  await type('100 usd to cny', 'This app works offline, so it can’t look up exchange rates.');
+  await type('{"a":1,}', 'Extra comma at character 7.');
+  assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
+  await phone.close();
+});
+
+test('questions of ordinary length fit the box without being cut off', async () => {
+  for (const width of [360, 395, 430, 1200]) {
+    const fresh = await browser.newContext({ locale: 'zh-CN', viewport: { width, height: 800 } });
+    const visit = await fresh.newPage();
+    await visit.goto(site.url);
+    await visit.evaluate(() => document.fonts.ready);
+    for (const text of ['65美元账单20%小费', '65美元', '西雅图下午3点是北京几点', '3pm Seattle in Beijing', '15% tip on $64', 'WWWWWW@@%%', '2+2', '一百五十磅等于多少公斤']) {
+      await visit.fill('#ask', text);
+      const [content, box] = await visit.locator('#ask').evaluate((el) => [el.scrollWidth, el.clientWidth]);
+      assert.ok(content <= box, `“${text}” at ${width}px: ${content} > ${box}`);
+    }
+    await fresh.close();
+  }
 });
 
 test('the logo goes home; its tape moves only when asked, and pushes nothing', async () => {
@@ -165,17 +209,50 @@ test('the logo goes home; its tape moves only when asked, and pushes nothing', a
   }
 });
 
+test('a language can be found by typing its name', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US' });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  for (const [text, code] of [['german', 'de'], ['espanol', 'es'], ['中文', 'zh'], ['タ', null]]) {
+    await visit.locator('#lang').click();
+    await visit.getByRole('searchbox').fill(text);
+    const found = await visit.locator('#languages [data-code]').evaluateAll((all) => all.map((o) => o.dataset.code));
+    if (code) assert.ok(found.includes(code) && found.length < 5, `${text}: ${found}`); else assert.equal(found.length, 0);
+    await visit.keyboard.press('Escape');
+    await visit.evaluate(() => document.getElementById('languages').close());
+  }
+  await fresh.close();
+});
+
+test('the red line never covers a number', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 800 } });
+  const visit = await fresh.newPage();
+  await visit.goto(`${site.url}#length`);
+  for (let value = 0; value < 130; value += 3.7) {
+    await visit.fill('#f-value', value.toFixed(1));
+    const covered = await visit.evaluate(async () => {
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 15)));
+      const line = document.querySelector('#scale .line').getBoundingClientRect(), x = line.left + line.width / 2;
+      return [...document.querySelectorAll('#scale text')].filter((el) => { const b = el.getBoundingClientRect(); return b.left < x - 1 && b.right > x + 1; }).map((el) => el.textContent);
+    });
+    assert.deepEqual(covered, [], `at ${value.toFixed(1)}`);
+  }
+  await fresh.close();
+});
+
 test('all 49 languages fit a small phone, on the main views', async () => {
   const phone = await browser.newContext({ locale: 'de-DE', viewport: { width: 360, height: 740 } });
   const visit = await phone.newPage();
   await visit.goto(site.url);
   await visit.getByRole('link', { name: 'Gewicht' }).waitFor();
-  const codes = await visit.locator('#lang option').evaluateAll((all) => all.map((o) => o.value));
+  await visit.locator('#lang').click();
+  const codes = await visit.locator('#languages [data-code]').evaluateAll((all) => all.map((o) => o.dataset.code));
+  await visit.keyboard.press('Escape');
   assert.equal(codes.length, 49);
   const wide = [];
   for (const code of codes) {
-    await visit.locator('#lang').selectOption(code);
-    await visit.waitForFunction((c) => document.getElementById('lang-code').textContent === c.toUpperCase(), code);
+    await choose(visit, code);
+    await visit.waitForFunction((c) => document.getElementById('lang').textContent === c.toUpperCase(), code);
     for (const view of ['', 'case', 'weight', 'qr', 'install']) {
       await visit.evaluate((v) => { location.hash = v; }, view);
       await visit.waitForTimeout(30);
@@ -186,7 +263,7 @@ test('all 49 languages fit a small phone, on the main views', async () => {
     }
   }
   assert.deepEqual(wide, []);
-  await visit.locator('#lang').selectOption('ar');
+  await choose(visit, 'ar');
   await visit.reload();
   await visit.waitForFunction(() => document.documentElement.dir === 'rtl');
   await phone.close();
@@ -217,22 +294,22 @@ test('with the server gone and the network off', async (t) => {
     await open();
     await page.getByRole('button', { name: 'Offline mode' }).waitFor();
     await ask('150 lb');
-    assert.match(await lead(), /^68\.03886/);
+    assert.match(await lead(), /^68\.04$/);
     await page.keyboard.press('Enter');
     await page.getByRole('heading', { name: 'Weight' }).waitFor();
     assert.equal(await page.inputValue('#f-value'), '150');
     await page.fill('#f-value', '10');
-    await page.waitForFunction(() => document.querySelector('.answer').textContent === '4.535924');
+    await page.waitForFunction(() => document.querySelector('.answer').textContent === '4.54');
   });
   await t.test('a result is copied when tapped', async () => {
     await page.locator('.answer').click();
-    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '4.535924');
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), '4.54');
   });
   await t.test('pasted code opens its decoder, and the result can be flipped back', async () => {
     await page.getByRole('button', { name: 'All tools' }).click();
     await ask('SGVsbG8sIHdvcmxk');
     await page.locator('.answers a').first().click();
-    await page.getByText('Hello, world', { exact: true }).waitFor();
+    await page.locator('pre').getByText('Hello, world', { exact: true }).waitFor();
     await page.getByRole('button', { name: 'Use result as input' }).click();
     await page.locator('pre', { hasText: 'SGVsbG8sIHdvcmxk' }).waitFor();
   });
@@ -258,9 +335,9 @@ test('with the server gone and the network off', async (t) => {
   });
   await t.test('a language never used before still loads', async () => {
     await open('#weight');
-    await page.locator('#lang').selectOption('ja');
+    await choose(page, 'ja');
     await page.getByRole('heading', { name: '重さ' }).waitFor();
-    await page.locator('#lang').selectOption('en');
+    await choose(page, 'en');
     await page.getByRole('heading', { name: 'Weight' }).waitFor();
   });
   await t.test('hashes work', async () => {
@@ -270,7 +347,7 @@ test('with the server gone and the network off', async (t) => {
   });
   await t.test('favorites and language are kept; typed text is not', async () => {
     await page.getByRole('button', { name: 'Add to favorites' }).click();
-    await page.locator('#lang').selectOption('zh');
+    await choose(page, 'zh');
     await page.getByRole('heading', { name: '哈希值' }).waitFor();
     await open(''); await page.reload();
     await page.evaluate(() => { location.hash = ''; });

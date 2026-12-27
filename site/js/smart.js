@@ -20,7 +20,7 @@ const readers = [
   (s) => /^-?0x[0-9a-f]+$|^-?0b[01]+$|^-?0o[0-7]+$/i.test(s) && { tool: 'base', inputs: { value: s, from: 'auto' } },
   (s) => (s.startsWith('#') || /^(rgb|hsl)a?\(/i.test(s)) && parseColor(s) && { tool: 'color', inputs: { value: s } },
   (s) => readJwt(s) && { tool: 'jwt', inputs: { text: s } },
-  (s) => /^[[{]/.test(s) && (worksAs(() => formatJson(s, null)) || /^[[{]\s*["{[]/.test(s)) && { tool: 'json', inputs: { text: s } },
+  (s) => /^[[{]/.test(s) && (worksAs(() => formatJson(s, null)) || /^[[{]\s*["{[\d]/.test(s)) && { tool: 'json', inputs: { text: s } },
   (s) => /%[0-9a-f]{2}/i.test(s) && worksAs(() => decodeURIComponent(s)) && decode('url', s),
   (s) => /&(#x[0-9a-f]+|#\d+|[a-z]+\d*);/i.test(s) && decode('html', s),
   (s) => /\\u\{?[0-9a-f]{4}|\\x[0-9a-f]{2}/i.test(s) && decode('unicode', s),
@@ -59,4 +59,33 @@ export function searchTools(query, nameOf) {
     return q.length > 2 && keywords.some((k) => k.includes(q)) ? 1 : 0;
   };
   return words.map((w) => [score(w), w.tool]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).map(([, tool]) => tool);
+}
+
+/** How many letters must change to turn one word into another, up to a limit of 2. */
+function distance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i), before = [];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] !== b[j - 1]));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    [before, row] = [row, next];
+  }
+  return row[b.length];
+}
+/** Tools that part of the text names, or nearly names: a misspelling, or one word in a sentence. Best first, at most four. */
+export function similarTools(text, nameOf) {
+  const parts = text.toLowerCase().slice(0, 200).match(/\p{sc=Han}{2,4}|[\p{L}\d]{4,}/gu) ?? [];
+  const close = words.map(({ tool, names, keywords }) => {
+    const all = [...names, ...(nameOf ? [nameOf(tool).toLowerCase()] : []), ...keywords].flatMap((n) => [n, ...n.split(/\s+/)]).filter((n) => n.length > 1);
+    let best = 0;
+    for (const p of parts) for (const n of all) {
+      if (n === p) best = Math.max(best, 3);
+      else if (n.length > 3 && distance(p, n) <= (p.length > 6 ? 2 : 1)) best = Math.max(best, 2);
+    }
+    return [best, tool];
+  });
+  return close.filter(([n]) => n).sort((a, b) => b[0] - a[0]).slice(0, 4).map(([, tool]) => tool);
 }

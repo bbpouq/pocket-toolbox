@@ -37,14 +37,16 @@ npm install && npx playwright install chromium
 npm run test:browser  # the real app with the network off
 ```
 
+The box on the home page is `site/js/ask/`: one function, `ask(text)`, that returns the answer or says why there isn't one. Its tests in `tests/ask.test.js` follow the acceptance cases of the 3.0 requirements.
+
 To add a tool, write an object with `id`, `name`, `category`, `keywords`, `fields` and `run`, and add it to a list in `site/js/tools/`. The page, search and language switch pick it up. A new file must also be listed in `site/sw.js`; a test checks that.
 
 ### Versions
 
-V2 is the redesign built around a draggable tape; V1 is the design before it. V2 went in as one merge commit. To go back to V1 and keep the history:
+V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2 and V3 each went in as one merge commit. To take out V3 and keep the history:
 
 ```sh
-git revert -m 1 $(git log --merges --grep='^V2:' --format=%H -1)
+git revert -m 1 $(git log --merges --grep='^V3:' --format=%H -1)
 git push
 ```
 

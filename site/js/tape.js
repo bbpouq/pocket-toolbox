@@ -16,7 +16,7 @@ export function createTape(svg, onDrag) {
   let state = null, drag = null;
 
   /** Marks for one edge. place turns an amount into a position across the strip. */
-  function edge(from, to, { step, parts }, place, min, top) {
+  function edge(from, to, { step, parts }, place, min, top, line) {
     const small = step / parts, [low, high] = [Math.max(Math.min(from, to), min), Math.max(from, to)];
     let marks = '', labels = '', last = -Infinity;
     const first = Math.ceil(low / small - 1e-9), count = Math.min(Math.floor(high / small + 1e-9) - first, 600);
@@ -25,7 +25,13 @@ export function createTape(svg, onDrag) {
       if (!Number.isFinite(x)) continue;
       const major = k % parts === 0, length = major ? 34 : parts === 10 && k % 5 === 0 ? 22 : 12;
       marks += `M${x.toFixed(1)} ${top ? 0 : HEIGHT}v${top ? length : -length}`;
-      if (major && Math.abs(x - last) > 52) { labels += `<text x="${(x + 6).toFixed(1)}" y="${top ? 34 : HEIGHT - 22}">${formatNumber(tidy(k * small))}</text>`; last = x; }
+      if (major && Math.abs(x - last) > 52) {
+        const text = formatNumber(tidy(k * small)), room = text.length * 9 + 10;
+        // The red line must never cover a number, so a number that would sit under it moves to the other side of its mark.
+        const covered = line !== null && line > x + 2 && line < x + room;
+        labels += `<text x="${(covered ? x - 6 : Math.max(x + 6, line !== null && Math.abs(line - x) <= 2 ? line + 8 : 0)).toFixed(1)}" y="${top ? 34 : HEIGHT - 22}"${covered ? ' text-anchor="end"' : ''}>${text}</text>`;
+        last = x;
+      }
     }
     return `<path d="${marks}"/>${labels}`;
   }
@@ -46,8 +52,8 @@ export function createTape(svg, onDrag) {
     const other = resting ? { step: 1, parts: 10 } : nice(Math.abs(scale.forward(value + reach) - scale.forward(Math.max(value - reach, scale.min + reach / 50))) || 1);
     const near = Math.max(amount(0), scale.min + (Number.isFinite(scale.forward(scale.min)) ? 0 : reach / 5));
     const lowest = Math.min(scale.forward(near), scale.forward(amount(width)));
-    svg.innerHTML = edge(amount(0), amount(width), main, place, scale.min, true)
-      + edge(scale.forward(near), scale.forward(amount(width)), other, (y) => place(scale.back(y)), lowest, false)
+    svg.innerHTML = edge(amount(0), amount(width), main, place, scale.min, true, resting ? null : middle)
+      + edge(scale.forward(near), scale.forward(amount(width)), other, (y) => place(scale.back(y)), lowest, false, resting ? null : middle)
       + (resting ? '' : `<path class="line" d="M${middle} 0v${HEIGHT}"/>`)
       + symbols.map((s, i) => `<text class="unit" x="${width - 14}" y="${i ? HEIGHT - 46 : 58}" text-anchor="end">${s}</text>`).join('');
   }

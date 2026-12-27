@@ -14,6 +14,12 @@ export function formatJson(src, indent) {
     const found = at < src.length ? `“${String.fromCodePoint(src.codePointAt(at))}”` : null;
     throw new ToolError(`${found ? `Unexpected ${found}` : 'The JSON ends too early'} at line ${line}, column ${col}.`, `第 ${line} 行第 ${col} 列${found ? `出现意外字符${found}` : '：JSON 提前结束'}。`);
   };
+  /** A comma with nothing after it, reported where the comma is. */
+  const extraComma = (comma) => {
+    const before = src.slice(0, comma).split('\n'), one = !src.includes('\n');
+    if (one) throw new ToolError('Extra comma at character {0}.', '第 {0} 个字符是多余的逗号。', comma + 1);
+    throw new ToolError('Extra comma at line {0}, column {1}.', '第 {0} 行第 {1} 列是多余的逗号。', before.length, before.at(-1).length + 1);
+  };
   const take = (pattern) => {
     pattern.lastIndex = at;
     const m = pattern.exec(src);
@@ -34,7 +40,9 @@ export function formatJson(src, indent) {
       space();
       if (src[at] === close) { at++; break; }
       if (src[at] !== ',') fail();
-      at++;
+      const comma = at++;
+      space();
+      if (src[at] === close) extraComma(comma);
     }
     if (indent === null) return items.join(',');
     const pad = indent.repeat(depth);

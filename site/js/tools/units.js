@@ -1,4 +1,4 @@
-import { L, ToolError, parseNumber, plainDigits, formatNumber, blank, option, NUMBER_SOURCE } from './kit.js';
+import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE } from './kit.js';
 
 // Units whose names every browser knows in every language, so they need no translation here.
 const KNOWN = {
@@ -61,7 +61,7 @@ const measures = [
     u('gal', 'US gallons', '美制加仑', 3.785411784, 'l', 'gallon', 'gallons', '加仑'),
     u('qt', 'US quarts', '夸脱', 0.946352946, 'l', 'quart', 'quarts'),
     u('pt', 'US pints', '美制品脱', 0.473176473, 'ml', 'pint', 'pints', '品脱'),
-    u('cup', 'US cups', '杯', 0.2365882365, 'ml', 'cups', 'c'),
+    u('cup', 'US cups', '杯（美制）', 0.2365882365, 'ml', 'cups', 'c', '杯'),
     u('floz', 'US fluid ounces', '美制液盎司', 0.0295735295625, 'ml', 'fl oz', 'fluid ounce', 'fluid ounces', 'oz', '液盎司'),
     u('tbsp', 'Tablespoons', '汤匙', 0.01478676478125, 'ml', 'tablespoon', 'T', '大勺'),
     u('tsp', 'Teaspoons', '茶匙', 0.00492892159375, 'ml', 'teaspoon', '小勺'),
@@ -158,6 +158,10 @@ function feetAndInches(metres) {
   return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
 }
 
+const EVERYDAY = {
+  weight: ['kg', 'lb', 'jin', 'oz', 'g', 'st'], length: ['m', 'cm', 'ft', 'in', 'km', 'mi'], temperature: ['c', 'f', 'k'], volume: ['ml', 'l', 'cup', 'floz', 'gal', 'tbsp'], area: ['m2', 'ft2', 'ac', 'mu', 'ha'],
+  speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'atm'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
+};
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
   units: units.map((x) => option(x.id, x.label)),
@@ -166,6 +170,14 @@ const converter = ({ id, name, start, units, min, positive }) => ({
   scale({ unit, to }) {
     const [a, b] = [unit, to].map((u) => units.find((x) => x.id === u));
     return { forward: (x) => b.fromBase(a.toBase(x)), back: (y) => a.fromBase(b.toBase(y)), min: min === undefined ? 0 : a.fromBase(min) };
+  },
+  /** The outputs worth showing beside the headline, best first. */
+  everyday(outputs, inputs) {
+    const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 && n < 1e4; };
+    const wanted = EVERYDAY[id].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit);
+    const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => !o.id && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
+    const picked = wanted.filter(sensible);
+    return [...(inFeet ? [inFeet] : []), ...picked, ...(picked.length < 2 ? wanted.filter((o) => !picked.includes(o)).slice(0, 2 - picked.length) : [])];
   },
   read: (value) => (id === 'length' && parseFeetInches(value)) || parseNumber(value),
   fields: [
@@ -182,7 +194,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     if (base < min) throw new ToolError('That’s below absolute zero (−273.15 °C, −459.67 °F).', '低于绝对零度（−273.15 °C，−459.67 °F）。');
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
-    const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)) }));
+    const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
     if (id === 'length') outputs.splice(1, 0, { label: L('Feet and inches', '英尺加英寸'), value: feetAndInches(base) });
     return outputs;
   },
@@ -247,6 +259,7 @@ export const cooking = {
     const weigh = (u) => (u in grams ? grams[u] : cups[u] * perCup(ingredient));
     return { forward: (x) => x * weigh(unit) / weigh(to), back: (y) => y * weigh(to) / weigh(unit), min: 0 };
   },
+  everyday: (outputs, { unit }) => ['g', 'oz', 'cup', 'tbsp', 'ml'].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== unit),
   read: parseNumber,
   run(inputs) {
     const { value, unit } = inputs;

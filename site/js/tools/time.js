@@ -39,6 +39,11 @@ function firstMoment(wall, zone) {
   return ms;
 }
 
+/** What a zone's clocks read at a moment, as "2026-12-26 18:06". */
+export const clockAt = (ms, zone) => wallIn(ms, zone, 16);
+/** The moment a zone's clocks read a time such as "2026-12-26T18:06". */
+export const momentAt = (when, zone) => firstMoment(readWall(when), zone);
+
 const timestamp = {
   id: 'timestamp', name: L('Unix timestamps', 'Unix 时间戳'), category: 'time', keywords: ['epoch', 'unix', 'posix', 'date', '时间戳'],
   fields: [{ id: 'value', type: 'text', label: L('Timestamp or date', '时间戳或日期'), def: () => String(Math.floor(Date.now() / 1000)), mono: true, hint: L('1700000000, or 2026-12-26 18:06 in your time', '1700000000，或本地时间 2026-12-26 18:06') }],

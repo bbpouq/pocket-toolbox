@@ -19,7 +19,8 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
   const from = pick('f-unit', 'unit'), to = pick('f-to', 'to');
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
   const others = h('ul', { class: 'others' });
-  let result = '', run = 0;
+  const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(exact.textContent) });
+  let result = '', full = '', run = 0;
 
   /** Picking the unit that is already on the other side trades places. */
   function choose(key, unit) {
@@ -30,8 +31,8 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
   }
   function swap() {
     if (!result) return;
-    [inputs.unit, inputs.to, inputs.value] = [inputs.to, inputs.unit, result];
-    amount.value = result;
+    [inputs.unit, inputs.to, inputs.value] = [inputs.to, inputs.unit, full];
+    amount.value = full;
     update();
   }
   const fit = (el, text) => el.style.setProperty('--length', Math.max(text.length, 5));
@@ -43,20 +44,23 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     if (mine !== run) return;
     from.firstChild.value = inputs.unit;
     to.firstChild.value = inputs.to;
-    result = outputs[0]?.value ?? '';
+    result = outputs[0]?.shown ?? outputs[0]?.value ?? '';
+    full = outputs[0]?.exact ?? result;
+    exact.textContent = full;
+    exact.hidden = full === result;
     message.textContent = error;
     answer.replaceChildren(result, ...(result ? [icon('copy')] : []));
     answer.disabled = !result;
     fit(amount, amount.value);
     fit(answer, result);
     others.replaceChildren(...outputs.slice(1).filter((o) => o.id !== inputs.unit).map((o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
-      h('span', { class: 'value', dir: 'ltr' }, o.value), h('span', { class: 'label' }, t(o.label))))));
+      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(o.label))))));
     tape.show(result ? tapeFor(tool, inputs) : null);
   }
 
   $('stage').replaceChildren(...[
     extras.title,
-    h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, to)),
+    h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to, exact))),
     message,
   ]);
   main.replaceChildren(...[...extras.controls(update), others, extras.note].filter(Boolean));

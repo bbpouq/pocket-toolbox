@@ -5,7 +5,7 @@ export const L = (en, zh) => ({ en, zh });
 
 /** Bad input, explained in both languages. Anything else thrown is a bug. */
 export class ToolError extends Error {
-  constructor(en, zh) { super(en); this.text = L(en, zh); }
+  constructor(en, zh, ...args) { super(en); this.text = { ...L(en, zh), ...(args.length && { args }) }; }
 }
 
 const NUMBER = String.raw`[-+−]?(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|\.\d+)(?:e[-+]?\d+)?`;
@@ -49,6 +49,19 @@ export function formatNumber(n) {
   if (size >= 1e21 || size < 1e-6) return String(Number(n.toPrecision(7)));
   const s = size >= 1e6 ? String(Number(n.toPrecision(15)).toFixed(size >= 1e9 ? 0 : 2)) : String(Number(n.toPrecision(7)));
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+}
+
+/** Rounds halves away from zero as people do, though 373.15 is stored as 373.1499…. */
+const roundTo = (n, places) => Math.sign(n) * Math.round(Number((Math.abs(n) * 10 ** places).toPrecision(13))) / 10 ** places;
+/**
+ * A number as people want to read it: whole tenths for temperatures, two decimals otherwise, and three significant
+ * digits below 1, where two decimals would lose too much. exact is there only when that dropped something.
+ */
+export function present(n, { temperature = false } = {}) {
+  const clean = Number(n.toPrecision(12));
+  const rounded = temperature ? roundTo(clean, 1) : Math.abs(clean) < 1 ? Number(clean.toPrecision(3)) : Math.abs(clean) < 1e15 ? roundTo(clean, 2) : clean;
+  const plain = (x) => { const s = String(Object.is(x, -0) ? 0 : x); return /e-/.test(s) ? x.toFixed(20).replace(/0+$/, '').replace(/^(-?0\.0{9}).*/, s) : s; };
+  return { shown: plain(rounded), ...(rounded !== clean && { exact: plain(clean) }) };
 }
 
 export const blank = (s) => String(s ?? '').trim() === '';
