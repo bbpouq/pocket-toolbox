@@ -3,6 +3,7 @@ import { suggest, searchTools } from './smart.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { load, save } from './store.js';
+import { createOffline } from './offline.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), ask = $('ask');
@@ -212,7 +213,7 @@ function drawWords() {
   ask.placeholder = t(words.placeholder);
   $('lang').textContent = lang === 'zh' ? 'English' : '中文';
   $('lang').lang = lang === 'zh' ? 'en' : 'zh-CN';
-  $('status').textContent = offlineReady ? t(words.ready) : '';
+  drawOffline();
 }
 
 function drawRuler() {
@@ -226,25 +227,39 @@ function drawRuler() {
   $('ruler').innerHTML = marks;
 }
 
-let offlineReady = false;
-async function goOffline() {
-  if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
-  try {
-    const registration = await navigator.serviceWorker.register('sw.js');
-    const offer = (worker) => toast(t(words.update), h('button', { type: 'button', onclick: () => {
-      navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
-      worker.postMessage('update');
-    } }, t(words.reload)));
-    if (registration.waiting && navigator.serviceWorker.controller) offer(registration.waiting);
-    registration.addEventListener('updatefound', () => {
-      const next = registration.installing;
-      next.addEventListener('statechange', () => { if (next.state === 'installed' && navigator.serviceWorker.controller) offer(next); });
-    });
-    await navigator.serviceWorker.ready;
-    offlineReady = true;
-    drawWords();
-  } catch (e) { console.warn('Offline mode is unavailable here.', e); }
+/* Offline status */
+const offline = createOffline({
+  onChange: () => drawOffline(),
+  onUpdate: (accept) => toast(t(words.update), h('button', { type: 'button', onclick: accept }, t(words.reload))),
+});
+
+function drawOffline() {
+  const { state, online, saved, total, bytes } = offline.status;
+  const connected = state === 'saved' && !online ? 'offline' : state;
+  const button = $('status');
+  button.textContent = t(state === 'saving' ? (total ? words.saving(saved, total) : words.starting) : words[connected]);
+  button.dataset.state = connected;
+
+  const detail = {
+    saving: words.savingLong, unavailable: words.cantSave,
+    missing: saved ? words.savedSome(saved, total) : words.savedNone,
+    saved: words.savedAll(tools.length, total, Math.round(bytes / 1024)),
+  }[state];
+  const action = { saved: [words.checkAgain, offline.check], missing: [words.saveAgain, offline.repair] }[state];
+  const panelButton = (text, onclick) => h('button', { type: 'button', class: 'plain', onclick }, t(text));
+  const hadFocus = $('panel').contains(document.activeElement);
+  $('panel').replaceChildren(...[
+    h('h2', { id: 'panel-title' }, t(words.panel)),
+    connected === 'offline' && h('p', { class: 'strong' }, t(words.nowOffline)),
+    h('p', { role: 'status' }, t(detail)),
+    state === 'saving' && total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
+    state === 'saved' && h('p', { class: 'hint' }, t(words.keep)),
+    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), panelButton(words.close, () => $('panel').close())),
+  ].filter(Boolean));
+  if (hadFocus) $('panel').querySelector('button').focus();
 }
+$('status').addEventListener('click', () => { $('panel').showModal(); offline.check(); });
+$('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
 
 ask.addEventListener('input', show);
 ask.addEventListener('keydown', (e) => {
@@ -269,4 +284,4 @@ addEventListener('resize', drawRuler);
 drawWords();
 drawRuler();
 show();
-goOffline();
+offline.start();

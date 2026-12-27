@@ -17,7 +17,7 @@ before(async () => {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await open();
-  await page.getByText('Works offline').waitFor();
+  await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
 after(async () => { await browser?.close(); site?.server.close(); });
 
@@ -27,8 +27,54 @@ test('a new version is offered, and used after Reload', async () => {
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update());
   await page.getByText('A new version is ready.').waitFor();
   await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Reload' }).click()]);
-  await page.getByText('Works offline').waitFor();
+  await page.getByRole('button', { name: 'Saved offline' }).waitFor();
   await page.waitForFunction(async () => (await caches.keys()).join() === 'pocket-toolbox-two');
+});
+
+test('the offline panel reports what is really saved, and repairs a gap', async () => {
+  const panel = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Saved offline' }).click();
+  await panel.getByText(/^All 38 tools are saved on this device: 26 of 26 files, \d+ KB\.$/).waitFor();
+  await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
+  await panel.getByRole('button', { name: 'Check again' }).click();
+  await panel.getByText('Only 25 of 26 files are saved.', { exact: false }).waitFor();
+  await panel.getByRole('button', { name: 'Save again' }).click();
+  await panel.getByText('26 of 26 files', { exact: false }).waitFor();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'Saved offline' }).waitFor();
+});
+
+test('losing and regaining the connection shows', async () => {
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Offline mode' }).click();
+  await page.getByRole('dialog').getByText('You’re offline, and every tool still works.').waitFor();
+  await page.keyboard.press('Escape');
+  await context.setOffline(false);
+  await page.getByRole('button', { name: 'Saved offline' }).waitFor();
+});
+
+test('progress shows on a first visit, and a failed save can be retried', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US' });
+  let blocked = true;
+  await fresh.route('**/fonts/Bold.woff', (route) => (blocked ? route.abort() : route.continue()));
+  const visit = await fresh.newPage();
+  await visit.addInitScript(() => { window.seen = []; addEventListener('DOMContentLoaded', () => new MutationObserver(() => window.seen.push(document.getElementById('status').textContent)).observe(document.getElementById('status'), { childList: true, characterData: true, subtree: true })); });
+  await visit.goto(site.url);
+  await visit.getByRole('button', { name: 'Not saved yet' }).click();
+  blocked = false;
+  await visit.getByRole('button', { name: 'Save again' }).click();
+  await visit.getByRole('dialog').getByText('26 of 26 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 26$/.test(s)));
+  await fresh.close();
+});
+
+test('a browser that can’t save the app says so', async () => {
+  const bare = await browser.newContext({ locale: 'en-US' });
+  const visit = await bare.newPage();
+  await visit.addInitScript(() => { delete Navigator.prototype.serviceWorker; });
+  await visit.goto(site.url);
+  await visit.getByRole('button', { name: 'Online only' }).waitFor();
+  await bare.close();
 });
 
 test('with the server gone and the network off', async (t) => {
@@ -38,6 +84,7 @@ test('with the server gone and the network off', async (t) => {
 
   await t.test('the app opens and converts', async () => {
     await open();
+    await page.getByRole('button', { name: 'Offline mode' }).waitFor();
     await ask('150 lb');
     assert.match(await lead(), /^68\.03886/);
     await page.keyboard.press('Enter');

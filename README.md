@@ -17,7 +17,7 @@ The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push t
 
 ## Install it on a phone or computer
 
-Open the address once and wait for "Works offline" at the top. On iPhone: Share, then Add to Home Screen, then open it from there once while still online. In Chrome or Edge: the install icon in the address bar.
+Open the address once and wait for "Saved offline" at the top. Tap it to see exactly what is saved, or to save again. With no connection it reads "Offline mode". On iPhone: Share, then Add to Home Screen, then open it from there once while still online. In Chrome or Edge: the install icon in the address bar.
 
 ## Work on it
 
