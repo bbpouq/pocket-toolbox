@@ -2,7 +2,7 @@
 @font-face { font-family: Tape; font-weight: 500; src: url(fonts/Medium.woff) format("woff"); font-display: swap; }
 @font-face { font-family: Tape; font-weight: 700; src: url(fonts/Bold.woff) format("woff"); font-display: swap; }
 
-/* Yellow blade, black print, black case. Red is the logo, the line that marks your amount, or a mistake. */
+/* Yellow blade, black print, black case. Red is the end of the tape in the logo, the line that marks your amount, or a mistake. */
 :root {
   color-scheme: light dark;
   --tape: #ffc917; --print: #1a1914; --line-red: #d3210f;
@@ -33,15 +33,13 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .tape { background: var(--tape); color: var(--print); padding-top: env(safe-area-inset-top); }
 .tape :focus-visible { outline-color: var(--print); }
 .bar { display: flex; align-items: center; gap: 12px; min-height: 60px; }
-/* The logo: 口, the first character of the name, drawn as the case of a tape measure. Its blade carries the name. */
-.brand { flex: none; display: flex; align-items: flex-end; margin-inline-end: auto; }
-.case { flex: none; width: 40px; height: 40px; fill: var(--line-red); }
-[dir="rtl"] .case { transform: scaleX(-1); }
-.name-on-tape { display: grid; gap: 3px; }
-.name-on-tape > span { padding-inline: 9px 6px; font-weight: 700; font-size: 20px; line-height: 1.2; white-space: nowrap; }
-.blade { position: relative; display: block; height: 11px; border-top: 3px solid var(--print);
-  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--print) 4px 6px) 0 0 / 100% 4px no-repeat, repeating-linear-gradient(90deg, transparent 0 28px, var(--print) 28px 30px) 0 0 / 100% 8px no-repeat; }
-.blade::after { content: ""; position: absolute; top: -3px; inset-inline-end: 0; width: 5px; height: 14px; background: var(--line-red); }
+/* The logo: the name is the case of a tape measure, and the end of the tape sticks out of it. */
+.brand { flex: none; display: flex; align-items: center; margin-inline-end: auto; }
+#brand-name { padding: 5px 11px; background: var(--print); color: var(--tape); font-weight: 700; font-size: 19px; line-height: 1.25; white-space: nowrap; }
+.slot { flex: none; width: 28px; height: 21px; display: flex; align-items: center; }
+.blade { position: relative; display: block; width: 100%; height: 14px; background: linear-gradient(var(--print), var(--print)) right 21px top / 2px 8px no-repeat, linear-gradient(var(--print), var(--print)) right 15px top / 2px 5px no-repeat, linear-gradient(var(--print), var(--print)) right 9px top / 2px 8px no-repeat, #fff8e2; }
+.blade::after { content: ""; position: absolute; top: -3.5px; inset-inline-end: 0; width: 4px; height: 21px; background: var(--line-red); }
+[dir="rtl"] .blade { background-position: left 21px top, left 15px top, left 9px top, 0 0; }
 
 .status { overflow: hidden; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px; background: none; border: 0; border-radius: 5px; font-size: 16px; line-height: 1.1; text-align: start; }
 .status::before { content: ""; flex: none; width: 11px; height: 11px; border: 2px solid; border-radius: 50%; }
@@ -254,8 +252,7 @@ pre .cut { background: var(--cut); }
 @media (max-width: 760px) {
   main { padding-top: 24px; }
   .bar { gap: 6px; }
-  .name-on-tape > span { padding-inline: 7px 5px; font-size: 18px; }
-  .case { width: 37px; height: 37px; }
+  #brand-name { padding-inline: 9px; font-size: 18px; }
   .status { font-size: 15px; padding: 0 6px; }
   .lead { grid-template-columns: 1fr 1fr; }
   .lead a { min-height: 132px; padding: 14px; font-size: 18px; }
@@ -277,8 +274,7 @@ pre .cut { background: var(--cut); }
   .two-way .results { margin-top: -44px; }
 }
 @media (max-width: 385px) {
-  .case { width: 33px; height: 33px; }
-  .name-on-tape > span { padding-inline: 6px 4px; font-size: 16px; }
-  .name-on-tape { gap: 2px; }
+  #brand-name { padding-inline: 8px; font-size: 16px; }
+  .slot { width: 25px; }
   .status { font-size: 14px; gap: 5px; padding: 0 2px; }
 }

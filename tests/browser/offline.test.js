@@ -197,8 +197,8 @@ test('the logo goes home, and its blade comes to rest fully out', async () => {
   await visit.getByRole('link', { name: '口袋工具箱' }).click();
   await visit.locator('.lead a').first().waitFor();
   await visit.waitForFunction(() => document.getElementById('blade').getAnimations().length === 0);
-  const [blade, name] = await visit.evaluate(() => ['blade', 'brand-name'].map((id) => document.getElementById(id).getBoundingClientRect().width));
-  assert.ok(Math.abs(blade - name) < 1, `${blade} and ${name}`);
+  const [blade, slot] = await visit.evaluate(() => { const el = document.getElementById('blade'); return [el, el.parentElement].map((x) => x.getBoundingClientRect().width); });
+  assert.equal(blade, slot);
   await fresh.close();
 });
 
