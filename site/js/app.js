@@ -4,6 +4,7 @@ import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { load, save } from './store.js';
 import { createOffline } from './offline.js';
+import { guides, detectDevice, watchInstall } from './install.js';
 
 const $ = (id) => document.getElementById(id);
 const main = $('main'), ask = $('ask');
@@ -48,6 +49,7 @@ function showIndex() {
   const recent = pick('recent').filter((tool) => !favorites.includes(tool));
   const mine = (title, list) => list.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(title)), toolLinks(list));
   main.replaceChildren(...[
+    !install.installed && h('p', { class: 'invite' }, h('a', { href: '#install' }, t(words.install))),
     mine(words.favorites, favorites), mine(words.recent, recent),
     h('div', { class: 'index' }, ...Object.entries(categories).map(([id, name]) => h('section', {}, h('h2', {}, t(name)), toolLinks(tools.filter((tool) => tool.category === id))))),
   ].filter(Boolean));
@@ -195,13 +197,34 @@ function showTool(tool) {
   update();
 }
 
+/* Install guide */
+const install = watchInstall(() => { if (location.hash === '#install' || !location.hash) show(); });
+let device = detectDevice();
+
+function showGuide() {
+  const guide = guides[device];
+  main.replaceChildren(
+    h('div', { class: 'title' }, h('h1', {}, t(words.install)), h('button', { type: 'button', class: 'plain', onclick: () => { location.hash = ''; } }, t(words.all))),
+    h('div', { class: 'guide' }, ...[
+      h('p', {}, t(install.installed ? words.installed : words.installWhy)),
+      install.offer && h('button', { type: 'button', class: 'go', onclick: install.offer }, t(words.installNow)),
+      h('div', { class: 'field', role: 'radiogroup', 'aria-label': t(words.device) }, h('div', { class: 'segments' }, ...Object.entries(guides).map(([id, g]) => h('label', {},
+        h('input', { type: 'radio', name: 'device', value: id, checked: id === device, onchange: () => { device = id; showGuide(); main.querySelector('input:checked').focus(); } }), h('span', {}, t(g.name)))))),
+      h('ol', { class: 'steps' }, ...guide.steps.map((step) => h('li', {}, t(step)))),
+      ...guide.notes.map((note) => h('p', { class: 'note' }, t(note))),
+    ].filter(Boolean)),
+  );
+}
+
 /* Page */
 function show() {
   turn++;
-  const tool = getTool(location.hash.slice(1)), typing = ask.value.trim();
-  document.body.classList.toggle('in-tool', Boolean(tool) && !typing);
-  document.title = tool && !typing ? `${t(tool.name)} | ${t(words.brand)}` : t(words.brand);
+  const tool = getTool(location.hash.slice(1)), guide = location.hash === '#install', typing = ask.value.trim();
+  const title = typing ? null : guide ? words.install : tool?.name;
+  document.body.classList.toggle('in-tool', Boolean(title));
+  document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
   if (typing) showAnswers(ask.value);
+  else if (guide) showGuide();
   else if (tool) showTool(tool);
   else showIndex();
 }
@@ -254,7 +277,7 @@ function drawOffline() {
     h('p', { role: 'status' }, t(detail)),
     state === 'saving' && total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
     state === 'saved' && h('p', { class: 'hint' }, t(words.keep)),
-    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), panelButton(words.close, () => $('panel').close())),
+    h('div', { class: 'actions' }, ...(action ? [panelButton(...action)] : []), ...(install.installed ? [] : [panelButton(words.install, () => { $('panel').close(); ask.value = ''; location.hash = 'install'; })]), panelButton(words.close, () => $('panel').close())),
   ].filter(Boolean));
   if (hadFocus) $('panel').querySelector('button').focus();
 }

@@ -4,7 +4,7 @@ const PREFIX = 'pocket-toolbox-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/worker.js',
+  'js/app.js', 'js/i18n.js', 'js/install.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/worker.js',
   'js/tools/encode.js', 'js/tools/index.js', 'js/tools/kit.js', 'js/tools/numbers.js', 'js/tools/qr.js', 'js/tools/secure.js', 'js/tools/text.js', 'js/tools/time.js', 'js/tools/units.js',
   'fonts/Regular.woff', 'fonts/Medium.woff', 'fonts/Bold.woff',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png',

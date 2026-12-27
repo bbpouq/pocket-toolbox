@@ -34,12 +34,12 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 26 of 26 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 38 tools are saved on this device: 27 of 27 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Check again' }).click();
-  await panel.getByText('Only 25 of 26 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 26 of 27 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('26 of 26 files', { exact: false }).waitFor();
+  await panel.getByText('27 of 27 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -63,8 +63,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('26 of 26 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 26$/.test(s)));
+  await visit.getByRole('dialog').getByText('27 of 27 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 27$/.test(s)));
   await fresh.close();
 });
 
@@ -75,6 +75,42 @@ test('a browser that can’t save the app says so', async () => {
   await visit.goto(site.url);
   await visit.getByRole('button', { name: 'Online only' }).waitFor();
   await bare.close();
+});
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36';
+test('the install guide opens on the right device, and others can be chosen', async () => {
+  for (const [userAgent, device, step] of [[IPHONE, 'iPhone or iPad', 'Add to Home Screen'], [ANDROID, 'Android', 'Install and create shortcut']]) {
+    const phone = await browser.newContext({ locale: 'en-US', userAgent, viewport: { width: 360, height: 740 } });
+    const visit = await phone.newPage();
+    await visit.goto(site.url);
+    await visit.getByRole('link', { name: 'Add to your screen as an app' }).click();
+    await visit.getByRole('heading', { name: 'Add to your screen as an app' }).waitFor();
+    assert.ok(await visit.getByRole('radio', { name: device }).isChecked(), device);
+    await visit.locator('.steps').getByText(step, { exact: false }).first().waitFor();
+    await visit.getByRole('radio', { name: 'Mac' }).check();
+    await visit.locator('.steps').getByText('Add to Dock', { exact: false }).waitFor();
+    await visit.getByRole('button', { name: '中文' }).click();
+    await visit.locator('.steps').getByText('添加到程序坞', { exact: false }).waitFor();
+    assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
+    await phone.close();
+  }
+});
+
+test('when the browser can install directly, one button does it', async () => {
+  const direct = await browser.newContext({ locale: 'en-US' });
+  const visit = await direct.newPage();
+  await visit.goto(`${site.url}#install`);
+  await visit.evaluate(() => {
+    const offer = new Event('beforeinstallprompt', { cancelable: true });
+    offer.prompt = async () => { window.prompted = true; return { outcome: 'accepted' }; };
+    dispatchEvent(offer);
+  });
+  await visit.getByRole('button', { name: 'Install now' }).click();
+  assert.equal(await visit.evaluate(() => window.prompted), true);
+  await visit.evaluate(() => dispatchEvent(new Event('appinstalled')));
+  await visit.getByText('It’s installed.', { exact: false }).waitFor();
+  await direct.close();
 });
 
 test('with the server gone and the network off', async (t) => {
@@ -119,6 +155,10 @@ test('with the server gone and the network off', async (t) => {
     const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save as PNG' }).click()]);
     assert.equal(file.suggestedFilename(), 'qr-code.png');
     if (process.env.KEEP_PNG) await file.saveAs(process.env.KEEP_PNG);
+  });
+  await t.test('the install guide can still be read', async () => {
+    await open('#install');
+    await page.locator('.steps li').first().waitFor();
   });
   await t.test('hashes work', async () => {
     await open('#hash');

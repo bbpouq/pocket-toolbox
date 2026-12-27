@@ -17,7 +17,16 @@ The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push t
 
 ## Install it on a phone or computer
 
-Open the address once and wait for "Saved offline" at the top. Tap it to see exactly what is saved, or to save again. With no connection it reads "Offline mode". On iPhone: Share, then Add to Home Screen, then open it from there once while still online. In Chrome or Edge: the install icon in the address bar.
+Open the address and tap **Add to your screen as an app** for steps that match your device. In short:
+
+- **iPhone or iPad:** in Safari, tap the page menu, then Share > Add to Home Screen, keep "Open as Web App" on, and tap Add.
+- **Android:** in Chrome, tap More > Install and create shortcut > Install.
+- **Mac:** in Safari, choose File > Add to Dock (macOS Sonoma 14 or later).
+- **Windows, or Chrome on any computer:** More > Cast, save, and share > Install page as app.
+
+Then open the new icon once while online and wait for "Saved offline" at the top. Tap that to see exactly what is saved, or to save again. With no connection it reads "Offline mode".
+
+The steps live in `site/js/install.js`, for when browsers move their menus again.
 
 ## Work on it
 
