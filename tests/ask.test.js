@@ -44,6 +44,10 @@ test('a seven-digit phone number is not a subtraction, unless it is spaced like 
   await table([['555-1234', '没看懂。'], ['５５５－１２３４', '没看懂。'], ['555 - 1234', '-679'], ['206-555-1234', '没看懂。'], ['100-20', '80'], ['555-123', '432'], ['5555-1234', '4321']]);
   assert.deepEqual((await ask('555-1234')).answers, []);
 });
+test('a percentage of a number, said either way round', () => table([
+  ['64的15%', '64 的 15% 9.6'], ['64的15％是多少', '64 的 15% 9.6'], ['64 的 15%', '64 的 15% 9.6'], ['六十四的15%', '64 的 15% 9.6'], ['15%的64', '64 的 15% 9.6'], ['15％的64是多少', '64 的 15% 9.6'], ['20% of 85', '85 的 20% 17'],
+  ['我的15%', '没看懂。'], ['64的15', '没看懂。'],
+]));
 test('R5 admits what it doesn’t understand, and money', async () => {
   await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');

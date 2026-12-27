@@ -13,7 +13,14 @@ const worksAs = (attempt) => { try { return attempt(); } catch { return false; }
 // Each reader takes trimmed text and returns suggestions, surest reader first.
 const readers = [
   readQuantity,
-  (s) => { const m = plainDigits(s).match(new RegExp(`^(${NUMBER_SOURCE})\\s*%\\s*(?:of|的|×|x|\\*)?\\s*(${NUMBER_SOURCE})$`, 'i')); return m && { tool: 'percent', inputs: { a: m[1], b: m[2] } }; },
+  (s) => {
+    const text = plainDigits(s).replace(/％/g, '%').replace(/\s*(?:是|等于)多少[?？]?$/, ''), N = NUMBER_SOURCE;
+    const m = text.match(new RegExp(`^(${N})\\s*%\\s*(?:of|的|×|x|\\*)?\\s*(${N})$`, 'i'));
+    if (m) return { tool: 'percent', inputs: { a: m[1], b: m[2] } };
+    // Chinese also says it the other way round: 64的15%.
+    const turned = text.match(new RegExp(`^(${N})\\s*的\\s*(${N})\\s*%$`, 'i'));
+    return turned && { tool: 'percent', inputs: { a: turned[2], b: turned[1] } };
+  },
   (s) => { const m = s.match(/^(\S+)\s*(?:to|until|→|~|到|至)\s*(\S+)$/); return m && isDate(m[1]) && isDate(m[2]) && { tool: 'datediff', inputs: { from: iso(m[1]), to: iso(m[2]) } }; },
   (s) => (/^\d{9,10}$|^\d{13}$|^\d{16}$|^\d{19}$/.test(s) || isDate(s) || /^\d{4}-\d\d-\d\dT[\d:.]+(Z|[-+]\d\d:?\d\d)$/i.test(s)) && { tool: 'timestamp', inputs: { value: s } },
   (s) => /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/.test(s) && isDate(s) && [{ tool: 'datediff', inputs: { from: iso(s) } }, { tool: 'dateadd', inputs: { date: iso(s) } }],
