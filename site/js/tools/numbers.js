@@ -107,7 +107,7 @@ function toHsl({ r, g, b }) {
 
 const color = {
   id: 'color', name: L('Color codes', '颜色代码'), category: 'numbers', keywords: ['hex', 'rgb', 'hsl', 'colour', '颜色'],
-  fields: [{ id: 'value', type: 'text', label: L('HEX, RGB or HSL', 'HEX、RGB 或 HSL'), def: '#ffc629', mono: true }],
+  fields: [{ id: 'value', type: 'text', label: L('HEX, RGB or HSL', 'HEX、RGB 或 HSL'), def: '#ffc917', mono: true, picker: true }],
   run({ value }) {
     if (blank(value)) return [];
     const c = parseColor(value);
@@ -117,10 +117,10 @@ const color = {
     const a = Number(c.a.toFixed(3)), clear = c.a < 1;
     const hex = `#${[...rgb, ...(clear ? [Math.round(c.a * 255)] : [])].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
     return [
+      { label: L('Preview', '预览'), value: hex, kind: 'swatch' },
       { label: L('HEX', 'HEX'), value: hex, mono: true },
       { label: L('RGB', 'RGB'), value: clear ? `rgba(${rgb.join(', ')}, ${a})` : `rgb(${rgb.join(', ')})`, mono: true },
       { label: L('HSL', 'HSL'), value: clear ? `hsla(${h}, ${s}%, ${l}%, ${a})` : `hsl(${h}, ${s}%, ${l}%)`, mono: true },
-      { label: L('Preview', '预览'), value: hex, kind: 'swatch' },
     ];
   },
 };

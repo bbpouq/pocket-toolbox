@@ -4,7 +4,7 @@ const PREFIX = 'pocket-toolbox-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',
-  'js/app.js', 'js/i18n.js', 'js/install.js', 'js/language.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/worker.js',
+  'js/app.js', 'js/converter.js', 'js/dom.js', 'js/glyphs.js', 'js/i18n.js', 'js/install.js', 'js/language.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/tape.js', 'js/worker.js',
   'js/tools/encode.js', 'js/tools/index.js', 'js/tools/kit.js', 'js/tools/numbers.js', 'js/tools/qr.js', 'js/tools/secure.js', 'js/tools/text.js', 'js/tools/time.js', 'js/tools/units.js',
   'js/lang/es.js', 'js/lang/pt.js', 'js/lang/fr.js', 'js/lang/de.js', 'js/lang/nl.js', 'js/lang/tr.js', 'js/lang/ru.js', 'js/lang/ar.js',
   'js/lang/he.js', 'js/lang/ur.js', 'js/lang/hi.js', 'js/lang/bn.js', 'js/lang/ne.js', 'js/lang/id.js', 'js/lang/ms.js', 'js/lang/tl.js',

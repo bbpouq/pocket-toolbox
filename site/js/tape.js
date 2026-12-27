@@ -1,0 +1,73 @@
+// The measuring tape: two units printed on one strip, with a red line at the current amount.
+import { formatNumber } from './tools/kit.js';
+
+const HEIGHT = 128, MAJOR = 92;
+
+/** The nearest 1, 2 or 5 times a power of ten, and how many small marks it divides into. */
+function nice(size) {
+  const power = 10 ** Math.floor(Math.log10(size)), n = size / power;
+  const [lead, parts] = n < 1.5 ? [1, 10] : n < 3.5 ? [2, 4] : n < 7.5 ? [5, 5] : [10, 10];
+  return { step: lead * power, parts };
+}
+const tidy = (n) => Number(n.toPrecision(10));
+
+/** onDrag(amount) runs as someone pulls the tape. */
+export function createTape(svg, onDrag) {
+  let state = null, drag = null;
+
+  /** Marks for one edge. place turns an amount into a position across the strip. */
+  function edge(from, to, { step, parts }, place, min, top) {
+    const small = step / parts, [low, high] = [Math.max(Math.min(from, to), min), Math.max(from, to)];
+    let marks = '', labels = '', last = -Infinity;
+    const first = Math.ceil(low / small - 1e-9), count = Math.min(Math.floor(high / small + 1e-9) - first, 600);
+    for (let i = 0; i <= count; i++) {
+      const k = first + i, x = place(tidy(k * small));
+      if (!Number.isFinite(x)) continue;
+      const major = k % parts === 0, length = major ? 34 : parts === 10 && k % 5 === 0 ? 22 : 12;
+      marks += `M${x.toFixed(1)} ${top ? 0 : HEIGHT}v${top ? length : -length}`;
+      if (major && Math.abs(x - last) > 52) { labels += `<text x="${(x + 6).toFixed(1)}" y="${top ? 34 : HEIGHT - 22}">${formatNumber(tidy(k * small))}</text>`; last = x; }
+    }
+    return `<path d="${marks}"/>${labels}`;
+  }
+  function draw() {
+    if (!state) return;
+    const width = svg.clientWidth || innerWidth;
+    svg.setAttribute('viewBox', `0 0 ${width} ${HEIGHT}`);
+    const { value, scale, symbols, resting } = state;
+    const main = drag?.main ?? (resting ? { step: 1, parts: 8 } : nice(Math.max(Math.abs(value), 1e-6) / 10));
+    if (value === 0 && !drag && !resting) Object.assign(main, { step: 1, parts: 10 });
+    state.main = main;
+    // At rest it is a real tape: one CSS inch is 96 pixels.
+    const perUnit = (resting ? 96 : MAJOR) / main.step, middle = resting ? 0 : width / 2;
+    state.perUnit = perUnit;
+    const place = (x) => middle + (x - value) * perUnit;
+    const amount = (x) => Math.max(value + (x - middle) / perUnit, scale.min);
+    const reach = MAJOR / perUnit / 2;
+    const other = resting ? { step: 1, parts: 10 } : nice(Math.abs(scale.forward(value + reach) - scale.forward(Math.max(value - reach, scale.min + reach / 50))) || 1);
+    const near = Math.max(amount(0), scale.min + (Number.isFinite(scale.forward(scale.min)) ? 0 : reach / 5));
+    const lowest = Math.min(scale.forward(near), scale.forward(amount(width)));
+    svg.innerHTML = edge(amount(0), amount(width), main, place, scale.min, true)
+      + edge(scale.forward(near), scale.forward(amount(width)), other, (y) => place(scale.back(y)), lowest, false)
+      + (resting ? '' : `<path class="line" d="M${middle} 0v${HEIGHT}"/>`)
+      + symbols.map((s, i) => `<text class="unit" x="${width - 14}" y="${i ? HEIGHT - 46 : 58}" text-anchor="end">${s}</text>`).join('');
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (!state || state.resting) return;
+    drag = { x: e.clientX, from: state.value, main: { ...state.main }, perUnit: state.perUnit };
+    svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const small = drag.main.step / drag.main.parts;
+    const next = tidy(Math.max(Math.round((drag.from - (e.clientX - drag.x) / drag.perUnit) / small) * small, state.scale.min));
+    if (next !== state.value) onDrag(next);
+  });
+  for (const type of ['pointerup', 'pointercancel']) svg.addEventListener(type, () => { drag = null; });
+  addEventListener('resize', draw);
+
+  return {
+    /** state: { value, scale, symbols: [top, bottom], resting? }, or null to put the tape away. */
+    show(next) { state = next; svg.toggleAttribute('hidden', !next); svg.classList.toggle('pull', Boolean(next && !next.resting)); draw(); },
+  };
+}
