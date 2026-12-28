@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Κυβικές γιάρδες",
   "More tools": "Άλλα εργαλεία",
   "Suggested units": "Προτεινόμενες μονάδες",
+  "Other readings": "Άλλες ερμηνείες",
   "Saved on this device. Try it now in airplane mode.": "Αποθηκεύτηκε σε αυτή τη συσκευή. Δοκιμάστε το τώρα σε λειτουργία πτήσης.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Το Safari μπορεί να το διαγράψει μετά από μια εβδομάδα χωρίς επίσκεψη. Προσθέστε το στην οθόνη για να μείνει.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Δεν υπάρχει αρκετός ελεύθερος χώρος στη συσκευή. Ελευθερώστε χώρο και αποθηκεύστε ξανά.",

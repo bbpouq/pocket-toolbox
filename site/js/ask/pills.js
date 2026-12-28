@@ -22,21 +22,24 @@ const isOpen = (typed) => /^[a-z°]$/.test(typed);
 const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
 
 /**
- * What to offer for some text: { bare, pills: [{ unit, text, shown }] }. text is the question a pill stands for, shown its answer.
- * bare means there was only a number. No pills when the text is clear already, or isn't an amount.
+ * What to offer for some text: { lead, pills: [{ unit, text, shown }] }. text is the question a pill stands for, shown its answer.
+ * lead means these are the likeliest answers, ahead of any other reading: a bare number, or a fraction with a unit just started.
+ * No pills when the text is clear already, or isn't an amount.
  */
 export function pillsFor(input, order) {
-  const none = { bare: false, pills: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
+  const none = { lead: false, pills: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
   if (!m) return none;
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
-  // Longer numbers are dates, phone numbers and ids. 1/2 is a sum.
-  if (Math.abs(parseNumberOr(number)) >= 1e7 || (bare && (/^[-+]?\d+\/\d+$/.test(number) || suggest(s)[0]?.tool === 'timestamp'))) return none;
+  // Longer numbers are dates, phone numbers and ids. 100/4 is a sum, but 3/8 is more likely a size.
+  if (Math.abs(parseNumberOr(number)) >= 1e7 || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || suggest(s)[0]?.tool === 'timestamp'))) return none;
 
-  let fits = order;
+  // Fractions are measured with rulers and scales. Nobody reads 5 3/8 off a thermometer.
+  const fraction = number.includes('/');
+  let fits = bare && fraction ? ['in', 'ft', 'lb'].map((id) => order.find((x) => x.unit === id)) : order;
   if (!bare) {
     const exact = order.some((x) => namesOf(x.tool, x.unit).includes(typed)) || suggest(s).some((x) => getTool(x.tool).units);
     if (exact && !isOpen(typed)) return none;
-    fits = order.filter((x) => canBecome(x, typed.toLowerCase()));
+    fits = order.filter((x) => canBecome(x, typed.toLowerCase()) && !(fraction && x.tool === 'temperature'));
     if (exact && fits.length < 2) return none;
   }
   const pills = [];
@@ -50,6 +53,7 @@ export function pillsFor(input, order) {
     const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
     pills.push({ unit: from, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
   }
-  return { bare, pills };
+  return { lead: bare || fraction, pills };
 }
+const isSize = (text) => { const [above, below] = text.split('/').map(Number); return above > 0 && above < below && [2, 3, 4, 5, 6, 8, 16, 32, 64].includes(below); };
 const parseNumberOr = (text) => { try { return parseNumber(text); } catch { return Infinity; } };

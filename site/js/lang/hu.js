@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Köbyard",
   "More tools": "További eszközök",
   "Suggested units": "Javasolt mértékegységek",
+  "Other readings": "Más értelmezések",
   "Saved on this device. Try it now in airplane mode.": "Elmentve ezen az eszközön. Próbáld ki most repülőgépes módban.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "A Safari egy hét használaton kívüliség után törölheti. Add a képernyőhöz, hogy megmaradjon.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Nincs elég szabad hely ezen az eszközön. Szabadíts fel helyet, majd mentsd újra.",

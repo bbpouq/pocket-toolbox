@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Kubiko yarda",
   "More tools": "Iba pang tool",
   "Suggested units": "Mga iminumungkahing yunit",
+  "Other readings": "Iba pang kahulugan",
   "Saved on this device. Try it now in airplane mode.": "Naka-save sa device na ito. Subukan ngayon sa airplane mode.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Maaaring burahin ito ng Safari kapag isang linggong hindi binuksan. Idagdag sa screen para manatili.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Kulang ang libreng espasyo sa device na ito. Magbakante, saka i-save muli.",

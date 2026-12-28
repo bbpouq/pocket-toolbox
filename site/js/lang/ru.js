@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Кубические ярды",
   "More tools": "Другие инструменты",
   "Suggested units": "Предложенные единицы",
+  "Other readings": "Другие варианты",
   "Saved on this device. Try it now in airplane mode.": "Сохранено на этом устройстве. Проверьте прямо сейчас в авиарежиме.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari может удалить данные после недели без посещений. Добавьте на экран, чтобы сохранить.",
   "There isn’t enough free space on this device. Free some up, then save again.": "На устройстве недостаточно свободного места. Освободите место и сохраните снова.",

@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "ลูกบาศก์หลา",
   "More tools": "เครื่องมืออื่นๆ",
   "Suggested units": "หน่วยที่แนะนำ",
+  "Other readings": "ความหมายอื่น",
   "Saved on this device. Try it now in airplane mode.": "บันทึกไว้ในอุปกรณ์นี้แล้ว ลองใช้ในโหมดเครื่องบินได้เลย",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari อาจลบออกหากไม่ได้เปิดนานหนึ่งสัปดาห์ เพิ่มไว้ที่หน้าจอเพื่อเก็บไว้",
   "There isn’t enough free space on this device. Free some up, then save again.": "พื้นที่ว่างในอุปกรณ์นี้ไม่พอ เพิ่มพื้นที่ว่างแล้วบันทึกอีกครั้ง",

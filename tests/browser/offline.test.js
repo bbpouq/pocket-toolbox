@@ -450,9 +450,25 @@ test('pills answer a bare number, fill in the unit, and move nothing', async () 
   assert.equal(new Set(await visit.locator('#pills button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().top))).size, 1);
   assert.ok(await visit.locator('#pills').evaluate((el) => el.scrollWidth > el.clientWidth));
   assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 390);
-  await visit.locator('.answers.minor').getByText('XXXII').waitFor();
-  const size = await visit.locator('.answers.minor .value').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-  assert.ok(size < 28);
+  // The same conversions, large, in the main area. Hexadecimal and Roman numerals wait behind a fold.
+  const offers = visit.locator('.offers button');
+  assert.deepEqual((await offers.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')), four);
+  assert.ok(await offers.first().locator('b').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) >= 36);
+  assert.equal(await visit.getByText('XXXII').isVisible(), false);
+  await visit.getByText('Other readings').click();
+  await visit.getByText('XXXII').waitFor();
+  await visit.getByText('Hexadecimal').waitFor();
+  await offers.nth(2).click();
+  assert.equal(await visit.inputValue('#ask'), '32 lb');
+  await visit.locator('.answers').getByText('14.51', { exact: true }).waitFor();
+  for (const text of ['5 3/8', '3/8', '32 i']) {
+    await visit.fill('#ask', text);
+    await visit.waitForFunction((x) => document.querySelector('.offers span')?.textContent.startsWith(x), text.split(' i')[0]);
+    assert.equal(await offers.count(), text === '32 i' ? 1 : 3);
+    assert.equal(await visit.locator('.offers').getByText('°F').count(), 0);
+  }
+  await visit.fill('#ask', '3/8');
+  await visit.locator('.answers').getByText('0.375', { exact: true }).waitFor();
   for (let i = 0; i < 3; i++) {
     await visit.fill('#ask', '32');
     await visit.locator('#pills button').nth(3).click();
@@ -469,7 +485,7 @@ test('pills answer a bare number, fill in the unit, and move nothing', async () 
   assert.deepEqual(await all(), four);
   await visit.keyboard.press('Enter');
   assert.equal(await visit.inputValue('#ask'), '32 °F');
-  assert.deepEqual(JSON.parse(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:picked'))), { ft: 3, m: 1, f: 1 });
+  assert.deepEqual(JSON.parse(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:picked'))), { lb: 1, ft: 3, m: 1, f: 1 });
   await visit.reload();
   await visit.fill('#ask', '32');
   assert.deepEqual(await all(), [four[3], ...four.slice(0, 3)]);

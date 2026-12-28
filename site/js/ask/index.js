@@ -1,7 +1,7 @@
 // The box on the home page: one question in, what to show out.
 import { L, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
-import { readQuantity } from '../tools/units.js';
+import { counted, readQuantity } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
@@ -20,7 +20,7 @@ async function fromTool({ tool: id, inputs }, chinese) {
   const tool = getTool(id), outputs = await runTool(id, inputs);
   if (!outputs.length) return null;
   // 7 ft 10 1/2 in already names its units.
-  const row = (o) => ({ label: o.id === 'ftin' && o === outputs[0] ? undefined : o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
+  const row = (o) => ({ label: o.id === 'ftin' && o === outputs[0] ? undefined : counted(o.label, o.shown ?? o.value), shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
   const others = tool.units ? tool.everyday(outputs, inputs, chinese).slice(0, 3) : [];
   return { tool: id, inputs, rows: [outputs[0], ...others].map(row), ...(outputs[0].off && { note: outputs[0].off }) };
 }
@@ -51,7 +51,8 @@ async function understand(text, now, chinese) {
   if (size) {
     const { tool, value, unit, beside } = size, outputs = await runTool(tool, { value, unit });
     const own = { label: getTool(tool).units.find((u) => u.v === unit).label, ...present(Number(value)) };
-    return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label, shown, exact }))] }];
+    own.label = counted(own.label, own.shown);
+    return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label: counted(label, shown), shown, exact }))] }];
   }
 
   const cooking = readCooking(s);

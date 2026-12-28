@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Jardy sześcienne",
   "More tools": "Więcej narzędzi",
   "Suggested units": "Sugerowane jednostki",
+  "Other readings": "Inne odczytania",
   "Saved on this device. Try it now in airplane mode.": "Zapisano na tym urządzeniu. Wypróbuj teraz w trybie samolotowym.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari może to usunąć po tygodniu bez wizyty. Dodaj do ekranu, aby zachować.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Na tym urządzeniu brakuje wolnego miejsca. Zwolnij trochę i zapisz ponownie.",

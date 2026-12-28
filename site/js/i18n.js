@@ -3,6 +3,7 @@ import { L } from './tools/kit.js';
 export const words = {
   brand: L('Pocket Toolbox', '口袋工具箱'),
   ask: L('Type it, paste it, convert it.', '输入或粘贴，即刻换算。'),
+  readings: L('Other readings', '其他解读'),
   pills: L('Suggested units', '推荐单位'),
   examples: ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg'],
   moreTools: L('More tools', '更多工具'),

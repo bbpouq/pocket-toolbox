@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Kubiniai jardai",
   "More tools": "Daugiau įrankių",
   "Suggested units": "Siūlomi vienetai",
+  "Other readings": "Kitos reikšmės",
   "Saved on this device. Try it now in airplane mode.": "Išsaugota šiame įrenginyje. Išbandykite dabar lėktuvo režimu.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "„Safari“ gali ištrinti po savaitės neatidarius. Pridėkite prie ekrano, kad liktų.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Įrenginyje nepakanka laisvos vietos. Atlaisvinkite vietos ir išsaugokite dar kartą.",

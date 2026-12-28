@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "مکعب گز",
   "More tools": "مزید ٹولز",
   "Suggested units": "تجویز کردہ اکائیاں",
+  "Other readings": "دیگر معنی",
   "Saved on this device. Try it now in airplane mode.": "اس ڈیوائس پر محفوظ ہے۔ ابھی ہوائی جہاز موڈ میں آزمائیں۔",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "ایک ہفتہ نہ کھولنے پر Safari اسے مٹا سکتا ہے۔ برقرار رکھنے کے لیے اسے اپنی اسکرین پر شامل کریں۔",
   "There isn’t enough free space on this device. Free some up, then save again.": "اس ڈیوائس پر کافی خالی جگہ نہیں ہے۔ جگہ خالی کریں، پھر دوبارہ محفوظ کریں۔",

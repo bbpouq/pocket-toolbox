@@ -31,6 +31,7 @@ export default {
   "Cubic yards": "Kubikyard",
   "More tools": "Flere værktøjer",
   "Suggested units": "Foreslåede enheder",
+  "Other readings": "Andre tolkninger",
   "Saved on this device. Try it now in airplane mode.": "Gemt på denne enhed. Prøv det nu i flytilstand.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari kan slette det efter en uge uden besøg. Føj det til skærmen for at beholde det.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Der er ikke nok ledig plads på enheden. Frigør plads, og gem igen.",

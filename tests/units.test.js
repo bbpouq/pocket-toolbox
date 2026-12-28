@@ -15,7 +15,7 @@ test('a chosen target unit comes first', async () => eq(await main('weight', { v
 test('heights in feet and inches', async () => {
   eq(await main('length', { value: `5'11"`, unit: 'ft' }), '1.8034');
   eq((await run('length', { value: '180', unit: 'cm' }))['Feet and inches'], '5 ft 10.87 in');
-  eq((await run('length', { value: '182.88', unit: 'cm' }))['Feet and inches'], '6 ft 0 in');
+  eq((await run('length', { value: '182.88', unit: 'cm' }))['Feet and inches'], '6 ft');
 });
 test('fractions and thousands separators', async () => {
   eq(await main('volume', { value: '1 1/2', unit: 'cup', to: 'tbsp' }), '24');
