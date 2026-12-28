@@ -9,6 +9,7 @@ import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
+import { openRulerSetup, pixelsPerInch } from './ruler.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
@@ -26,7 +27,7 @@ const inputsOf = (id) => { if (!memory.has(id)) memory.set(id, startInputs(id));
 /** Whatever is on screen decides what pulling the tape does. */
 let pulled = () => {};
 const tape = createTape($('scale'), (value) => pulled(value));
-const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
+const restingTape = { value: 0, resting: true, inch: pixelsPerInch, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
 /** Told once the app is first saved, until it is closed. While offline, a line saying all is well. */
@@ -52,10 +53,11 @@ const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((too
 
 const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
 /** The other units, the most wanted first. */
-const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking'];
+const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
   drawPills();
+  readingsOpen = false;
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
   const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
@@ -69,17 +71,18 @@ function showHome() {
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
     h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
       h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))))),
-    !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
+    h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
+      h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
   ].filter(Boolean));
 }
 
 /* Quick answers under the box. Their order is settled when the app opens, so nothing moves while someone is typing. */
 const order = pillOrder(load('picked', {}));
-let offered = { bare: false, pills: [] };
+let offered = { lead: false, pills: [] };
 /** The text of the last pill picked. 32 m could still become 32 mi when typed, but not once it was picked. */
 let settled = '';
 function drawPills() {
-  offered = $('box').hidden || ask.value === settled ? { bare: false, pills: [] } : pillsFor(ask.value, order);
+  offered = $('box').hidden || ask.value === settled ? { lead: false, pills: [] } : pillsFor(ask.value, order);
   $('pills').replaceChildren(...offered.pills.map((pill) => h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, pill.text, ' ', h('b', {}, pill.shown))));
   $('pills').scrollLeft = 0;
 }
@@ -115,14 +118,18 @@ function renderAnswer(a, i) {
     a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null);
 }
 
+/** Whether "Other readings" was opened. Stays that way while typing, not longer. */
+let readingsOpen = false;
 async function showAnswers(text) {
   const mine = ++turn;
   drawPills();
-  const { bare, pills } = offered;
+  const { lead, pills } = offered;
   const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
   if (mine !== turn) return;
 
-  const best = answers[0], tool = best?.tool && getTool(best.tool);
+  // Under a bare number the conversions come first, and hexadecimal and the like wait behind a fold. The value of 3/8 stays in view.
+  const seen = lead && pills.length ? answers.filter((a) => !a.tool) : answers, folded = answers.filter((a) => !seen.includes(a));
+  const best = seen[0], tool = best?.tool && getTool(best.tool);
   tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
   pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
 
@@ -130,7 +137,9 @@ async function showAnswers(text) {
     // With units on offer the question isn't finished, so there is nothing to complain about yet.
     notice && !pills.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
-    answers.length > 0 && h('ul', { class: `answers${bare && pills.length ? ' minor' : ''}` }, answers.map(renderAnswer)),
+    seen.length > 0 && h('ul', { class: 'answers' }, seen.map(renderAnswer)),
+    pills.length > 0 && (lead || !seen.length) && h('ul', { class: 'offers' }, pills.map((pill) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, h('span', {}, pill.text), ' ', h('b', {}, pill.shown))))),
+    folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map(renderAnswer))),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
     encoders.length > 0 && !pills.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
   ].filter(Boolean));
@@ -325,10 +334,10 @@ const offline = createOffline({
 function refreshTip() {
   const units = main.querySelector('.units');
   if (!units) return;
-  const y = scrollY, before = units.offsetTop;
+  const y = scrollY, top = () => units.getBoundingClientRect().top + scrollY, before = top();
   main.querySelector('.tip')?.remove();
   main.prepend(...[offlineTip()].filter(Boolean));
-  if (y > 0) scrollTo(0, y + units.offsetTop - before);
+  if (y > 0) scrollTo(0, y + top() - before);
 }
 
 function drawOffline() {
@@ -356,7 +365,7 @@ function drawOffline() {
   if (hadFocus) $('panel').querySelector('button').focus();
 }
 $('status').addEventListener('click', () => { $('panel').showModal(); offline.check(); });
-$('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
+for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).close(); });
 
 /* Page */
 /**

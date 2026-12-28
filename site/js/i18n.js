@@ -3,6 +3,7 @@ import { L } from './tools/kit.js';
 export const words = {
   brand: L('Pocket Toolbox', '口袋工具箱'),
   ask: L('Type it, paste it, convert it.', '输入或粘贴，即刻换算。'),
+  readings: L('Other readings', '其他解读'),
   pills: L('Suggested units', '推荐单位'),
   examples: ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg'],
   moreTools: L('More tools', '更多工具'),
@@ -34,6 +35,8 @@ export const words = {
   close: L('Close', '关闭'),
   clear: L('Clear', '清空'),
   install: L('Add to your screen as an app', '添加到屏幕，像 App 一样使用'),
+  ruler: L('Set the ruler to true size', '校准尺子的实际大小'),
+  rulerHow: L('Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.', '把银行卡的短边贴着方框，左边对齐。移动滑块，直到方框和卡片一样宽。'),
   device: L('Your device', '你的设备'),
   installNow: L('Install now', '立即安装'),
   installed: L('It’s installed. Look for the yellow icon on your screen.', '已安装，请在屏幕上找到黄色图标。'),

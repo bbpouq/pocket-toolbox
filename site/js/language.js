@@ -96,12 +96,15 @@ function unitName(unit) {
 
 /**
  * Text in the current language. Takes a plain string, or L(en, zh) with any of:
- * args (fills {0}, {1}…), unit (a name the browser knows, such as 'kilogram'), weekday (a UTC time).
+ * args (fills {0}, {1}…), unit (a name the browser knows, such as 'kilogram'), weekday (a UTC time),
+ * count: 1 with one (the English singular) and symbol (for languages whose singular we don't have).
  */
 export function t(text) {
   if (typeof text === 'string') return text;
+  if (code === 'en' && text.count === 1) return text.one;
   if (code === 'en' || code === 'zh') return fill(text[code], text.args);
   if (text.weekday !== undefined) return capital(new Date(text.weekday).toLocaleDateString(languageTag(), { weekday: 'long', timeZone: 'UTC' }));
   if (text.unit) try { return unitName(text.unit); } catch { /* Not known here: use the English name. */ }
+  if (text.count === 1 && code !== 'zh-tw') return words[text.en] ? text.symbol : text.one;
   return fill(words[text.en] ?? (code === 'zh-tw' ? text.zh : text.en), text.args);
 }

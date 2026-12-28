@@ -65,7 +65,7 @@ test('inches in fractions, however they are written, become millimeters', () => 
 test('millimeters become a fraction found on a ruler, saying how far off it is', async () => {
   const both = async (text) => { const [a] = (await ask(text)).answers; return [a.rows[0].shown, a.note && zh(a.note)]; };
   for (const [text, shown, off] of [['2400 mm', '7 ft 10 1/2 in', '比原值长 0.3 毫米'], ['10 mm', '3/8 in', '比原值短 0.48 毫米'], ['25.4 mm', '1 in'], ['2400毫米', '7 ft 10 1/2 in', '比原值长 0.3 毫米'],
-    ['304.7 mm', '1 ft 0 in', '比原值长 0.1 毫米'], ['2438 mm', '8 ft 0 in', '比原值长 0.4 毫米'], ['304.8 mm', '1 ft 0 in'], ['38.1 mm', '1 1/2 in'], ['0 mm', '0 in'], ['0.5 mm', '0.0197 in'], ['9.526 mm', '3/8 in', '比原值短 0.001 毫米']]) {
+    ['304.7 mm', '1 ft', '比原值长 0.1 毫米'], ['2438 mm', '8 ft', '比原值长 0.4 毫米'], ['304.8 mm', '1 ft'], ['38.1 mm', '1 1/2 in'], ['0 mm', '0 in'], ['0.5 mm', '0.0197 in'], ['9.526 mm', '3/8 in', '比原值短 0.001 毫米']]) {
     assert.deepEqual(await both(text), [shown, off], text);
   }
   for (let mm = 1; mm < 4000; mm += 0.7) assert.doesNotMatch((await both(`${mm.toFixed(1)} mm`))[0], /\b12 in|\b12 \d+\/|\b0 \d|16\/16/);
@@ -89,7 +89,7 @@ test('sizes multiplied together give an area or a volume', async () => {
 const pills = (text, counts = {}) => pillsFor(text, pillOrder(counts)).pills.map((p) => `${p.text} ${p.shown}`);
 test('a bare number is offered in the likeliest units', () => {
   assert.deepEqual(pills('32'), ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m']);
-  for (const text of ['1,200', '1.5', '5 3/8', '٣٢', '2024', ' 7 ']) eq(pills(text).length, 4, text);
+  for (const text of ['1,200', '1.5', '٣٢', '2024', ' 7 ']) eq(pills(text).length, 4, text);
   assert.deepEqual(pills('-40'), ['-40 °F = -40 °C', '-40 °C = -40 °F']);
   assert.deepEqual(pills('-500'), []);
 });
@@ -102,7 +102,7 @@ test('a unit that was only started is offered in full, and a clear one isn’t',
   for (const text of ['32 F', '32 °F', '32 ft', '32 fl oz', '32 lbs', '32 斤', '32 xyz', '32 ft to m']) assert.deepEqual(pills(text), [], text);
 });
 test('text that is already clear gets no pills, and is read as before', async () => {
-  for (const text of ['', 'hello', '2024-12-25', '1735689600', '1735689600000', '20241225', '555-1234', '2+2', '1/2', '½', '15%', '3pm Seattle in Beijing', '0x20', 'XIV', '2 cups flour', '100 usd', '$100', '15% tip on 64', '12 ft x 10 ft', '{"a":1}', 'SGVsbG8sIHdvcmxk']) assert.deepEqual(pills(text), [], text);
+  for (const text of ['', 'hello', '2024-12-25', '1735689600', '1735689600000', '20241225', '555-1234', '2+2', '100/4', '12/25', '9/8', '15%', '3pm Seattle in Beijing', '0x20', 'XIV', '2 cups flour', '100 usd', '$100', '15% tip on 64', '12 ft x 10 ft', '{"a":1}', 'SGVsbG8sIHdvcmxk']) assert.deepEqual(pills(text), [], text);
   assert.deepEqual((await ask('32')).answers.map((a) => a.tool), ['base', 'roman']);
   await table([['32 f', '摄氏度 0'], ['1/2', '0.5']]);
 });
@@ -119,6 +119,66 @@ test('every pill leads to the answer it shows', async () => {
 test('units picked often move forward, but not after one or two picks', () => {
   eq(pills('32', { kg: 2 })[0], '32 °F = 0 °C');
   assert.deepEqual(pills('32', { kg: 5, ft: 3 }).map((x) => x.split(' ')[1]), ['kg', 'ft', '°F', 'in']);
+});
+test('a fraction is offered in inches, feet and pounds, never in degrees', async () => {
+  assert.deepEqual(pills('5 3/8'), ['5 3/8 in = 136.53 mm', '5 3/8 ft = 1.64 m', '5 3/8 lb = 2.44 kg']);
+  assert.deepEqual(pills('3/8'), ['3/8 in = 9.53 mm', '3/8 ft = 0.114 m', '3/8 lb = 0.17 kg']);
+  assert.deepEqual(pills('5 3/8', { f: 9, lb: 9 }), pills('5 3/8'));
+  assert.deepEqual(pills('5⅜'), pills('5 3/8'));
+  assert.deepEqual(pills('5 3/8 f'), ['5 3/8 ft = 1.64 m', '5 3/8 fl oz = 158.96 mL']);
+  await table([['3/8', '0.375'], ['100/4', '25']]);
+});
+test('no zero inches, no repeated headline, and one of something is singular', async () => {
+  const lines = async (text) => (await ask(text)).answers[0].rows.map((r) => [r.shown, r.label?.count ? r.label.one : r.label?.en].filter(Boolean).join(' '));
+  assert.deepEqual(await lines('304.7 mm'), ['1 ft', '12 Inches', '0.305 Meters', '30.47 Centimeters']);
+  assert.deepEqual(await lines('304.8 mm'), ['1 ft', '12 Inches', '0.305 Meters', '30.48 Centimeters']);
+  assert.deepEqual(await lines('25.4 mm'), ['1 in', '2.54 Centimeters', '0.0833 Feet']);
+  assert.deepEqual(await lines('38.1 mm'), ['1 1/2 in', '3.81 Centimeters', '0.125 Feet']);
+  assert.deepEqual(await lines('2.54 cm'), ['1 Inch', '0.0833 Feet', '0.0254 Meters']);
+  assert.deepEqual(await lines('1.8288 m'), ['6 Feet', '182.88 Centimeters', '72 Inches']);
+  assert.deepEqual(await lines('0.45359237 kg'), ['1 Pound', '16 Ounces', '453.59 Grams', '0.0714 Stone']);
+  assert.deepEqual((await lines('1 ft x 1 ft'))[0], '1 Square foot');
+  for (const tool of ['length', 'area', 'volume', 'speed', 'energy', 'fuel']) for (const u of getTool(tool).units) assert.doesNotMatch(u.label.one, /s$|\bfeet|inches/i, u.label.one);
+});
+test('cubic yards go with cubic feet and liters, not cups', async () => {
+  const lines = async (text) => (await ask(text)).answers[0].rows.map((r) => `${r.shown} ${r.label.en}`);
+  assert.deepEqual(await lines('2 cu yd'), ['1.53 Cubic meters', '54 Cubic feet', '1529.11 Liters']);
+  for (const text of ['1 yd3', '10 m3', '100 ft3', '3 立方码']) assert.doesNotMatch((await lines(text)).join(), /cup/i, text);
+  assert.match((await lines('2 cups')).join(), /Milliliters/);
+  await table([['100 ft3', '立方米 2.83'], ['1000 ft2', '平方米 92.9'], ['5 ft 3', '厘米 160.02'], ['5ft3', '厘米 160.02'], ['5ft11', '厘米 180.34']]);
+});
+test('units for a job site', async () => {
+  await table([
+    ['2 cu yd', '立方米 1.53'], ['2 yd3', '立方米 1.53'], ['25 MPa', '磅/平方英寸 3625.94'], ['25 mpa', '磅/平方英寸 3625.94'], ['68 N·m', 'lb-ft 50.15'], ['68 Nm', 'lb-ft 50.15'], ['50 lb-ft', 'N·m 67.79'], ['50 lb/ft3', 'kg/m³ 800.92'], ['50 lb/ft³', 'kg/m³ 800.92'],
+    ['30 gpm', '升/分钟 113.56'], ['10 CFM', '立方米/小时 16.99'], ['100 in-lb to N·m', 'N·m 11.3'], ['2.4 g/cm3 to kg/m3', 'kg/m³ 2400'], ['60扭矩', '没看懂。'], ['5 ft', '米 1.52'], ['5 lb', '千克 2.27'],
+  ]);
+  const read = async (text) => (await ask(text)).answers.map((a) => `${a.tool} ${a.rows[0].shown} ${a.rows[0].label.en}`);
+  assert.deepEqual(await read('50 ft-lb'), ['torque 67.79 N·m', 'energy 67.79 Joules']);
+  assert.deepEqual(await read('50 lb-ft'), ['torque 67.79 N·m']);
+  assert.deepEqual(await read('68 N·m'), ['torque 50.15 lb-ft']);
+  assert.deepEqual(pills('5 n'), ['5 N·m = 3.69 lb-ft']);
+  for (const id of ['torque', 'flow', 'density']) { const { forward, back } = getTool(id).scale({ unit: getTool(id).units[0].v, to: getTool(id).units[1].v }); eq(Number(back(forward(7)).toFixed(9)), 7); }
+});
+const both = async (text) => { const r = await ask(text); return r.answers[0]?.rows.map((x) => `${x.shown} ${zh(x.label) ?? ''}`.trim()).join('，') ?? zh(r.notice); };
+test('lengths add and subtract, in the units of the first one', async () => {
+  for (const [text, expected] of [
+    ['1/4 in + 3/8 in', '5/8 in，15.88 毫米'], ['1/4 inch + 3/8 inch', '5/8 in，15.88 毫米'], [`5' 6 1/2" + 3' 2 3/4"`, '8 ft 9 1/4 in，2673.35 毫米'], ['2400 mm - 1 in', '2374.6 毫米，93.49 英寸'], ['2400mm-1in', '2374.6 毫米，93.49 英寸'], ['2+2', '4'],
+    ['1/64 in + 1/32 in', '3/64 in，1.19 毫米'], ['6 in + 6 in', '1 ft，304.8 毫米'], ['5 ft - 3 in', '4 ft 9 in，1447.8 毫米'], ['1 m + 20 cm - 5 mm', '1.2 米，47.05 英寸'], ['3米加20厘米', '3.2 米，125.98 英寸'], ['三米减二十厘米', '2.8 米，110.24 英寸'],
+    ['1.5 in + 1.25 in', '2 3/4 in，69.85 毫米'], ['1.3 in + 1 in', '2.3 英寸，58.42 毫米'], ['1 mi + 1 km', '1.62 英里，2.61 公里'], ['1 in - 2 in', '-1 in，-25.4 毫米'], ['1 in - 1 in', '0 in，0 毫米'], [`7'-5 3/8" + 1"`, '7 ft 6 3/8 in，2295.53 毫米'],
+    ['5 kg + 3 lb', '没看懂。'], ['5 in + 3 lb', '没看懂。'], ['5 in + 3', '没看懂。'], ['加州', '没看懂。'], ['5 in +', '没看懂。'], ['555 - 1234', '-679'], ['5-3/8', '4.625'],
+  ]) eq(await both(text), expected, text);
+  await table([[`7'-5 3/8"`, '毫米 2270.13'], ['5-3/8 in', '毫米 136.53'], ['7 ft-5 in', '厘米 226.06']]);
+  eq(zh((await ask('1 ft + 10 mm')).answers[0].note), '比原值短 0.48 毫米');
+  // The tool it opens starts from the same total.
+  for (const text of ['1/4 in + 3/8 in', `5' 6 1/2" + 3' 2 3/4"`, '6 in + 6 in', '1 in - 2 in', '2400 mm - 1 in']) { const [a] = (await ask(text)).answers; const [first] = await runTool('length', a.inputs); eq(first.shown, a.rows[1].shown, text); }
+});
+test('prices per unit swap the unit, never the currency', async () => {
+  for (const [text, expected] of [
+    ['$3.50/gal', '$0.92 /升'], ['€1.80/L', '€6.81 /美制加仑'], ['$2/lb', '$4.41 /千克'], ['$3.50 per gallon', '$0.92 /升'], ['3.50 USD/gal', '0.92 USD /升'], ['8元/升', '30.28元 /美制加仑'], ['5块一斤', '没看懂。'], ['¥20/kg', '¥9.07 /磅'],
+    ['$250/sq ft', '$2690.98 /平方米'], ['$100/m²', '$9.29 /平方英尺'], ['$0.05/lb', '$0.11 /千克'], ['$0.02/lb', '$0.0441 /千克'], ['3.50/gal', '没看懂。'], ['$5/hour', '没看懂。'],
+  ]) eq(await both(text), expected, text);
+  eq(zh((await ask('$3.50/gal')).answers[0].note), '货币不变，没有换算汇率。');
+  await table([['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['30 mi/gal', '升/百公里 7.84']]);
 });
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],

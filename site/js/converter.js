@@ -4,7 +4,7 @@ import { currentLanguage, t } from './language.js';
 import { words } from './i18n.js';
 import { runTool } from './tools/index.js';
 import { formatNumber, L } from './tools/kit.js';
-import { byImportance, setMarks, symbolOf } from './tools/units.js';
+import { byImportance, counted, setMarks, symbolOf } from './tools/units.js';
 import { load, save } from './store.js';
 
 export const tapeFor = (tool, inputs) => {
@@ -39,7 +39,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     if (!result) return;
     if (inputs.to === 'ftin') {
       const feet = result.includes('ft');
-      [inputs.unit, inputs.to, inputs.value] = [feet ? 'ft' : 'in', inputs.unit, feet ? result : result.replace(' in', '')];
+      [inputs.unit, inputs.to, inputs.value] = [feet ? 'ft' : 'in', inputs.unit, feet && result.includes('in') ? result : result.replace(/ (?:in|ft)$/, '')];
     } else [inputs.unit, inputs.to, inputs.value] = [inputs.to, inputs.unit, full];
     amount.value = inputs.value;
     update();
@@ -65,7 +65,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     fit(amount, amount.value);
     fit(answer, result);
     const item = (o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
-      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(o.label))));
+      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(counted(o.label, o.shown ?? o.value)))));
     const sorted = byImportance(tool, outputs, inputs, currentLanguage().startsWith('zh'));
     others.replaceChildren(...sorted.main.map(item));
     rest.replaceChildren(...sorted.more.map(item));

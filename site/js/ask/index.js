@@ -1,17 +1,20 @@
 // The box on the home page: one question in, what to show out.
 import { L, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
-import { readQuantity } from '../tools/units.js';
+import { counted, readQuantity } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
 import { readClock } from './clock.js';
+import { addLengths } from './lengths.js';
+import { readPrice } from './price.js';
 import { readSize } from './size.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
 
 export const notices = {
   unknown: L('Didn’t understand that.', '没看懂。'),
   money: L('This app works offline, so it can’t look up exchange rates.', '本应用离线运行，无法查询汇率。'),
+  currency: L('The currency stays the same. No exchange rate is used.', '货币不变，没有换算汇率。'),
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
 
@@ -20,7 +23,7 @@ async function fromTool({ tool: id, inputs }, chinese) {
   const tool = getTool(id), outputs = await runTool(id, inputs);
   if (!outputs.length) return null;
   // 7 ft 10 1/2 in already names its units.
-  const row = (o) => ({ label: o.id === 'ftin' && o === outputs[0] ? undefined : o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
+  const row = (o) => ({ label: o.id === 'ftin' && o === outputs[0] ? undefined : counted(o.label, o.shown ?? o.value), shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
   const others = tool.units ? tool.everyday(outputs, inputs, chinese).slice(0, 3) : [];
   return { tool: id, inputs, rows: [outputs[0], ...others].map(row), ...(outputs[0].off && { note: outputs[0].off }) };
 }
@@ -45,13 +48,23 @@ async function understand(text, now, chinese) {
       rows: [{ label: L('Tip', '小费'), shown: tip }, { label: L('Total', '总额'), shown: total }],
     }));
   }
+  const price = readPrice(s);
+  if (price) return [{ rows: [{ label: L(...price.label), shown: price.shown }], note: notices.currency }];
   if (isMoney(s)) return { notice: notices.money };
 
   const size = readSize(text);
   if (size) {
     const { tool, value, unit, beside } = size, outputs = await runTool(tool, { value, unit });
     const own = { label: getTool(tool).units.find((u) => u.v === unit).label, ...present(Number(value)) };
-    return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label, shown, exact }))] }];
+    own.label = counted(own.label, own.shown);
+    return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label: counted(label, shown), shown, exact }))] }];
+  }
+
+  const total = addLengths(text);
+  if (total) {
+    const { unit, inputs, shown, exact, off, beside } = total, outputs = await runTool('length', inputs);
+    const other = outputs.find((o) => o.id === beside), name = getTool('length').units.find((u) => u.v === unit)?.label;
+    return [{ tool: 'length', inputs, ...(off && { note: off }), rows: [{ label: counted(name, shown), shown, exact }, { label: counted(other.label, other.shown), shown: other.shown, exact: other.exact }] }];
   }
 
   const cooking = readCooking(s);

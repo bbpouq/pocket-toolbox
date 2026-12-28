@@ -60,9 +60,9 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .lang::after, .pick::after { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 
 /* The box: the biggest thing on the page */
-.box { --button: 0px; display: flex; align-items: center; margin: clamp(16px, 5vw, 48px) 0 0; border-bottom: 4px solid var(--print); }
+.box { --button: 0px; display: flex; align-items: center; margin: clamp(14px, 4vw, 32px) 0 0; border-bottom: 4px solid var(--print); }
 .box:has(#ask:not(:placeholder-shown)) { --button: 48px; }
-#ask { flex: 1; width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: clamp(22px, min(13vw, calc((min(100vw, 1120px) - 40px - var(--button)) / var(--ems, 3))), 128px); line-height: 1.1; min-height: clamp(62px, calc(14.5vw - 4px), 138px); letter-spacing: -.02em; }
+#ask { flex: 1; width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: clamp(22px, min(13vw, calc((min(100vw, 1120px) - 40px - var(--button)) / var(--ems, 3))), 128px); line-height: 1.26; height: clamp(64px, 16.4vw, 162px); letter-spacing: -.02em; }
 #ask:placeholder-shown + #clear { display: none; }
 #clear { margin-inline: 4px 0; }
 #ask:focus { outline: none; }
@@ -123,8 +123,10 @@ p.tip { padding-block: 12px; }
 .qr-mark { display: grid; grid-template-columns: repeat(7, 4px); grid-auto-rows: 4px; }
 .qr-mark .on { background: currentColor; }
 .foot { padding-top: 4px; }
-.foot a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--quiet); }
-.foot a:hover { color: var(--ink); }
+.foot { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.foot button { padding: 0; background: none; border: 0; }
+.foot a, .foot button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--quiet); }
+.foot a:hover, .foot button:hover { color: var(--ink); }
 
 /* Answers */
 .copyable { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; max-width: 100%; padding: 0; background: none; border: 0; text-align: start; line-height: 1.15; }
@@ -143,6 +145,15 @@ p.tip { padding-block: 12px; }
 .together .unit { grid-row: 2; }
 .answer-item:not(:first-child) .together { gap: 4px 28px; }
 .answer-item:not(:first-child) .together .copyable { display: flex; }
+.offers { display: grid; gap: 4px; }
+.answers + .offers { margin-top: 20px; }
+.offers button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35em; width: 100%; min-height: 56px; padding: 4px 0; background: none; border: 0; text-align: start; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.offers b { font-size: clamp(38px, 5.4vw, 60px); }
+.offers button:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }
+[dir="rtl"] .offers button { justify-content: flex-end; }
+.readings { margin-top: 20px; }
+.readings summary { width: fit-content; min-height: 44px; padding-block: 9px; color: var(--quiet); cursor: pointer; }
+.readings summary:hover { color: var(--ink); }
 .minor .copyable .value { font-size: 23px; }
 .minor .answer-item { padding-block: 6px; }
 .minor .also { margin-top: 4px; }
@@ -284,6 +295,13 @@ pre .cut { background: var(--cut); }
 .panel summary { padding-block: 10px; font-weight: 700; cursor: pointer; }
 .panel .guide { padding-top: 10px; }
 .panel .steps li { font-size: 18px; }
+
+/* Ruler setup: the box starts at the very edge of the window, because a card is nearly as wide as a phone. */
+#ruler-setup { width: min(560px, 100%); max-width: 100%; padding-inline: 0; border-radius: 0; }
+#ruler-setup > header, #ruler-setup > p { padding-inline: 20px; margin-inline: 0; }
+#ruler-setup .card { height: 190px; background: var(--tape); direction: ltr; margin-inline: 0; }
+[dir="rtl"] #ruler-setup .card { margin-right: auto; }
+#ruler-setup input { display: block; width: calc(100% - 40px); height: 44px; margin-inline: 20px; accent-color: light-dark(#1a1914, #ffc917); direction: ltr; }
 
 /* Language menu */
 #languages { display: none; flex-direction: column; height: min(640px, calc(100dvh - 32px)); overflow: hidden; }

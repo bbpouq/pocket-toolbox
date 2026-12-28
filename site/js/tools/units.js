@@ -13,11 +13,15 @@ const feetLabel = L('Feet and inches', '英尺加英寸');
 const SYMBOLS = {
   t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³', yd3: 'yd³',
   m2: 'm²', ft2: 'ft²', km2: 'km²', mi2: 'mi²', yd2: 'yd²', in2: 'in²', cm2: 'cm²', kmh: 'km/h', ms: 'm/s', fts: 'ft/s', l100: 'L/100 km', kml: 'km/L', ukmpg: 'UK mpg',
-  byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
+  byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', mpa: 'MPa', nm: 'N·m', lbft: 'lb-ft', lbin: 'lb-in', kgm: 'kgf·m', lmin: 'L/min', gpm: 'gal/min', cfm: 'ft³/min', m3h: 'm³/h', ls: 'L/s', kgm3: 'kg/m³', lbft3: 'lb/ft³', gcm3: 'g/cm³', lbyd3: 'lb/yd³', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
 };
 export const symbolOf = (id) => id === FEET ? 'in' : SYMBOLS[id] ?? id;
-const unitLabel = (id, en, zh) => ({ ...L(en, zh), unit: KNOWN[id] });
+/** Square feet as Square foot. */
+const single = (en) => (/^Celsius/.test(en) ? en : en.replace(/\bfeet\b/i, (s) => (s[0] === 'F' ? 'Foot' : 'foot')).replace(/inches\b/i, (s) => s.slice(0, -2)).replace(/^((?:(?:US|UK|Square|Cubic|Small|Full|Nautical|fluid) )*[\w-]+?)s\b/, '$1'));
+const unitLabel = (id, en, zh) => ({ ...L(en, zh), one: single(en), symbol: symbolOf(id), unit: KNOWN[id] });
+/** The name to put after a number: 1 Inch, 2 Inches. */
+export const counted = (label, shown) => (label?.one && Math.abs(Number(shown)) === 1 ? { ...label, count: 1 } : label);
 
 // unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
 const u = (id, en, zh, size, pair, ...aliases) => ({
@@ -118,10 +122,31 @@ const measures = [
     u('bar', 'Bar', '巴', 1e5, 'psi'),
     u('kpa', 'Kilopascals', '千帕', 1000, 'psi', 'kPa'),
     u('hpa', 'Hectopascals (mbar)', '百帕', 100, 'inhg', 'hPa', 'mbar'),
+    u('mpa', 'Megapascals', '兆帕', 1e6, 'psi', 'MPa', 'megapascal', 'N/mm2', 'N/mm²'),
     u('pa', 'Pascals', '帕斯卡', 1, 'psi', 'Pa', 'pascal'),
     u('atm', 'Atmospheres', '标准大气压', 101325, 'kpa', 'atmosphere'),
     u('mmhg', 'mmHg', '毫米汞柱', 133.322387415, 'kpa', 'mm Hg'),
     u('inhg', 'inHg', '英寸汞柱', 3386.388640341, 'hpa', 'in Hg'),
+  ] },
+  // Torque comes before energy, so that ft-lb is read as a torque first.
+  { id: 'torque', name: L('Torque', '扭矩'), start: ['50', 'lbft'], units: [
+    u('nm', 'N·m', 'N·m', 1, 'lbft', 'Nm', 'N m', 'N-m', 'N*m', 'newton meter', 'newton metre', 'newton-meter', 'newton-metre', '牛米', '牛·米', '牛顿米'),
+    u('lbft', 'lb-ft', 'lb-ft', 1.3558179483314, 'nm', 'lb ft', 'lb·ft', 'lbft', 'lbf-ft', 'lbf·ft', 'lbf ft', 'pound-feet', 'pound feet', 'pound-foot', 'ft-lb', 'ft lb', 'ft·lb', 'ftlb', 'ft-lbf', 'ft·lbf', 'ft lbf', 'ft-lbs', 'ft lbs', 'foot-pound', 'foot pound', 'foot-pounds', '英尺磅', '磅英尺'),
+    u('lbin', 'lb-in', 'lb-in', 1.3558179483314 / 12, 'nm', 'lb in', 'lb·in', 'lbf-in', 'lbf·in', 'in-lb', 'in lb', 'in·lb', 'in-lbs', 'in lbs', 'inch-pound', 'inch pound', 'inch-pounds', '英寸磅', '磅英寸'),
+    u('kgm', 'kgf·m', 'kgf·m', 9.80665, 'nm', 'kgf-m', 'kgf m', 'kg·m', 'kg-m', 'kgm', '公斤米', '千克力米'),
+  ] },
+  { id: 'flow', name: L('Flow', '流量'), start: ['30', 'gpm'], units: [
+    u('lmin', 'L/min', '升/分钟', 1, 'gpm', 'lpm', 'l/m', 'liters per minute', 'litres per minute', 'liter per minute', '升每分钟', '每分钟升'),
+    u('gpm', 'US gal/min', '美制加仑/分钟', 3.785411784, 'lmin', 'gal/min', 'gallons per minute', 'gallon per minute', '加仑/分钟', '加仑每分钟'),
+    u('cfm', 'ft³/min', '立方英尺/分钟', 28.316846592, 'm3h', 'CFM', 'ft3/min', 'cu ft/min', 'cubic feet per minute', '立方英尺每分钟'),
+    u('m3h', 'm³/h', '立方米/小时', 1000 / 60, 'cfm', 'm3/h', 'm3/hr', 'cmh', 'cubic meters per hour', 'cubic metres per hour', '立方米每小时', '方/小时'),
+    u('ls', 'L/s', '升/秒', 60, 'gpm', 'l/s', 'lps', 'liters per second', 'litres per second', '升每秒'),
+  ] },
+  { id: 'density', name: L('Density', '密度'), start: ['150', 'lbft3'], units: [
+    u('kgm3', 'kg/m³', 'kg/m³', 1, 'lbft3', 'kg/m3', 'kilograms per cubic meter', '千克/立方米', '公斤/立方米', '千克每立方米'),
+    u('lbft3', 'lb/ft³', 'lb/ft³', 0.45359237 / 0.028316846592, 'kgm3', 'lb/ft3', 'lbs/ft3', 'lb/cu ft', 'pcf', 'pounds per cubic foot', '磅/立方英尺', '磅每立方英尺'),
+    u('gcm3', 'g/cm³', 'g/cm³', 1000, 'lbft3', 'g/cm3', 'g/cc', 'g/ml', 'kg/l', 'grams per cubic centimeter', '克/立方厘米', '克每立方厘米'),
+    u('lbyd3', 'lb/yd³', 'lb/yd³', 0.45359237 / 0.764554857984, 'kgm3', 'lb/yd3', 'lbs/yd3', 'pounds per cubic yard', '磅/立方码'),
   ] },
   { id: 'energy', name: L('Energy', '能量'), start: ['500', 'kcal'], units: [
     u('kj', 'Kilojoules', '千焦', 1000, 'kcal', 'kJ', 'kilojoule'),
@@ -155,31 +180,47 @@ const joinFractions = (s) => s.replace(/(\d)-(\d+\/\d+)(?=\s*(?:"|″|”|''|in\
 
 /** 5'11" and 7 ft 5 3/8 in as feet, or null. */
 export function parseFeetInches(text) {
-  const m = joinFractions(plainDigits(text).trim()).match(FEET_INCHES);
+  const s = joinFractions(plainDigits(text).trim()), m = s.match(FEET_INCHES);
+  // 100 ft3 is a volume, though 5ft3 is a height.
+  if (m && /\sft[23]$/i.test(s) || /^\d{2,}ft[23]$/i.test(s)) return null;
   return m ? Number(m[1]) + parseNumber(m[2]) / 12 : null;
 }
 
 function feetAndInches(metres) {
   const inches = Math.round(Math.abs(metres) / 0.0254 * 100) / 100;
-  return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
+  const rest = formatNumber(Math.round((inches % 12) * 100) / 100);
+  return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft${rest === '0' ? '' : ` ${rest} in`}`;
 }
 
 // The finest mark on the ruler: 8, 16 or 32 to the inch.
 let marks = 16;
 export const setMarks = (n) => { marks = [8, 16, 32].includes(n) ? n : 16; };
 /** Metres as the nearest mark on a ruler, saying how far off that is. Lengths too small for any mark stay in decimals. */
-function onRuler(metres) {
-  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * marks).toPrecision(12)));
+export function toRuler(metres, perInch = marks) {
+  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * perInch).toPrecision(12)));
   if ((!n && metres) || Math.abs(inches) > 1e9) { const { shown, exact } = present(inches); return { shown: `${shown} in`, ...(exact && { exact: `${exact} in` }) }; }
-  const feet = Math.floor(n / marks / 12), whole = Math.floor(n / marks) % 12;
-  let above = n % marks, below = marks;
+  const feet = Math.floor(n / perInch / 12), whole = Math.floor(n / perInch) % 12;
+  let above = n % perInch, below = perInch;
   while (above && above % 2 === 0) { above /= 2; below /= 2; }
-  const size = [whole || !above ? whole : '', above ? `${above}/${below}` : ''].filter((x) => x !== '').join(' ');
-  const shown = `${metres < 0 ? '-' : ''}${feet ? `${feet} ft ` : ''}${size} in`;
-  const off = Number((n / marks * 25.4 - Math.abs(metres) * 1000).toFixed(9));
+  const size = [whole || '', above ? `${above}/${below}` : ''].filter(Boolean).join(' ');
+  const shown = (metres < 0 ? '-' : '') + ([feet && `${feet} ft`, size && `${size} in`].filter(Boolean).join(' ') || '0 in');
+  const off = Number((n / perInch * 25.4 - Math.abs(metres) * 1000).toFixed(9));
   if (!off) return { shown };
   const by = Math.abs(off) < 0.005 ? present(Math.abs(off)).shown : String(roundTo(Math.abs(off), 2));
   return { shown, off: { ...(off > 0 ? L('{0} mm longer than the original', '比原值长 {0} 毫米') : L('{0} mm shorter than the original', '比原值短 {0} 毫米')), args: [by] } };
+}
+
+/** Leaves out lines that only repeat the headline, such as 1 Inch under 1 in. */
+function withoutRepeats([lead, ...others]) {
+  const same = (o) => {
+    if (lead.id === FEET) {
+      const [, feet, inches] = lead.shown.match(/^-?(?:(\S+) ft)?(?: ?(.+) in)?$/);
+      const size = o.id === 'in' && !feet ? inches : o.id === 'ft' && !inches ? feet : undefined;
+      return size !== undefined && Math.abs(Number(o.shown)) === parseNumber(size);
+    }
+    return o.id === FEET && (lead.id === 'ft' ? !o.value.includes('in') : lead.id === 'in' && /^-?0 ft/.test(o.value));
+  };
+  return [lead, ...others.filter((o) => !same(o))];
 }
 
 /** A size of number that is easy to take in. */
@@ -188,8 +229,11 @@ const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 
 const CHINESE = new Set(['jin', 'liang', 'mu']);
 const EVERYDAY = {
   weight: ['kg', 'lb', 'jin', 'oz', 'g', 'st'], length: ['m', 'cm', 'ft', 'in', 'km', 'mi'], temperature: ['c', 'f'], volume: ['ml', 'l', 'cup', 'floz', 'gal', 'tbsp'], area: ['m2', 'ft2', 'ac', 'mu', 'ha'],
-  speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'atm'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
+  speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'mpa', 'atm'], torque: ['nm', 'lbft', 'lbin'], flow: ['lmin', 'gpm', 'cfm', 'm3h', 'ls'], density: ['kgm3', 'lbft3', 'gcm3'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
 };
+/** Concrete, soil and rooms: nobody measures those in cups. */
+const BULK = ['ft3', 'yd3', 'm3', 'l'];
+const usualUnits = (id, inputs, lead) => (id === 'volume' && [inputs.unit, lead.id].some((x) => x !== 'l' && BULK.includes(x)) ? BULK : EVERYDAY[id] ?? []);
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
   units: units.map((x) => option(x.id, x.label)),
@@ -203,7 +247,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
   /** The outputs worth showing beside the headline, best first. */
   everyday(outputs, inputs, chinese = false) {
     const known = outputs.filter((o, i) => i === 0 || chinese || !CHINESE.has(o.id));
-    const wanted = EVERYDAY[id].map((x) => known.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit)
+    const wanted = usualUnits(id, inputs, outputs[0]).map((x) => known.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit)
       // Nobody counts ounces past ten pounds.
       .filter((o) => !(o.id === 'oz' && Math.abs(Number(o.value)) > 159.999));
     if (outputs[0].id === FEET) return ['in', 'm', 'cm', 'ft'].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o.id !== inputs.unit && sensible(o));
@@ -227,8 +271,8 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
     const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
-    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && onRuler(base)) });
-    return outputs;
+    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && toRuler(base)) });
+    return id === 'length' && outputs.length ? withoutRepeats(outputs) : outputs;
   },
 });
 
@@ -236,7 +280,7 @@ export const unitTools = measures.map(converter);
 
 /** Splits the outputs under a converter's headline into the four to show and the rest, in the order everyday() prefers. */
 export function byImportance(tool, outputs, inputs, chinese) {
-  const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = EVERYDAY[tool.id] ?? [];
+  const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = usualUnits(tool.id, inputs, outputs[0] ?? {});
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;
     if (first.includes(o) && (o.id === FEET || sensible(o))) return 1 + first.indexOf(o) / 10;
@@ -251,7 +295,7 @@ export function byImportance(tool, outputs, inputs, chinese) {
 export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units.find((x) => x.id === unit).aliases;
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
-function findUnits(word) {
+export function findUnits(word) {
   const exact = aliasIndex.filter((a) => a.alias === word);
   // MB and Mb differ only by case, so an exact match settles data sizes.
   if (exact.some((a) => a.tool === 'data')) return exact.filter((a) => a.tool === 'data');
