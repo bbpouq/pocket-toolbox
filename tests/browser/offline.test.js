@@ -484,30 +484,29 @@ test('the examples in the box take turns, the same in every language', async () 
   }
 });
 
-test('pills answer a bare number, fill in the unit, and move nothing', async () => {
+test('a bare number shows its conversions large, and a tap or Enter fills in the unit', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
   await visit.goto(site.url);
   await visit.locator('.lead').waitFor();
-  const all = () => visit.locator('#pills button').allInnerTexts();
+  const offers = visit.locator('.offers button');
+  const all = async () => (await offers.allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
   const place = () => visit.evaluate(() => [document.getElementById('scale'), document.getElementById('main')].map((el) => el.getBoundingClientRect().top));
   const before = await place(), four = ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m'];
-  for (const [text, expected] of [['3', 4], ['32', 4], ['32 f', 3], ['32 ft', 0], ['', 0], ['2024-12-25', 0], ['2+2', 0], ['32 i', 1]]) {
+  // Nothing stands between the box and the ruler, and no room is kept for it.
+  assert.ok(await visit.evaluate(() => document.getElementById('scale').getBoundingClientRect().top - document.getElementById('box').getBoundingClientRect().bottom) <= 24);
+  for (const [text, expected] of [['3', 4], ['32', 4], ['32 f', 2], ['32 ft', 0], ['2024-12-25', 0], ['2+2', 0], ['32 i', 1], ['', 0]]) {
     await visit.fill('#ask', text);
-    assert.equal((await all()).length, expected, text);
+    await visit.waitForFunction((n) => document.querySelectorAll('.offers button').length === n, expected);
     assert.deepEqual(await place(), before, text);
+    assert.equal(await visit.locator('header button').filter({ hasText: '=' }).count(), 0);
   }
   assert.equal(await visit.locator('.notice').count(), 0);
   await visit.fill('#ask', '32');
   assert.deepEqual(await all(), four);
-  // One row, that scrolls inside itself.
-  assert.equal(new Set(await visit.locator('#pills button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().top))).size, 1);
-  assert.ok(await visit.locator('#pills').evaluate((el) => el.scrollWidth > el.clientWidth));
   assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 390);
-  // The same conversions, large, in the main area. Hexadecimal and Roman numerals wait behind a fold.
-  const offers = visit.locator('.offers button');
-  assert.deepEqual((await offers.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')), four);
   assert.ok(await offers.first().locator('b').evaluate((el) => parseFloat(getComputedStyle(el).fontSize)) >= 36);
+  // Hexadecimal and Roman numerals wait behind a fold.
   assert.equal(await visit.getByText('XXXII').isVisible(), false);
   await visit.getByText('Other readings').click();
   await visit.getByText('XXXII').waitFor();
@@ -521,34 +520,33 @@ test('pills answer a bare number, fill in the unit, and move nothing', async () 
     assert.equal(await offers.count(), text === '32 i' ? 1 : 3);
     assert.equal(await visit.locator('.offers').getByText('°F').count(), 0);
   }
+  // The value of a fraction comes after its conversions, and smaller.
   await visit.fill('#ask', '3/8');
-  await visit.locator('.answers').getByText('0.375', { exact: true }).waitFor();
+  const value = visit.locator('.answers').getByText('0.375', { exact: true });
+  await value.waitFor();
+  assert.ok((await value.boundingBox()).y > (await offers.last().boundingBox()).y + (await offers.last().boundingBox()).height);
+  assert.ok(await value.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) < parseFloat(getComputedStyle(document.querySelector('.offers b')).fontSize)));
   for (let i = 0; i < 3; i++) {
     await visit.fill('#ask', '32');
-    await visit.locator('#pills button').nth(3).click();
+    await offers.nth(3).click();
     assert.equal(await visit.inputValue('#ask'), '32 ft');
     await visit.locator('.answers').getByText('9.75', { exact: true }).waitFor();
-    assert.equal((await all()).length, 0);
+    assert.equal(await offers.count(), 0);
   }
-  await visit.fill('#ask', '32 m');
-  await visit.locator('#pills button', { hasText: '32 m =' }).click();
-  assert.equal((await all()).length, 0);
-  await visit.locator('.answers').getByText('104.99', { exact: true }).waitFor();
   // The order holds until the app is opened again, and only the unit is remembered.
   await visit.fill('#ask', '32');
   assert.deepEqual(await all(), four);
   await visit.keyboard.press('Enter');
   assert.equal(await visit.inputValue('#ask'), '32 °F');
-  assert.deepEqual(JSON.parse(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:picked'))), { lb: 1, ft: 3, m: 1, f: 1 });
+  assert.deepEqual(JSON.parse(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:picked'))), { lb: 1, ft: 3, f: 1 });
   await visit.reload();
   await visit.fill('#ask', '32');
   assert.deepEqual(await all(), [four[3], ...four.slice(0, 3)]);
   await visit.evaluate(() => { location.hash = 'weight'; });
   await visit.locator('.answer').waitFor();
-  assert.equal(await visit.locator('#pills').isVisible(), false);
   await visit.goBack();
-  await visit.locator('#pills button').first().waitFor();
-  assert.equal((await all()).length, 4);
+  await offers.first().waitFor();
+  assert.equal(await offers.count(), 4);
   await fresh.close();
 
   const phone = await browser.newContext({ locale: 'ar', viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
@@ -557,12 +555,48 @@ test('pills answer a bare number, fill in the unit, and move nothing', async () 
   await touch.fill('#ask', '32');
   await touch.keyboard.press('Enter');
   assert.equal(await touch.inputValue('#ask'), '32');
-  const first = touch.locator('#pills button').first();
+  const first = touch.locator('.offers button').first();
   assert.ok((await first.boundingBox()).height >= 44 && (await first.boundingBox()).x + (await first.boundingBox()).width <= 320);
   await first.tap();
   assert.equal(await touch.inputValue('#ask'), '32 °F');
   assert.notEqual(await touch.evaluate(() => document.activeElement.id), 'ask');
   await phone.close();
+});
+
+test('an unclear unit gets an answer, and under it the other things it could mean', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  const others = visit.getByRole('list', { name: 'Or did you mean' }).getByRole('button');
+  const type = async (text, many) => {
+    await visit.fill('#ask', text);
+    await visit.waitForFunction((n) => document.querySelectorAll('.or-mean button').length === n, many);
+    return (await others.allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
+  };
+  assert.deepEqual(await type('32 f', 2), ['32 ft = 9.75 m', '32 fl oz = 946.35 mL']);
+  const answer = visit.locator('.answers .headline').first();
+  assert.match(await answer.innerText(), /^0\s/);
+  assert.ok((await others.first().boundingBox()).y > (await answer.boundingBox()).y);
+  assert.ok((await others.first().boundingBox()).height >= 44);
+  assert.deepEqual(await type('32 m', 3), ['32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);
+  // Pounds are not offered twice, and neither is what the answers already say.
+  assert.deepEqual(await type('32 l', 1), ['32 lb = 14.51 kg']);
+  assert.deepEqual(await type('32 c', 2), ['32 cm = 12.6 in', '32 ft³ = 0.906 m³']);
+  for (const text of ['32', '32 ft', '32 i', '3/8']) assert.deepEqual(await type(text, 0), [], text);
+
+  await type('32 f', 2);
+  await others.first().click();
+  assert.equal(await visit.inputValue('#ask'), '32 ft');
+  await visit.locator('.answers').getByText('9.75', { exact: true }).waitFor();
+  assert.equal(await visit.locator('.or-mean').count(), 0);
+  // Enter settles on the answer itself, which is then no longer unclear.
+  for (const [text, many, settled] of [['32 f', 2, '32 °F'], ['32 m', 3, '32 m'], ['32 l', 1, '32 L']]) {
+    await type(text, many);
+    await visit.keyboard.press('Enter');
+    assert.equal(await visit.inputValue('#ask'), settled);
+    await visit.waitForFunction(() => !document.querySelector('.or-mean'));
+  }
+  await fresh.close();
 });
 
 test('the offline tip shows until it is closed, and being offline shows too', async () => {

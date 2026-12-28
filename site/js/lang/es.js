@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metros cuadrados",
   "More tools": "Más herramientas",
   "Suggested units": "Unidades sugeridas",
+  "Or did you mean": "O quizá querías decir",
   "Other readings": "Otras lecturas",
   "The currency stays the same. No exchange rate is used.": "La moneda no cambia. No se usa ningún tipo de cambio.",
   "Saved on this device. Try it now in airplane mode.": "Guardado en este dispositivo. Pruébalo ahora en modo avión.",

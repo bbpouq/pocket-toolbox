@@ -36,6 +36,7 @@ export default {
   "Square meters": "Mét vuông",
   "More tools": "Công cụ khác",
   "Suggested units": "Đơn vị gợi ý",
+  "Or did you mean": "Hay ý bạn là",
   "Other readings": "Cách hiểu khác",
   "The currency stays the same. No exchange rate is used.": "Đơn vị tiền giữ nguyên. Không dùng tỷ giá.",
   "Saved on this device. Try it now in airplane mode.": "Đã lưu trên thiết bị này. Hãy thử ngay ở chế độ máy bay.",

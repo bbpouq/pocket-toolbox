@@ -1,6 +1,6 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
-import { pillsFor, pillOrder } from './ask/pills.js';
+import { guessesFor, guessOrder } from './ask/guesses.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
@@ -56,7 +56,7 @@ const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h
 const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
-  drawPills();
+  guess();
   readingsOpen = false;
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
@@ -76,17 +76,13 @@ function showHome() {
   ].filter(Boolean));
 }
 
-/* Quick answers under the box. Their order is settled when the app opens, so nothing moves while someone is typing. */
-const order = pillOrder(load('picked', {}));
-let offered = { lead: false, pills: [] };
-/** The text of the last pill picked. 32 m could still become 32 mi when typed, but not once it was picked. */
+/* What a number without a clear unit could mean. The order is settled when the app opens, so nothing moves while someone is typing. */
+const order = guessOrder(load('picked', {}));
+let guessed = { lead: false, guesses: [] };
+/** The text of the last guess picked. 32 m could still become 32 mi when typed, but not once it was picked. */
 let settled = '';
-function drawPills() {
-  offered = $('box').hidden || ask.value === settled ? { lead: false, pills: [] } : pillsFor(ask.value, order);
-  $('pills').replaceChildren(...offered.pills.map((pill) => h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, pill.text, ' ', h('b', {}, pill.shown))));
-  $('pills').scrollLeft = 0;
-}
-function pickPill({ unit, text }, byKeyboard) {
+const guess = () => { guessed = $('box').hidden || ask.value === settled ? { lead: false, guesses: [] } : guessesFor(ask.value, order); };
+function pickGuess({ unit, text }, byKeyboard) {
   const picked = load('picked', {});
   save('picked', { ...picked, [unit]: (picked[unit] ?? 0) + 1 });
   ask.value = settled = text;
@@ -96,6 +92,8 @@ function pickPill({ unit, text }, byKeyboard) {
   if (byKeyboard || !touch.matches) ask.focus();
 }
 const touch = matchMedia('(pointer: coarse)');
+
+const guessList = (list, name) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickGuess(g, e.detail === 0) }, h('span', {}, g.text), ' ', h('b', {}, g.shown)))));
 
 let turn = 0;
 /** One number or text that copies itself when tapped. */
@@ -122,26 +120,31 @@ function renderAnswer(a, i) {
 let readingsOpen = false;
 async function showAnswers(text) {
   const mine = ++turn;
-  drawPills();
-  const { lead, pills } = offered;
+  guess();
+  const { lead, guesses } = guessed;
   const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
   if (mine !== turn) return;
 
-  // Under a bare number the conversions come first, and hexadecimal and the like wait behind a fold. The value of 3/8 stays in view.
-  const seen = lead && pills.length ? answers.filter((a) => !a.tool) : answers, folded = answers.filter((a) => !seen.includes(a));
+  // Under a bare number the conversions come first, then the value of 3/8, and hexadecimal and the like wait behind a fold.
+  const first = guesses.length > 0 && (lead || !answers.length);
+  const seen = first ? answers.filter((a) => !a.tool) : answers, folded = answers.filter((a) => !seen.includes(a));
+  // Under an answer come the other things it could have been. Enter settles on the answer itself where it can, or else on the first of them.
+  const isSeen = (g) => seen.some((a) => a.inputs?.unit === g.unit), others = guesses.filter((g) => !isSeen(g));
+  guessed.guesses = [...guesses.filter(isSeen), ...others];
   const best = seen[0], tool = best?.tool && getTool(best.tool);
   tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
   pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
 
   main.replaceChildren(...[
     // With units on offer the question isn't finished, so there is nothing to complain about yet.
-    notice && !pills.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
+    notice && !guesses.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
-    seen.length > 0 && h('ul', { class: 'answers' }, seen.map(renderAnswer)),
-    pills.length > 0 && (lead || !seen.length) && h('ul', { class: 'offers' }, pills.map((pill) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, h('span', {}, pill.text), ' ', h('b', {}, pill.shown))))),
+    first && guessList(guesses, { 'aria-label': t(words.suggested) }),
+    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map(renderAnswer)),
+    !first && others.length > 0 && h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })),
     folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map(renderAnswer))),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
-    encoders.length > 0 && !pills.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
+    encoders.length > 0 && !guesses.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
   ].filter(Boolean));
 }
 
@@ -403,7 +406,7 @@ function show() {
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  $('box').hidden = $('pills').hidden = Boolean(title);
+  $('box').hidden = Boolean(title);
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
@@ -414,7 +417,6 @@ function show() {
 function drawWords() {
   $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
-  $('pills').setAttribute('aria-label', t(words.pills));
   $('clear').title = t(words.clear);
   $('clear').setAttribute('aria-label', t(words.clear));
   showExamples();
@@ -430,8 +432,8 @@ $('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) {
     // On a phone, Go is too easy to press before looking: a unit has to be tapped.
-    if (!offered.pills.length) main.querySelector('.answers a, .links a')?.click();
-    else if (!touch.matches) pickPill(offered.pills[0], true);
+    if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
+    else if (!touch.matches) pickGuess(guessed.guesses[0], true);
   }
   if (e.key === 'Escape') clearAsk();
 });

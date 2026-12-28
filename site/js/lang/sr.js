@@ -36,6 +36,7 @@ export default {
   "Square meters": "Kvadratni metri",
   "More tools": "Još alata",
   "Suggested units": "Predložene jedinice",
+  "Or did you mean": "Ili ste mislili",
   "Other readings": "Druga tumačenja",
   "The currency stays the same. No exchange rate is used.": "Valuta ostaje ista. Ne koristi se kurs.",
   "Saved on this device. Try it now in airplane mode.": "Sačuvano na ovom uređaju. Isprobajte sada u režimu rada u avionu.",

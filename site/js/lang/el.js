@@ -36,6 +36,7 @@ export default {
   "Square meters": "Τετραγωνικά μέτρα",
   "More tools": "Άλλα εργαλεία",
   "Suggested units": "Προτεινόμενες μονάδες",
+  "Or did you mean": "Ή μήπως εννοείτε",
   "Other readings": "Άλλες ερμηνείες",
   "The currency stays the same. No exchange rate is used.": "Το νόμισμα μένει ίδιο. Δεν χρησιμοποιείται ισοτιμία.",
   "Saved on this device. Try it now in airplane mode.": "Αποθηκεύτηκε σε αυτή τη συσκευή. Δοκιμάστε το τώρα σε λειτουργία πτήσης.",

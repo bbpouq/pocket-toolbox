@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metra katrorë",
   "More tools": "Më shumë mjete",
   "Suggested units": "Njësi të sugjeruara",
+  "Or did you mean": "Apo mos deshët të thoni",
   "Other readings": "Kuptime të tjera",
   "The currency stays the same. No exchange rate is used.": "Monedha mbetet e njëjtë. Nuk përdoret kurs këmbimi.",
   "Saved on this device. Try it now in airplane mode.": "U ruajt në këtë pajisje. Provojeni tani në modalitetin e aeroplanit.",

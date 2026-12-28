@@ -36,6 +36,7 @@ export default {
   "Square meters": "კვადრატული მეტრი",
   "More tools": "სხვა ხელსაწყოები",
   "Suggested units": "შემოთავაზებული ერთეულები",
+  "Or did you mean": "ან იქნებ გულისხმობდით",
   "Other readings": "სხვა მნიშვნელობები",
   "The currency stays the same. No exchange rate is used.": "ვალუტა არ იცვლება. გაცვლითი კურსი არ გამოიყენება.",
   "Saved on this device. Try it now in airplane mode.": "შენახულია ამ მოწყობილობაზე. სცადეთ ახლავე თვითმფრინავის რეჟიმში.",

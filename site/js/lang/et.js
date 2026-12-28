@@ -36,6 +36,7 @@ export default {
   "Square meters": "Ruutmeetrid",
   "More tools": "Veel tööriistu",
   "Suggested units": "Soovitatud ühikud",
+  "Or did you mean": "Või mõtlesite",
   "Other readings": "Muud tähendused",
   "The currency stays the same. No exchange rate is used.": "Valuuta jääb samaks. Vahetuskurssi ei kasutata.",
   "Saved on this device. Try it now in airplane mode.": "Salvestatud sellesse seadmesse. Proovi kohe lennurežiimis.",

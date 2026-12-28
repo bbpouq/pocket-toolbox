@@ -36,6 +36,7 @@ export default {
   "Square meters": "平方メートル",
   "More tools": "その他のツール",
   "Suggested units": "おすすめの単位",
+  "Or did you mean": "もしかして",
   "Other readings": "その他の読み方",
   "The currency stays the same. No exchange rate is used.": "通貨は変わりません。為替レートは使っていません。",
   "Saved on this device. Try it now in airplane mode.": "この端末に保存しました。機内モードで試してみてください。",

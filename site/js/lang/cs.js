@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metry čtvereční",
   "More tools": "Další nástroje",
   "Suggested units": "Navržené jednotky",
+  "Or did you mean": "Nebo jste mysleli",
   "Other readings": "Další významy",
   "The currency stays the same. No exchange rate is used.": "Měna zůstává stejná. Nepoužívá se žádný směnný kurz.",
   "Saved on this device. Try it now in airplane mode.": "Uloženo v tomto zařízení. Vyzkoušejte to teď v režimu Letadlo.",

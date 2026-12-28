@@ -36,6 +36,7 @@ export default {
   "Square meters": "ካሬ ሜትር",
   "More tools": "ተጨማሪ መሣሪያዎች",
   "Suggested units": "የተጠቆሙ መለኪያዎች",
+  "Or did you mean": "ወይስ ይህን ማለትዎ ነበር",
   "Other readings": "ሌሎች ትርጉሞች",
   "The currency stays the same. No exchange rate is used.": "ገንዘቡ አይቀየርም። የምንዛሬ ተመን አልተጠቀመም።",
   "Saved on this device. Try it now in airplane mode.": "በዚህ መሣሪያ ላይ ተቀምጧል። አሁን በአውሮፕላን ሁነታ ይሞክሩት።",

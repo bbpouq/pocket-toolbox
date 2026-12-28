@@ -36,6 +36,7 @@ export default {
   "Square meters": "ตารางเมตร",
   "More tools": "เครื่องมืออื่นๆ",
   "Suggested units": "หน่วยที่แนะนำ",
+  "Or did you mean": "หรือคุณหมายถึง",
   "Other readings": "ความหมายอื่น",
   "The currency stays the same. No exchange rate is used.": "สกุลเงินคงเดิม ไม่ได้ใช้อัตราแลกเปลี่ยน",
   "Saved on this device. Try it now in airplane mode.": "บันทึกไว้ในอุปกรณ์นี้แล้ว ลองใช้ในโหมดเครื่องบินได้เลย",

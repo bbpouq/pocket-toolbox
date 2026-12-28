@@ -36,6 +36,7 @@ export default {
   "Square meters": "Meter persegi",
   "More tools": "Alat lainnya",
   "Suggested units": "Satuan yang disarankan",
+  "Or did you mean": "Atau maksud Anda",
   "Other readings": "Arti lainnya",
   "The currency stays the same. No exchange rate is used.": "Mata uang tetap sama. Tidak memakai kurs.",
   "Saved on this device. Try it now in airplane mode.": "Tersimpan di perangkat ini. Coba sekarang dalam mode pesawat.",

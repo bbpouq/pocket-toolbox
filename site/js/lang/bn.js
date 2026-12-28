@@ -36,6 +36,7 @@ export default {
   "Square meters": "বর্গমিটার",
   "More tools": "আরও টুল",
   "Suggested units": "প্রস্তাবিত একক",
+  "Or did you mean": "নাকি আপনি বোঝাতে চেয়েছেন",
   "Other readings": "অন্যান্য অর্থ",
   "The currency stays the same. No exchange rate is used.": "মুদ্রা একই থাকে। কোনো বিনিময় হার ব্যবহার হয় না।",
   "Saved on this device. Try it now in airplane mode.": "এই ডিভাইসে সংরক্ষিত। এখনই বিমান মোডে পরীক্ষা করুন।",

@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metrekare",
   "More tools": "Diğer araçlar",
   "Suggested units": "Önerilen birimler",
+  "Or did you mean": "Yoksa şunu mu demek istediniz",
   "Other readings": "Diğer yorumlar",
   "The currency stays the same. No exchange rate is used.": "Para birimi aynı kalır. Döviz kuru kullanılmaz.",
   "Saved on this device. Try it now in airplane mode.": "Bu cihaza kaydedildi. Şimdi uçak modunda deneyin.",

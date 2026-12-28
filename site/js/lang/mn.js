@@ -36,6 +36,7 @@ export default {
   "Square meters": "Квадрат метр",
   "More tools": "Бусад хэрэгсэл",
   "Suggested units": "Санал болгох нэгж",
+  "Or did you mean": "Эсвэл та үүнийг хэлэх гэсэн үү",
   "Other readings": "Бусад утга",
   "The currency stays the same. No exchange rate is used.": "Валют хэвээр. Ханш ашиглаагүй.",
   "Saved on this device. Try it now in airplane mode.": "Энэ төхөөрөмжид хадгаллаа. Одоо онгоцны горимд туршаад үзээрэй.",

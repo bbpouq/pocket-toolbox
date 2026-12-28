@@ -36,6 +36,7 @@ export default {
   "Square meters": "Kvadratiniai metrai",
   "More tools": "Daugiau įrankių",
   "Suggested units": "Siūlomi vienetai",
+  "Or did you mean": "O gal turėjote omenyje",
   "Other readings": "Kitos reikšmės",
   "The currency stays the same. No exchange rate is used.": "Valiuta nesikeičia. Keitimo kursas nenaudojamas.",
   "Saved on this device. Try it now in airplane mode.": "Išsaugota šiame įrenginyje. Išbandykite dabar lėktuvo režimu.",

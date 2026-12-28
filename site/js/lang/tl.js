@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metro kuwadrado",
   "More tools": "Iba pang tool",
   "Suggested units": "Mga iminumungkahing yunit",
+  "Or did you mean": "O ang ibig mong sabihin ay",
   "Other readings": "Iba pang kahulugan",
   "The currency stays the same. No exchange rate is used.": "Hindi nagbabago ang pera. Walang ginamit na palitan.",
   "Saved on this device. Try it now in airplane mode.": "Naka-save sa device na ito. Subukan ngayon sa airplane mode.",

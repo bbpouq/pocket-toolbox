@@ -60,20 +60,13 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .lang::after, .pick::after { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 
 /* The box: the biggest thing on the page */
-.box { --button: 0px; display: flex; align-items: center; margin: clamp(14px, 4vw, 32px) 0 0; border-bottom: 4px solid var(--print); }
+.box { --button: 0px; display: flex; align-items: center; margin: clamp(14px, 4vw, 32px) 0 20px; border-bottom: 4px solid var(--print); }
 .box:has(#ask:not(:placeholder-shown)) { --button: 48px; }
 #ask { flex: 1; width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: clamp(22px, min(13vw, calc((min(100vw, 1120px) - 40px - var(--button)) / var(--ems, 3))), 128px); line-height: 1.26; height: clamp(64px, 16.4vw, 162px); letter-spacing: -.02em; }
 #ask:placeholder-shown + #clear { display: none; }
 #clear { margin-inline: 4px 0; }
 #ask:focus { outline: none; }
 #ask::placeholder { color: var(--print); opacity: .55; font-weight: 500; }
-
-/* Quick answers. The row keeps its height when empty, so nothing below it moves. It scrolls out to the edges of the page. */
-.pills { display: flex; align-items: center; gap: 8px; height: 60px; margin-inline: calc(-1 * max(20px, env(safe-area-inset-left))); padding-inline: max(20px, env(safe-area-inset-left)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.pills::-webkit-scrollbar { display: none; }
-.pills button { flex: none; min-height: 44px; padding: 0 16px; background: none; border: 2px solid var(--print); border-radius: 22px; font-size: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pills button:hover { background: var(--print); color: var(--tape); }
-.pills button:focus-visible { outline-offset: -5px; }
 
 /* The scale */
 .scale { display: block; width: 100%; height: 128px; direction: ltr; user-select: none; -webkit-user-select: none; }
@@ -146,7 +139,12 @@ p.tip { padding-block: 12px; }
 .answer-item:not(:first-child) .together { gap: 4px 28px; }
 .answer-item:not(:first-child) .together .copyable { display: flex; }
 .offers { display: grid; gap: 4px; }
-.answers + .offers { margin-top: 20px; }
+.offers + .answers { margin-top: 20px; }
+.or-mean { margin-top: 28px; }
+.or-mean h2 { margin: 0 0 4px; font-size: 18px; font-weight: 500; color: var(--quiet); }
+.or-mean .offers { gap: 0; }
+.or-mean .offers button { min-height: 48px; font-size: 20px; }
+.or-mean .offers b { font-size: 26px; }
 .offers button { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35em; width: 100%; min-height: 56px; padding: 4px 0; background: none; border: 0; text-align: start; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .offers b { font-size: clamp(38px, 5.4vw, 60px); }
 .offers button:hover b { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .12em; }

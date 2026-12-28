@@ -36,6 +36,7 @@ export default {
   "Square meters": "Metri pătrați",
   "More tools": "Mai multe instrumente",
   "Suggested units": "Unități sugerate",
+  "Or did you mean": "Sau ai vrut să spui",
   "Other readings": "Alte interpretări",
   "The currency stays the same. No exchange rate is used.": "Moneda rămâne aceeași. Nu se folosește niciun curs valutar.",
   "Saved on this device. Try it now in airplane mode.": "Salvat pe acest dispozitiv. Încearcă acum în modul avion.",

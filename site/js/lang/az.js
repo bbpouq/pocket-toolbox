@@ -36,6 +36,7 @@ export default {
   "Square meters": "Kvadratmetr",
   "More tools": "Digər alətlər",
   "Suggested units": "Təklif olunan vahidlər",
+  "Or did you mean": "Yoxsa bunu nəzərdə tuturdunuz",
   "Other readings": "Digər mənalar",
   "The currency stays the same. No exchange rate is used.": "Valyuta dəyişmir. Məzənnə istifadə olunmur.",
   "Saved on this device. Try it now in airplane mode.": "Bu cihazda saxlanıldı. İndi təyyarə rejimində yoxlayın.",

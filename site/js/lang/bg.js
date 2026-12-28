@@ -36,6 +36,7 @@ export default {
   "Square meters": "Квадратни метра",
   "More tools": "Още инструменти",
   "Suggested units": "Предложени единици",
+  "Or did you mean": "Или имахте предвид",
   "Other readings": "Други тълкувания",
   "The currency stays the same. No exchange rate is used.": "Валутата не се променя. Не се използва обменен курс.",
   "Saved on this device. Try it now in airplane mode.": "Запазено на това устройство. Пробвайте сега в самолетен режим.",

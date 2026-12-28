@@ -36,6 +36,7 @@ export default {
   "Square meters": "Négyzetméter",
   "More tools": "További eszközök",
   "Suggested units": "Javasolt mértékegységek",
+  "Or did you mean": "Vagy erre gondolt",
   "Other readings": "Más értelmezések",
   "The currency stays the same. No exchange rate is used.": "A pénznem nem változik. Nem használ árfolyamot.",
   "Saved on this device. Try it now in airplane mode.": "Elmentve ezen az eszközön. Próbáld ki most repülőgépes módban.",

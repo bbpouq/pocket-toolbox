@@ -36,6 +36,7 @@ export default {
   "Square meters": "Квадратные метры",
   "More tools": "Другие инструменты",
   "Suggested units": "Предложенные единицы",
+  "Or did you mean": "Или вы имели в виду",
   "Other readings": "Другие варианты",
   "The currency stays the same. No exchange rate is used.": "Валюта не меняется. Курс обмена не используется.",
   "Saved on this device. Try it now in airplane mode.": "Сохранено на этом устройстве. Проверьте прямо сейчас в авиарежиме.",

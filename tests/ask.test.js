@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
 import { getTool, runTool } from '../site/js/tools/index.js';
-import { pillsFor, pillOrder } from '../site/js/ask/pills.js';
+import { guessesFor, guessOrder } from '../site/js/ask/guesses.js';
 import { byImportance, setMarks } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
@@ -86,46 +86,46 @@ test('sizes multiplied together give an area or a volume', async () => {
   ]) eq(await lines(text), expected, text);
   assert.deepEqual((await ask('12 x 10 ft')).answers[0].inputs, { value: '120', unit: 'ft2' });
 });
-const pills = (text, counts = {}) => pillsFor(text, pillOrder(counts)).pills.map((p) => `${p.text} ${p.shown}`);
+const guesses = (text, counts = {}) => guessesFor(text, guessOrder(counts)).guesses.map((p) => `${p.text} ${p.shown}`);
 test('a bare number is offered in the likeliest units', () => {
-  assert.deepEqual(pills('32'), ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m']);
-  for (const text of ['1,200', '1.5', '٣٢', '2024', ' 7 ']) eq(pills(text).length, 4, text);
-  assert.deepEqual(pills('-40'), ['-40 °F = -40 °C', '-40 °C = -40 °F']);
-  assert.deepEqual(pills('-500'), []);
+  assert.deepEqual(guesses('32'), ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m']);
+  for (const text of ['1,200', '1.5', '٣٢', '2024', ' 7 ']) eq(guesses(text).length, 4, text);
+  assert.deepEqual(guesses('-40'), ['-40 °F = -40 °C', '-40 °C = -40 °F']);
+  assert.deepEqual(guesses('-500'), []);
 });
 test('a unit that was only started is offered in full, and a clear one isn’t', () => {
-  assert.deepEqual(pills('32 f'), ['32 °F = 0 °C', '32 ft = 9.75 m', '32 fl oz = 946.35 mL']);
-  assert.deepEqual(pills('32f'), pills('32 f'));
-  assert.deepEqual(pills('32 fl'), ['32 fl oz = 946.35 mL']);
-  assert.deepEqual(pills('32 sq'), ['32 ft² = 2.97 m²', '32 m² = 344.45 ft²']);
-  assert.deepEqual(pills('32 m'), ['32 m = 104.99 ft', '32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);
-  for (const text of ['32 F', '32 °F', '32 ft', '32 fl oz', '32 lbs', '32 斤', '32 xyz', '32 ft to m']) assert.deepEqual(pills(text), [], text);
+  assert.deepEqual(guesses('32 f'), ['32 °F = 0 °C', '32 ft = 9.75 m', '32 fl oz = 946.35 mL']);
+  assert.deepEqual(guesses('32f'), guesses('32 f'));
+  assert.deepEqual(guesses('32 fl'), ['32 fl oz = 946.35 mL']);
+  assert.deepEqual(guesses('32 sq'), ['32 ft² = 2.97 m²', '32 m² = 344.45 ft²']);
+  assert.deepEqual(guesses('32 m'), ['32 m = 104.99 ft', '32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);
+  for (const text of ['32 F', '32 °F', '32 ft', '32 fl oz', '32 lbs', '32 斤', '32 xyz', '32 ft to m']) assert.deepEqual(guesses(text), [], text);
 });
-test('text that is already clear gets no pills, and is read as before', async () => {
-  for (const text of ['', 'hello', '2024-12-25', '1735689600', '1735689600000', '20241225', '555-1234', '2+2', '100/4', '12/25', '9/8', '15%', '3pm Seattle in Beijing', '0x20', 'XIV', '2 cups flour', '100 usd', '$100', '15% tip on 64', '12 ft x 10 ft', '{"a":1}', 'SGVsbG8sIHdvcmxk']) assert.deepEqual(pills(text), [], text);
+test('text that is already clear gets none, and is read as before', async () => {
+  for (const text of ['', 'hello', '2024-12-25', '1735689600', '1735689600000', '20241225', '555-1234', '2+2', '100/4', '12/25', '9/8', '15%', '3pm Seattle in Beijing', '0x20', 'XIV', '2 cups flour', '100 usd', '$100', '15% tip on 64', '12 ft x 10 ft', '{"a":1}', 'SGVsbG8sIHdvcmxk']) assert.deepEqual(guesses(text), [], text);
   assert.deepEqual((await ask('32')).answers.map((a) => a.tool), ['base', 'roman']);
   await table([['32 f', '摄氏度 0'], ['1/2', '0.5']]);
 });
-test('every pill leads to the answer it shows', async () => {
+test('every guess leads to the answer it shows', async () => {
   const letters = [...'abcdefghijklmnopqrstuvwxyz'].map((c) => `7 ${c}`);
-  for (const text of ['7', '-7', '5 3/8', ...letters, '7 sq', '7 °']) for (const p of pillsFor(text, pillOrder({})).pills) {
+  for (const text of ['7', '-7', '5 3/8', ...letters, '7 sq', '7 °']) for (const p of guessesFor(text, guessOrder({})).guesses) {
     const [a] = (await ask(p.text)).answers, [lead] = a.rows;
     eq(a.inputs.unit, p.unit, p.text);
     assert.ok(p.shown.startsWith(`${a.note ? '≈' : '='} ${lead.shown}`), `${p.text} ${p.shown}, but the answer is ${lead.shown}`);
     // One letter stays open when typed; the page remembers that it was picked.
-    if (!/ [gm]$/.test(p.text)) assert.deepEqual(pills(p.text), [], p.text);
+    if (!/ [gm]$/.test(p.text)) assert.deepEqual(guesses(p.text), [], p.text);
   }
 });
 test('units picked often move forward, but not after one or two picks', () => {
-  eq(pills('32', { kg: 2 })[0], '32 °F = 0 °C');
-  assert.deepEqual(pills('32', { kg: 5, ft: 3 }).map((x) => x.split(' ')[1]), ['kg', 'ft', '°F', 'in']);
+  eq(guesses('32', { kg: 2 })[0], '32 °F = 0 °C');
+  assert.deepEqual(guesses('32', { kg: 5, ft: 3 }).map((x) => x.split(' ')[1]), ['kg', 'ft', '°F', 'in']);
 });
 test('a fraction is offered in inches, feet and pounds, never in degrees', async () => {
-  assert.deepEqual(pills('5 3/8'), ['5 3/8 in = 136.53 mm', '5 3/8 ft = 1.64 m', '5 3/8 lb = 2.44 kg']);
-  assert.deepEqual(pills('3/8'), ['3/8 in = 9.53 mm', '3/8 ft = 0.114 m', '3/8 lb = 0.17 kg']);
-  assert.deepEqual(pills('5 3/8', { f: 9, lb: 9 }), pills('5 3/8'));
-  assert.deepEqual(pills('5⅜'), pills('5 3/8'));
-  assert.deepEqual(pills('5 3/8 f'), ['5 3/8 ft = 1.64 m', '5 3/8 fl oz = 158.96 mL']);
+  assert.deepEqual(guesses('5 3/8'), ['5 3/8 in = 136.53 mm', '5 3/8 ft = 1.64 m', '5 3/8 lb = 2.44 kg']);
+  assert.deepEqual(guesses('3/8'), ['3/8 in = 9.53 mm', '3/8 ft = 0.114 m', '3/8 lb = 0.17 kg']);
+  assert.deepEqual(guesses('5 3/8', { f: 9, lb: 9 }), guesses('5 3/8'));
+  assert.deepEqual(guesses('5⅜'), guesses('5 3/8'));
+  assert.deepEqual(guesses('5 3/8 f'), ['5 3/8 ft = 1.64 m', '5 3/8 fl oz = 158.96 mL']);
   await table([['3/8', '0.375'], ['100/4', '25']]);
 });
 test('no zero inches, no repeated headline, and one of something is singular', async () => {
@@ -156,7 +156,7 @@ test('units for a job site', async () => {
   assert.deepEqual(await read('50 ft-lb'), ['torque 67.79 N·m', 'energy 67.79 Joules']);
   assert.deepEqual(await read('50 lb-ft'), ['torque 67.79 N·m']);
   assert.deepEqual(await read('68 N·m'), ['torque 50.15 lb-ft']);
-  assert.deepEqual(pills('5 n'), ['5 N·m = 3.69 lb-ft']);
+  assert.deepEqual(guesses('5 n'), ['5 N·m = 3.69 lb-ft']);
   for (const id of ['torque', 'flow', 'density']) { const { forward, back } = getTool(id).scale({ unit: getTool(id).units[0].v, to: getTool(id).units[1].v }); eq(Number(back(forward(7)).toFixed(9)), 7); }
 });
 const both = async (text) => { const r = await ask(text); return r.answers[0]?.rows.map((x) => `${x.shown} ${zh(x.label) ?? ''}`.trim()).join('，') ?? zh(r.notice); };

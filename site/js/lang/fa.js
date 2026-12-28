@@ -36,6 +36,7 @@ export default {
   "Square meters": "متر مربع",
   "More tools": "ابزارهای بیشتر",
   "Suggested units": "واحدهای پیشنهادی",
+  "Or did you mean": "یا منظورتان این بود",
   "Other readings": "معنی‌های دیگر",
   "The currency stays the same. No exchange rate is used.": "واحد پول تغییر نمی‌کند. از نرخ ارز استفاده نشده است.",
   "Saved on this device. Try it now in airplane mode.": "در این دستگاه ذخیره شد. همین حالا در حالت هواپیما امتحان کنید.",

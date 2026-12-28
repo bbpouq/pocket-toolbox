@@ -36,6 +36,7 @@ export default {
   "Square meters": "Kvadratmeter",
   "More tools": "Fler verktyg",
   "Suggested units": "Föreslagna enheter",
+  "Or did you mean": "Eller menade du",
   "Other readings": "Andra tolkningar",
   "The currency stays the same. No exchange rate is used.": "Valutan är densamma. Ingen växelkurs används.",
   "Saved on this device. Try it now in airplane mode.": "Sparat på den här enheten. Prova nu i flygplansläge.",

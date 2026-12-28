@@ -36,6 +36,7 @@ export default {
   "Square meters": "वर्ग मिटर",
   "More tools": "थप उपकरण",
   "Suggested units": "सुझाइएका एकाइहरू",
+  "Or did you mean": "वा तपाईंको मतलब यो थियो",
   "Other readings": "अन्य अर्थ",
   "The currency stays the same. No exchange rate is used.": "मुद्रा उही रहन्छ। विनिमय दर प्रयोग हुँदैन।",
   "Saved on this device. Try it now in airplane mode.": "यस यन्त्रमा सुरक्षित भयो। अहिले नै हवाइजहाज मोडमा प्रयास गर्नुहोस्।",

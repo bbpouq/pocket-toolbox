@@ -36,6 +36,7 @@ export default {
   "Square meters": "Vierkante meter",
   "More tools": "Meer tools",
   "Suggested units": "Voorgestelde eenheden",
+  "Or did you mean": "Of bedoelde je",
   "Other readings": "Andere betekenissen",
   "The currency stays the same. No exchange rate is used.": "De valuta blijft gelijk. Er wordt geen wisselkoers gebruikt.",
   "Saved on this device. Try it now in airplane mode.": "Opgeslagen op dit apparaat. Probeer het nu in de vliegtuigmodus.",

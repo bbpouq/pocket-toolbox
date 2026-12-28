@@ -36,6 +36,7 @@ export default {
   "Square meters": "Kvadrātmetri",
   "More tools": "Citi rīki",
   "Suggested units": "Ieteiktās mērvienības",
+  "Or did you mean": "Vai arī domājāt",
   "Other readings": "Citas nozīmes",
   "The currency stays the same. No exchange rate is used.": "Valūta nemainās. Maiņas kurss netiek izmantots.",
   "Saved on this device. Try it now in airplane mode.": "Saglabāts šajā ierīcē. Izmēģiniet tagad lidmašīnas režīmā.",

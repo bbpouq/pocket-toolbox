@@ -36,6 +36,7 @@ export default {
   "Square meters": "מטר מרובע",
   "More tools": "כלים נוספים",
   "Suggested units": "יחידות מוצעות",
+  "Or did you mean": "או שהתכוונת ל",
   "Other readings": "פירושים אחרים",
   "The currency stays the same. No exchange rate is used.": "המטבע לא משתנה. אין שימוש בשער חליפין.",
   "Saved on this device. Try it now in airplane mode.": "נשמר במכשיר הזה. נסו עכשיו במצב טיסה.",
