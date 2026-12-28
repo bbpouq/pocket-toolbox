@@ -4,7 +4,8 @@ import { currentLanguage, t } from './language.js';
 import { words } from './i18n.js';
 import { runTool } from './tools/index.js';
 import { formatNumber, L } from './tools/kit.js';
-import { byImportance, symbolOf } from './tools/units.js';
+import { byImportance, setMarks, symbolOf } from './tools/units.js';
+import { load, save } from './store.js';
 
 export const tapeFor = (tool, inputs) => {
   const to = inputs.to && inputs.to !== inputs.unit ? inputs.to : tool.pairOf(inputs.unit);
@@ -15,24 +16,32 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
   if (!inputs.to || inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
   const amount = h('input', { id: 'f-value', class: 'big', type: 'text', dir: 'ltr', value: inputs.value, 'aria-label': t(L('Amount', '数值')), autocomplete: 'off', spellcheck: false, oninput: (e) => { inputs.value = e.target.value; update(); } });
   const answer = h('button', { type: 'button', class: 'big answer', dir: 'ltr', title: t(words.copy), onclick: () => copy(result) });
-  const pick = (id, key) => h('span', { class: 'pick' }, h('select', { id, 'aria-label': t(L('Unit', '单位')), onchange: (e) => choose(key, e.target.value) }, tool.units.map((u) => h('option', { value: u.v }, t(u.label)))));
-  const from = pick('f-unit', 'unit'), to = pick('f-to', 'to');
+  const pick = (id, key, units) => h('span', { class: 'pick' }, h('select', { id, 'aria-label': t(L('Unit', '单位')), onchange: (e) => choose(key, e.target.value) }, units.map((u) => h('option', { value: u.v }, t(u.label)))));
+  const from = pick('f-unit', 'unit', tool.units), to = pick('f-to', 'to', tool.targets ?? tool.units);
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
   const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
   const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(exact.textContent) });
+  const off = h('p', { class: 'off', role: 'status', dir: 'auto' });
+  const marks = h('div', { class: 'field marks', role: 'radiogroup', 'aria-label': t(words.marks) }, h('span', { class: 'label' }, t(words.marks)), h('div', { class: 'segments' }, [8, 16, 32].map((n) => h('label', {},
+    h('input', { type: 'radio', name: 'marks', value: n, checked: load('marks', 16) === n, onchange: () => { save('marks', n); setMarks(n); update(); } }), h('span', { dir: 'ltr' }, `1/${n} in`)))));
   let result = '', full = '', run = 0;
 
   /** Picking the unit that is already on the other side trades places. */
   function choose(key, unit) {
     const other = key === 'unit' ? 'to' : 'unit';
-    if (inputs[other] === unit) inputs[other] = inputs[key];
+    // Fractions can only be converted to, so they give way to plain inches on the other side.
+    if (inputs[other] === unit) inputs[other] = inputs[key] === 'ftin' ? 'in' : inputs[key];
     inputs[key] = unit;
+    if (inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
     update();
   }
   function swap() {
     if (!result) return;
-    [inputs.unit, inputs.to, inputs.value] = [inputs.to, inputs.unit, full];
-    amount.value = full;
+    if (inputs.to === 'ftin') {
+      const feet = result.includes('ft');
+      [inputs.unit, inputs.to, inputs.value] = [feet ? 'ft' : 'in', inputs.unit, feet ? result : result.replace(' in', '')];
+    } else [inputs.unit, inputs.to, inputs.value] = [inputs.to, inputs.unit, full];
+    amount.value = inputs.value;
     update();
   }
   const fit = (el, text) => el.style.setProperty('--length', Math.max(text.length, 5));
@@ -48,6 +57,8 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     full = outputs[0]?.exact ?? result;
     exact.textContent = full;
     exact.hidden = full === result;
+    off.textContent = outputs[0]?.off ? t(outputs[0].off) : '';
+    marks.hidden = inputs.to !== 'ftin';
     message.textContent = error;
     answer.replaceChildren(result, ...(result ? [icon('copy')] : []));
     answer.disabled = !result;
@@ -67,7 +78,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to, exact))),
     message,
   ]);
-  main.replaceChildren(...[...extras.controls(update), others, more, extras.note].filter(Boolean));
+  main.replaceChildren(...[off, marks, ...extras.controls(update), others, more, extras.note].filter(Boolean));
   update();
   return { drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
 }

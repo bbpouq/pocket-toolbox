@@ -4,7 +4,7 @@ const PREFIX = 'pocket-toolbox-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',
-  'js/ask/calculator.js', 'js/ask/chinese.js', 'js/ask/clock.js', 'js/ask/everyday.js', 'js/ask/index.js',
+  'js/ask/calculator.js', 'js/ask/chinese.js', 'js/ask/clock.js', 'js/ask/everyday.js', 'js/ask/index.js', 'js/ask/pills.js', 'js/ask/size.js',
   'js/app.js', 'js/converter.js', 'js/dom.js', 'js/glyphs.js', 'js/i18n.js', 'js/install.js', 'js/language.js', 'js/languages-menu.js', 'js/offline.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/tape.js', 'js/worker.js',
   'js/tools/encode.js', 'js/tools/index.js', 'js/tools/kit.js', 'js/tools/numbers.js', 'js/tools/qr.js', 'js/tools/secure.js', 'js/tools/text.js', 'js/tools/time.js', 'js/tools/units.js',
   'js/lang/es.js', 'js/lang/pt.js', 'js/lang/fr.js', 'js/lang/de.js', 'js/lang/nl.js', 'js/lang/tr.js', 'js/lang/ru.js', 'js/lang/ar.js',
@@ -18,13 +18,20 @@ const FILES = [
 ];
 
 /** Fetches files into this version's copy, telling open pages how far along it is. */
+async function tell(message) { for (const page of await self.clients.matchAll({ includeUncontrolled: true })) page.postMessage(message); }
 async function saveFiles(files, done = FILES.length - files.length) {
   const cache = await caches.open(CACHE);
-  await Promise.all(files.map(async (file) => {
-    await cache.add(new Request(file, { cache: 'reload' }));
-    done++;
-    for (const page of await self.clients.matchAll({ includeUncontrolled: true })) page.postMessage({ saving: done, total: FILES.length });
-  }));
+  try {
+    await Promise.all(files.map(async (file) => {
+      await cache.add(new Request(file, { cache: 'reload' }));
+      done++;
+      await tell({ saving: done, total: FILES.length });
+    }));
+  } catch (error) {
+    // The page can't see why saving failed, so say it.
+    await tell({ failed: error.name === 'QuotaExceededError' ? 'space' : 'files' });
+    throw error;
+  }
 }
 /** Looks inside the copy: which files are there, and how big they are. */
 async function inspect() {

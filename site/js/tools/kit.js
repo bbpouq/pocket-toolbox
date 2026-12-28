@@ -14,11 +14,12 @@ const whole = new RegExp(`^${NUMBER_SOURCE}$`, 'i');
 
 // The zero of each set of digits that phone keyboards in our languages can type.
 const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xe50, 0xff10];
-/** ١٢٫٥ and १२.५ as 12.5. */
+const FRACTIONS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
+/** ١٢٫٥ and १२.५ as 12.5, and 1½ as 1 1/2. */
 export const plainDigits = (text) => String(text).replace(/\p{Nd}/gu, (d) => {
   const c = d.codePointAt(0), zero = ZEROS.find((z) => c >= z && c < z + 10);
   return zero ? String(c - zero) : d;
-}).replace(/٫/g, '.').replace(/٬/g, ',');
+}).replace(/٫/g, '.').replace(/٬/g, ',').replace(/(\d?)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, before, c) => `${before && `${before} `}${FRACTIONS[c]}`).replace(/(?<=\d)⁄(?=\d)/g, '/');
 
 // Whether 1,500 means one and a half (as in German) or fifteen hundred (as in English).
 let decimalComma = false;
@@ -52,7 +53,7 @@ export function formatNumber(n) {
 }
 
 /** Rounds halves away from zero as people do, though 373.15 is stored as 373.1499…. */
-const roundTo = (n, places) => Math.sign(n) * Math.round(Number((Math.abs(n) * 10 ** places).toPrecision(13))) / 10 ** places;
+export const roundTo = (n, places) => Math.sign(n) * Math.round(Number((Math.abs(n) * 10 ** places).toPrecision(13))) / 10 ** places;
 /**
  * A number as people want to read it: whole tenths for temperatures, two decimals otherwise, and three significant
  * digits below 1, where two decimals would lose too much. exact is there only when that dropped something.

@@ -1,4 +1,4 @@
-import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE } from './kit.js';
+import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE, roundTo } from './kit.js';
 
 // Units whose names every browser knows in every language, so they need no translation here.
 const KNOWN = {
@@ -6,14 +6,17 @@ const KNOWN = {
   c: 'celsius', f: 'fahrenheit', l: 'liter', ml: 'milliliter', ac: 'acre', ha: 'hectare', kmh: 'kilometer-per-hour', mph: 'mile-per-hour', ms: 'meter-per-second', fts: 'foot-per-second',
   kml: 'kilometer-per-liter', byte: 'byte', bit: 'bit', mbit: 'megabit', gbit: 'gigabit', deg: 'degree',
 };
+/** Feet and inches with a fraction, as on a ruler. It can be converted to, but not from: amounts written that way are read as feet. */
+const FEET = 'ftin';
+const feetLabel = L('Feet and inches', '英尺加英寸');
 // What goes on the scale, where our id isn't already the symbol.
 const SYMBOLS = {
-  t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³',
+  t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³', yd3: 'yd³',
   m2: 'm²', ft2: 'ft²', km2: 'km²', mi2: 'mi²', yd2: 'yd²', in2: 'in²', cm2: 'cm²', kmh: 'km/h', ms: 'm/s', fts: 'ft/s', l100: 'L/100 km', kml: 'km/L', ukmpg: 'UK mpg',
   byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
 };
-export const symbolOf = (id) => SYMBOLS[id] ?? id;
+export const symbolOf = (id) => id === FEET ? 'in' : SYMBOLS[id] ?? id;
 const unitLabel = (id, en, zh) => ({ ...L(en, zh), unit: KNOWN[id] });
 
 // unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
@@ -40,10 +43,10 @@ const measures = [
   ] },
   { id: 'length', name: L('Length', '长度'), start: ['10', 'ft'], units: [
     u('m', 'Meters', '米', 1, 'ft', 'meter', 'metre', 'meters', '公尺'),
-    u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎'),
+    u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎', "'", '′', '’'),
     u('cm', 'Centimeters', '厘米', 0.01, 'in', 'centimeter', 'centimeters', 'centimetre', '公分'),
-    u('in', 'Inches', '英寸', 0.0254, 'cm', 'inch', '"', '″', '”', '寸'),
-    u('mm', 'Millimeters', '毫米', 0.001, 'in', 'millimeter', 'millimeters', 'millimetre'),
+    u('in', 'Inches', '英寸', 0.0254, 'mm', 'inch', '"', '″', '”', '寸'),
+    u('mm', 'Millimeters', '毫米', 0.001, 'ftin', 'millimeter', 'millimeters', 'millimetre'),
     u('km', 'Kilometers', '公里', 1000, 'mi', 'kilometer', 'kilometers', 'kilometre', 'kms', '千米'),
     u('mi', 'Miles', '英里', 1609.344, 'km', 'mile'),
     u('yd', 'Yards', '码', 0.9144, 'm', 'yard', 'yds'),
@@ -69,6 +72,7 @@ const measures = [
     u('ukpt', 'UK pints', '英制品脱', 0.56826125, 'ml', 'uk pint', 'imperial pint'),
     u('m3', 'Cubic meters', '立方米', 1000, 'ft3', 'm³', 'cubic meter', 'cubic meters'),
     u('ft3', 'Cubic feet', '立方英尺', 28.316846592, 'm3', 'ft³', 'cubic foot', 'cu ft'),
+    u('yd3', 'Cubic yards', '立方码', 764.554857984, 'm3', 'yd³', 'cubic yard', 'cu yd'),
   ] },
   { id: 'area', name: L('Area', '面积'), start: ['1000', 'ft2'], units: [
     u('m2', 'Square meters', '平方米', 1, 'ft2', 'm²', 'sqm', 'sq m', 'square meters', 'square meter', '平米', '平'),
@@ -145,17 +149,37 @@ const measures = [
   ] },
 ];
 
-const FEET_INCHES = /^(\d+)\s*(?:'|′|’|ft|feet|foot|英尺)\s*(?:(\d+(?:\.\d+)?)\s*(?:"|″|”|''|in|inch|inches|英寸)?)?$/i;
+const FEET_INCHES = /^(\d+)\s*(?:'|′|’|ft|feet|foot|英尺)(?:-|\s*)(\d+\s+\d+\/[1-9]\d*|\d+\/[1-9]\d*|\d+(?:\.\d+)?)\s*(?:"|″|”|''|in|inch|inches|英寸)?$/i;
+/** On a drawing 5-3/8" is five and three eighths. Without the inch mark it is a subtraction. */
+const joinFractions = (s) => s.replace(/(\d)-(\d+\/\d+)(?=\s*(?:"|″|”|''|in\b|inch|英寸|寸))/gi, '$1 $2');
 
-/** 5'11" as feet, or null. */
+/** 5'11" and 7 ft 5 3/8 in as feet, or null. */
 export function parseFeetInches(text) {
-  const m = String(text).trim().match(FEET_INCHES);
-  return m && m[2] !== undefined ? Number(m[1]) + Number(m[2]) / 12 : null;
+  const m = joinFractions(plainDigits(text).trim()).match(FEET_INCHES);
+  return m ? Number(m[1]) + parseNumber(m[2]) / 12 : null;
 }
 
 function feetAndInches(metres) {
   const inches = Math.round(Math.abs(metres) / 0.0254 * 100) / 100;
   return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
+}
+
+// The finest mark on the ruler: 8, 16 or 32 to the inch.
+let marks = 16;
+export const setMarks = (n) => { marks = [8, 16, 32].includes(n) ? n : 16; };
+/** Metres as the nearest mark on a ruler, saying how far off that is. Lengths too small for any mark stay in decimals. */
+function onRuler(metres) {
+  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * marks).toPrecision(12)));
+  if ((!n && metres) || Math.abs(inches) > 1e9) { const { shown, exact } = present(inches); return { shown: `${shown} in`, ...(exact && { exact: `${exact} in` }) }; }
+  const feet = Math.floor(n / marks / 12), whole = Math.floor(n / marks) % 12;
+  let above = n % marks, below = marks;
+  while (above && above % 2 === 0) { above /= 2; below /= 2; }
+  const size = [whole || !above ? whole : '', above ? `${above}/${below}` : ''].filter((x) => x !== '').join(' ');
+  const shown = `${metres < 0 ? '-' : ''}${feet ? `${feet} ft ` : ''}${size} in`;
+  const off = Number((n / marks * 25.4 - Math.abs(metres) * 1000).toFixed(9));
+  if (!off) return { shown };
+  const by = Math.abs(off) < 0.005 ? present(Math.abs(off)).shown : String(roundTo(Math.abs(off), 2));
+  return { shown, off: { ...(off > 0 ? L('{0} mm longer than the original', '比原值长 {0} 毫米') : L('{0} mm shorter than the original', '比原值短 {0} 毫米')), args: [by] } };
 }
 
 /** A size of number that is easy to take in. */
@@ -169,10 +193,11 @@ const EVERYDAY = {
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
   units: units.map((x) => option(x.id, x.label)),
+  targets: [...units.map((x) => option(x.id, x.label)), ...(id === 'length' ? [option(FEET, feetLabel)] : [])],
   pairOf: (unit) => units.find((x) => x.id === unit).pair,
   /** How two units line up on the tape: forward turns the first into the second, back the reverse. */
   scale({ unit, to }) {
-    const [a, b] = [unit, to].map((u) => units.find((x) => x.id === u));
+    const [a, b] = [unit, to].map((u) => units.find((x) => x.id === (u === FEET ? 'in' : u)));
     return { forward: (x) => b.fromBase(a.toBase(x)), back: (y) => a.fromBase(b.toBase(y)), min: min === undefined ? 0 : a.fromBase(min) };
   },
   /** The outputs worth showing beside the headline, best first. */
@@ -181,7 +206,8 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const wanted = EVERYDAY[id].map((x) => known.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit)
       // Nobody counts ounces past ten pounds.
       .filter((o) => !(o.id === 'oz' && Math.abs(Number(o.value)) > 159.999));
-    const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => !o.id && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
+    if (outputs[0].id === FEET) return ['in', 'm', 'cm', 'ft'].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o.id !== inputs.unit && sensible(o));
+    const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => o.id === FEET && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
     const picked = wanted.filter(sensible);
     return [...(inFeet ? [inFeet] : []), ...picked, ...(picked.length < 2 ? wanted.filter((o) => !picked.includes(o)).slice(0, 2 - picked.length) : [])];
   },
@@ -201,7 +227,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
     const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
-    if (id === 'length') outputs.splice(1, 0, { label: L('Feet and inches', '英尺加英寸'), value: feetAndInches(base) });
+    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && onRuler(base)) });
     return outputs;
   },
 });
@@ -213,13 +239,16 @@ export function byImportance(tool, outputs, inputs, chinese) {
   const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = EVERYDAY[tool.id] ?? [];
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;
-    if (first.includes(o) && (!o.id || sensible(o))) return 1 + first.indexOf(o) / 10;
+    if (first.includes(o) && (o.id === FEET || sensible(o))) return 1 + first.indexOf(o) / 10;
     if (usual.includes(o.id) && Math.abs(Number(o.value)) >= 0.05) return 2;
     return sensible(o) ? 3 : usual.includes(o.id) ? 4 : 5;
   };
   const ranked = others.map((o) => [rank(o), o]).sort((a, b) => a[0] - b[0]).map(([, o]) => o);
   return { main: ranked.slice(0, 4), more: ranked.slice(4) };
 }
+
+/** Everything a unit is called, in English and Chinese. */
+export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units.find((x) => x.id === unit).aliases;
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
 function findUnits(word) {
@@ -237,12 +266,13 @@ const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:${IN
 
 /** Reads "150 lb", "8 oz to ml" or 5'11" and returns every reading, likeliest first. */
 export function readQuantity(text) {
-  const s = plainDigits(text).trim();
-  // Feet and inches are nearly always a height, which the rest of the world gives in centimeters.
-  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft', to: 'cm' } }];
+  const s = joinFractions(plainDigits(text).trim());
+  // Whole feet and inches are nearly always a height, which the rest of the world gives in centimeters. Fractions of an inch come off a ruler, whose other side is in millimeters.
+  const usual = (size) => (size.includes('/') ? 'mm' : 'cm');
+  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft', to: usual(s) } }];
   const height = s.match(HEIGHT_INTO);
   if (height && parseFeetInches(height[1]) !== null) {
-    const to = height[2] ? findUnits(height[2].trim()).find((x) => x.tool === 'length')?.unit : 'cm';
+    const to = height[2] ? findUnits(height[2].trim()).find((x) => x.tool === 'length')?.unit : usual(height[1]);
     return to ? [{ tool: 'length', inputs: { value: height[1], unit: 'ft', to } }] : [];
   }
   const m = s.match(QUANTITY);
@@ -254,6 +284,17 @@ export function readQuantity(text) {
   });
   const matching = readings.filter((r) => r.inputs.to);
   return matching.length ? matching : readings;
+}
+
+/** One length, for sums with several: { unit, each, metres }, or { amount } when it is only a number. Null for anything else. */
+export function readLength(text) {
+  const s = joinFractions(plainDigits(text).trim());
+  if (new RegExp(`^${NUMBER_SOURCE}$`, 'i').test(s)) return { amount: parseNumber(s) };
+  const feet = parseFeetInches(s), m = s.match(new RegExp(`^(${NUMBER_SOURCE})\\s*([^\\d\\s].*)$`, 'i'));
+  const id = feet === null ? m && findUnits(m[2]).find((x) => x.tool === 'length')?.unit : 'ft';
+  if (!id) return null;
+  const each = measures.find((x) => x.id === 'length').units.find((x) => x.id === id).toBase(1);
+  return { unit: id, each, metres: (feet ?? parseNumber(m[1])) * each };
 }
 
 const cups = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, ml: 1 / 236.5882365 };

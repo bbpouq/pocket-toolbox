@@ -1,0 +1,55 @@
+// Quick answers under the box, for a number that has no unit yet: 32 could be °F, inches, pounds or feet.
+import { NUMBER_SOURCE, parseNumber, plainDigits } from '../tools/kit.js';
+import { getTool } from '../tools/index.js';
+import { namesOf, symbolOf } from '../tools/units.js';
+import { suggest } from '../smart.js';
+
+const MOST = 4, OFTEN = 3;
+/** Units on offer, in their usual order: [tool, unit]. A bare number gets the first few, a started unit the ones it could become. */
+const UNITS = [
+  ['temperature', 'f'], ['length', 'in'], ['weight', 'lb'], ['length', 'ft'], ['temperature', 'c'], ['weight', 'kg'], ['length', 'cm'], ['length', 'm'], ['length', 'mi'], ['length', 'mm'], ['length', 'km'],
+  ['weight', 'oz'], ['weight', 'g'], ['volume', 'l'], ['volume', 'gal'], ['volume', 'ml'], ['volume', 'floz'], ['volume', 'cup'], ['length', 'yd'], ['speed', 'mph'], ['speed', 'kmh'],
+  ['area', 'ft2'], ['area', 'm2'], ['pressure', 'psi'], ['volume', 'tbsp'], ['volume', 'tsp'], ['volume', 'qt'], ['volume', 'pt'], ['pressure', 'bar'], ['pressure', 'kpa'], ['weight', 'jin'], ['weight', 'st'],
+].map(([tool, unit]) => ({ tool, unit }));
+
+/** The order for this visit: units picked often come first. counts is { unit: times picked }. */
+export const pillOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
+
+// ft² is reached from "sq", so that "f" doesn't offer both feet and square feet. Nobody typing "u" or "c" is after US gallons or cc.
+const canBecome = ({ tool, unit }, typed) => namesOf(tool, unit).some((name) => !/[²2]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
+/** One letter could still turn into many units, unless it is a capital, as in 95 F. */
+const isOpen = (typed) => /^[a-z°]$/.test(typed);
+const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
+
+/**
+ * What to offer for some text: { bare, pills: [{ unit, text, shown }] }. text is the question a pill stands for, shown its answer.
+ * bare means there was only a number. No pills when the text is clear already, or isn't an amount.
+ */
+export function pillsFor(input, order) {
+  const none = { bare: false, pills: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
+  if (!m) return none;
+  const [, number, unit] = m, typed = unit.trim(), bare = !typed;
+  // Longer numbers are dates, phone numbers and ids. 1/2 is a sum.
+  if (Math.abs(parseNumberOr(number)) >= 1e7 || (bare && (/^[-+]?\d+\/\d+$/.test(number) || suggest(s)[0]?.tool === 'timestamp'))) return none;
+
+  let fits = order;
+  if (!bare) {
+    const exact = order.some((x) => namesOf(x.tool, x.unit).includes(typed)) || suggest(s).some((x) => getTool(x.tool).units);
+    if (exact && !isOpen(typed)) return none;
+    fits = order.filter((x) => canBecome(x, typed.toLowerCase()));
+    if (exact && fits.length < 2) return none;
+  }
+  const pills = [];
+  for (const { tool: id, unit: from } of fits) {
+    if (pills.length === MOST) break;
+    const tool = getTool(id), inputs = { value: number, unit: from };
+    if (parseNumber(number) < 0 && id !== 'temperature') continue;
+    let first;
+    // A temperature below absolute zero has no answer, so it isn't offered.
+    try { [first] = tool.run(inputs); } catch (e) { if (e.text) continue; throw e; }
+    const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
+    pills.push({ unit: from, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
+  }
+  return { bare, pills };
+}
+const parseNumberOr = (text) => { try { return parseNumber(text); } catch { return Infinity; } };
