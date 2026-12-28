@@ -336,6 +336,43 @@ test('on a phone the groups of tools fold, and stay as they were left', async ()
   await fresh.close();
 });
 
+test('the length page shows ruler fractions at the chosen mark, and remembers it', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const visit = await fresh.newPage();
+  const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
+  await visit.goto(site.url);
+  await visit.fill('#ask', '2400 mm');
+  await visit.getByText('0.3 mm longer than the original').waitFor();
+  await visit.locator('.headline').click();
+  assert.equal(await visit.evaluate(() => navigator.clipboard.readText()), '7 ft 10 1/2 in');
+  await visit.locator('.answers .what').click();
+  await answer('7 ft 10 1/2 in');
+  await visit.fill('#f-value', '10');
+  await answer('3/8 in');
+  await visit.getByText('0.48 mm shorter than the original').waitFor();
+  assert.ok((await visit.locator('.tape').boundingBox()).height <= 450);
+  await visit.getByRole('radio', { name: '1/32 in' }).check();
+  await answer('13/32 in');
+  await visit.reload();
+  await visit.locator('#f-unit').selectOption('mm');
+  await visit.locator('#f-to').selectOption('ftin');
+  await visit.fill('#f-value', '10');
+  await answer('13/32 in');
+  await visit.getByRole('button', { name: 'Use result as input' }).click();
+  await answer('10.32');
+  assert.deepEqual([await visit.inputValue('#f-value'), await visit.inputValue('#f-unit')], ['13/32', 'in']);
+  await visit.locator('#f-to').selectOption('ftin');
+  await visit.locator('#f-to').selectOption('in');
+  assert.equal(await visit.locator('.marks').isVisible(), false);
+  await visit.fill('#f-value', '2400');
+  await visit.locator('#f-unit').selectOption('mm');
+  await visit.locator('#f-to').selectOption('ftin');
+  await answer('7 ft 10 1/2 in');
+  await visit.getByRole('button', { name: 'Use result as input' }).click();
+  await answer('2400.3');
+  await fresh.close();
+});
+
 test('a language can be found by typing its name', async () => {
   const fresh = await browser.newContext({ locale: 'en-US' });
   const visit = await fresh.newPage();

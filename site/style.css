@@ -163,6 +163,11 @@ main { padding-block: 36px 72px; }
 .exact { min-height: 44px; padding: 0; background: none; border: 0; font-size: 18px; font-variant-numeric: tabular-nums; }
 .exact::before { content: "= "; }
 .exact:hover { text-decoration: underline; }
+.off { margin-bottom: 12px; font-weight: 500; font-size: 21px; }
+.off:empty { display: none; }
+.marks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.marks .label { color: var(--quiet); }
+.marks .segments { flex: 0 1 300px; }
 .others { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); column-gap: 28px; }
 .others button { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; padding: 12px 0; background: none; border: 0; text-align: start; line-height: 1.2; }
 .others .value { font-weight: 500; font-size: 26px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: start; justify-self: start; }

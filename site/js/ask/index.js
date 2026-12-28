@@ -18,9 +18,10 @@ const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'),
 async function fromTool({ tool: id, inputs }, chinese) {
   const tool = getTool(id), outputs = await runTool(id, inputs);
   if (!outputs.length) return null;
-  const row = (o) => ({ label: o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
+  // 7 ft 10 1/2 in already names its units.
+  const row = (o) => ({ label: o.id === 'ftin' && o === outputs[0] ? undefined : o.label, shown: o.shown ?? o.value, exact: o.exact, kind: o.kind });
   const others = tool.units ? tool.everyday(outputs, inputs, chinese).slice(0, 3) : [];
-  return { tool: id, inputs, rows: [outputs[0], ...others].map(row) };
+  return { tool: id, inputs, rows: [outputs[0], ...others].map(row), ...(outputs[0].off && { note: outputs[0].off }) };
 }
 
 const LABELS = { length: '身高|长度|height', weight: '体重|重量|weight', temperature: '体温|气温|temperature' };
@@ -78,7 +79,7 @@ async function understand(text, now, chinese) {
  * Answers whatever was typed or pasted. nameOf gives a tool's name in the language on screen; chinese adds 斤 and 亩 to the units
  * offered beside an answer. Resolves to:
  *   answers   [{ tool?, inputs?, rows: [{ label?, shown, exact?, kind? }], together?, detail?, note?, rewrite? }], likeliest first.
- *             rows[0] is the headline; together means every row is part of it. exact is there when shown was rounded.
+ *             note is a sentence about it, such as how far a fraction was rounded. rows[0] is the headline; together means every row is part of it. exact is there when shown was rounded.
  *   notice    why there is no answer, in place of one; open is then the tool that shows more, if any
  *   tools     tools the text names, or comes close to naming
  *   encoders  tools that will take any text at all, for text that wasn't understood

@@ -22,6 +22,7 @@ export const words = {
   language: L('Language', '语言'),
   exact: L('Exact value', '精确值'),
   more: L('More units', '更多单位'),
+  marks: L('Round to the nearest', '精确到'),
   useIn: L('Use this text in', '用这段文本'),
   findLanguage: L('Search languages', '搜索语言'),
   close: L('Close', '关闭'),

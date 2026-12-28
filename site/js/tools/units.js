@@ -1,4 +1,4 @@
-import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE } from './kit.js';
+import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE, roundTo } from './kit.js';
 
 // Units whose names every browser knows in every language, so they need no translation here.
 const KNOWN = {
@@ -6,6 +6,9 @@ const KNOWN = {
   c: 'celsius', f: 'fahrenheit', l: 'liter', ml: 'milliliter', ac: 'acre', ha: 'hectare', kmh: 'kilometer-per-hour', mph: 'mile-per-hour', ms: 'meter-per-second', fts: 'foot-per-second',
   kml: 'kilometer-per-liter', byte: 'byte', bit: 'bit', mbit: 'megabit', gbit: 'gigabit', deg: 'degree',
 };
+/** Feet and inches with a fraction, as on a ruler. It can be converted to, but not from: amounts written that way are read as feet. */
+const FEET = 'ftin';
+const feetLabel = L('Feet and inches', '英尺加英寸');
 // What goes on the scale, where our id isn't already the symbol.
 const SYMBOLS = {
   t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³',
@@ -13,7 +16,7 @@ const SYMBOLS = {
   byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
 };
-export const symbolOf = (id) => SYMBOLS[id] ?? id;
+export const symbolOf = (id) => id === FEET ? 'in' : SYMBOLS[id] ?? id;
 const unitLabel = (id, en, zh) => ({ ...L(en, zh), unit: KNOWN[id] });
 
 // unit: [id, English, Chinese, size in base units, the unit people usually want instead, other spellings]
@@ -43,7 +46,7 @@ const measures = [
     u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎'),
     u('cm', 'Centimeters', '厘米', 0.01, 'in', 'centimeter', 'centimeters', 'centimetre', '公分'),
     u('in', 'Inches', '英寸', 0.0254, 'cm', 'inch', '"', '″', '”', '寸'),
-    u('mm', 'Millimeters', '毫米', 0.001, 'in', 'millimeter', 'millimeters', 'millimetre'),
+    u('mm', 'Millimeters', '毫米', 0.001, 'ftin', 'millimeter', 'millimeters', 'millimetre'),
     u('km', 'Kilometers', '公里', 1000, 'mi', 'kilometer', 'kilometers', 'kilometre', 'kms', '千米'),
     u('mi', 'Miles', '英里', 1609.344, 'km', 'mile'),
     u('yd', 'Yards', '码', 0.9144, 'm', 'yard', 'yds'),
@@ -160,6 +163,24 @@ function feetAndInches(metres) {
   return `${metres < 0 ? '-' : ''}${Math.floor(inches / 12)} ft ${formatNumber(Math.round((inches % 12) * 100) / 100)} in`;
 }
 
+// The finest mark on the ruler: 8, 16 or 32 to the inch.
+let marks = 16;
+export const setMarks = (n) => { marks = [8, 16, 32].includes(n) ? n : 16; };
+/** Metres as the nearest mark on a ruler, saying how far off that is. Lengths too small for any mark stay in decimals. */
+function onRuler(metres) {
+  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * marks).toPrecision(12)));
+  if ((!n && metres) || Math.abs(inches) > 1e9) { const { shown, exact } = present(inches); return { shown: `${shown} in`, ...(exact && { exact: `${exact} in` }) }; }
+  const feet = Math.floor(n / marks / 12), whole = Math.floor(n / marks) % 12;
+  let above = n % marks, below = marks;
+  while (above && above % 2 === 0) { above /= 2; below /= 2; }
+  const size = [whole || !above ? whole : '', above ? `${above}/${below}` : ''].filter((x) => x !== '').join(' ');
+  const shown = `${metres < 0 ? '-' : ''}${feet ? `${feet} ft ` : ''}${size} in`;
+  const off = Number((n / marks * 25.4 - Math.abs(metres) * 1000).toFixed(9));
+  if (!off) return { shown };
+  const by = Math.abs(off) < 0.005 ? present(Math.abs(off)).shown : String(roundTo(Math.abs(off), 2));
+  return { shown, off: { ...(off > 0 ? L('{0} mm longer than the original', '比原值长 {0} 毫米') : L('{0} mm shorter than the original', '比原值短 {0} 毫米')), args: [by] } };
+}
+
 /** A size of number that is easy to take in. */
 const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 && n < 1e4; };
 /** Units that only people who read Chinese are likely to want. */
@@ -171,10 +192,11 @@ const EVERYDAY = {
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
   units: units.map((x) => option(x.id, x.label)),
+  targets: [...units.map((x) => option(x.id, x.label)), ...(id === 'length' ? [option(FEET, feetLabel)] : [])],
   pairOf: (unit) => units.find((x) => x.id === unit).pair,
   /** How two units line up on the tape: forward turns the first into the second, back the reverse. */
   scale({ unit, to }) {
-    const [a, b] = [unit, to].map((u) => units.find((x) => x.id === u));
+    const [a, b] = [unit, to].map((u) => units.find((x) => x.id === (u === FEET ? 'in' : u)));
     return { forward: (x) => b.fromBase(a.toBase(x)), back: (y) => a.fromBase(b.toBase(y)), min: min === undefined ? 0 : a.fromBase(min) };
   },
   /** The outputs worth showing beside the headline, best first. */
@@ -183,7 +205,8 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const wanted = EVERYDAY[id].map((x) => known.find((o) => o.id === x)).filter((o) => o && o !== outputs[0] && o.id !== inputs.unit)
       // Nobody counts ounces past ten pounds.
       .filter((o) => !(o.id === 'oz' && Math.abs(Number(o.value)) > 159.999));
-    const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => !o.id && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
+    if (outputs[0].id === FEET) return ['in', 'm', 'cm', 'ft'].map((x) => outputs.find((o) => o.id === x)).filter((o) => o && o.id !== inputs.unit && sensible(o));
+    const inFeet = id === 'length' && !['ft', 'in'].includes(inputs.unit) && outputs.find((o) => o.id === FEET && !/^-?0 ft/.test(o.value) && parseInt(o.value, 10) < 1000);
     const picked = wanted.filter(sensible);
     return [...(inFeet ? [inFeet] : []), ...picked, ...(picked.length < 2 ? wanted.filter((o) => !picked.includes(o)).slice(0, 2 - picked.length) : [])];
   },
@@ -203,7 +226,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
     const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
-    if (id === 'length') outputs.splice(1, 0, { label: L('Feet and inches', '英尺加英寸'), value: feetAndInches(base) });
+    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && onRuler(base)) });
     return outputs;
   },
 });
@@ -215,7 +238,7 @@ export function byImportance(tool, outputs, inputs, chinese) {
   const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = EVERYDAY[tool.id] ?? [];
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;
-    if (first.includes(o) && (!o.id || sensible(o))) return 1 + first.indexOf(o) / 10;
+    if (first.includes(o) && (o.id === FEET || sensible(o))) return 1 + first.indexOf(o) / 10;
     if (usual.includes(o.id) && Math.abs(Number(o.value)) >= 0.05) return 2;
     return sensible(o) ? 3 : usual.includes(o.id) ? 4 : 5;
   };

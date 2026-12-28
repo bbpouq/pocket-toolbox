@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
 import { getTool, runTool } from '../site/js/tools/index.js';
-import { byImportance } from '../site/js/tools/units.js';
+import { byImportance, setMarks } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
 const WINTER = Date.UTC(2026, 0, 15, 20), SUMMER = Date.UTC(2026, 6, 15, 20);
@@ -61,6 +61,20 @@ test('inches in fractions, however they are written, become millimeters', () => 
   ['5 3/8 in to cm', '厘米 13.65'], ['7 ft 5 3/8 in to m', '米 2.27'], [`5'11"`, '厘米 180.34'], ['5.375 in', '厘米 13.65'], ['1/2 ft', '米 0.152'], ['½ cup', '毫升 118.29'], ['½ cup flour', '克 60'],
   ['5-3/8', '4.625'], ['3/8', '0.375'], ['百分之十五', '没看懂。'], ['三分之', '没看懂。'], ['1/2 lb', '千克 0.227'],
 ]));
+test('millimeters become a fraction found on a ruler, saying how far off it is', async () => {
+  const both = async (text) => { const [a] = (await ask(text)).answers; return [a.rows[0].shown, a.note && zh(a.note)]; };
+  for (const [text, shown, off] of [['2400 mm', '7 ft 10 1/2 in', '比原值长 0.3 毫米'], ['10 mm', '3/8 in', '比原值短 0.48 毫米'], ['25.4 mm', '1 in'], ['2400毫米', '7 ft 10 1/2 in', '比原值长 0.3 毫米'],
+    ['304.7 mm', '1 ft 0 in', '比原值长 0.1 毫米'], ['2438 mm', '8 ft 0 in', '比原值长 0.4 毫米'], ['304.8 mm', '1 ft 0 in'], ['38.1 mm', '1 1/2 in'], ['0 mm', '0 in'], ['0.5 mm', '0.0197 in'], ['9.526 mm', '3/8 in', '比原值短 0.001 毫米']]) {
+    assert.deepEqual(await both(text), [shown, off], text);
+  }
+  for (let mm = 1; mm < 4000; mm += 0.7) assert.doesNotMatch((await both(`${mm.toFixed(1)} mm`))[0], /\b12 in|\b12 \d+\/|\b0 \d|16\/16/);
+  const [a] = (await ask('2400 mm')).answers;
+  assert.deepEqual([a.rows[1].label.en, a.rows[1].shown], ['Inches', '94.49']);
+  await table([['2400 mm to in', '英寸 94.49'], ['2400 mm to ft', '英尺 7.87'], ['180 cm', '英寸 70.87'], ['1 mm to km', '公里 0.000001']]);
+  setMarks(32); assert.deepEqual(await both('10 mm'), ['13/32 in', '比原值长 0.32 毫米']);
+  setMarks(8); assert.deepEqual(await both('2405 mm'), ['7 ft 10 5/8 in', '比原值短 1.53 毫米']);
+  setMarks(16);
+});
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
   ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],

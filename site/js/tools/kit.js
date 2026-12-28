@@ -53,7 +53,7 @@ export function formatNumber(n) {
 }
 
 /** Rounds halves away from zero as people do, though 373.15 is stored as 373.1499…. */
-const roundTo = (n, places) => Math.sign(n) * Math.round(Number((Math.abs(n) * 10 ** places).toPrecision(13))) / 10 ** places;
+export const roundTo = (n, places) => Math.sign(n) * Math.round(Number((Math.abs(n) * 10 ** places).toPrecision(13))) / 10 ** places;
 /**
  * A number as people want to read it: whole tenths for temperatures, two decimals otherwise, and three significant
  * digits below 1, where two decimals would lose too much. exact is there only when that dropped something.

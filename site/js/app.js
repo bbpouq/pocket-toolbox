@@ -10,10 +10,13 @@ import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
+import { setMarks } from './tools/units.js';
 import { createLanguageMenu } from './languages-menu.js';
 
 const main = $('main'), ask = $('ask'), stage = $('stage');
 await useLanguage(load('lang', null) ?? pickLanguage());
+
+setMarks(load('marks', 16));
 
 /** What is in each tool's fields. Kept while the page is open, never stored. */
 const memory = new Map();
