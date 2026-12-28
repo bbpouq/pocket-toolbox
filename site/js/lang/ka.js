@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "საწყისზე {0} მმ-ით გრძელი",
   "{0} mm shorter than the original": "საწყისზე {0} მმ-ით მოკლე",
   "Cubic yards": "კუბური იარდი",
-  "Travel": "მოგზაურობა",
-  "Job site": "მშენებლობა",
   "More tools": "სხვა ხელსაწყოები",
   "Saved on this device. Try it now in airplane mode.": "შენახულია ამ მოწყობილობაზე. სცადეთ ახლავე თვითმფრინავის რეჟიმში.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari-მ შეიძლება წაშალოს, თუ ერთი კვირა არ გახსნით. დასატოვებლად დაამატეთ ეკრანზე.",

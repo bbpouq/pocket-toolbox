@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm pidempi kuin alkuperäinen",
   "{0} mm shorter than the original": "{0} mm lyhyempi kuin alkuperäinen",
   "Cubic yards": "Kuutiojaardia",
-  "Travel": "Matka",
-  "Job site": "Työmaa",
   "More tools": "Lisää työkaluja",
   "Saved on this device. Try it now in airplane mode.": "Tallennettu tälle laitteelle. Kokeile nyt lentokonetilassa.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari voi poistaa sen viikon käyttämättömyyden jälkeen. Lisää se näytölle, niin se säilyy.",

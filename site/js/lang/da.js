@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm længere end originalen",
   "{0} mm shorter than the original": "{0} mm kortere end originalen",
   "Cubic yards": "Kubikyard",
-  "Travel": "Rejse",
-  "Job site": "Byggeplads",
   "More tools": "Flere værktøjer",
   "Saved on this device. Try it now in airplane mode.": "Gemt på denne enhed. Prøv det nu i flytilstand.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari kan slette det efter en uge uden besøg. Føj det til skærmen for at beholde det.",

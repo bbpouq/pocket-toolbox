@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "O {0} mm dlhšie než pôvodná hodnota",
   "{0} mm shorter than the original": "O {0} mm kratšie než pôvodná hodnota",
   "Cubic yards": "Kubické yardy",
-  "Travel": "Cestovanie",
-  "Job site": "Stavba",
   "More tools": "Ďalšie nástroje",
   "Saved on this device. Try it now in airplane mode.": "Uložené v tomto zariadení. Vyskúšajte to teraz v režime V lietadle.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari to môže po týždni bez návštevy vymazať. Pridajte si to na obrazovku, aby to zostalo.",

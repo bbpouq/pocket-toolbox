@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "Par {0} mm garāks nekā sākotnējais",
   "{0} mm shorter than the original": "Par {0} mm īsāks nekā sākotnējais",
   "Cubic yards": "Kubikjardi",
-  "Travel": "Ceļojums",
-  "Job site": "Būvlaukums",
   "More tools": "Citi rīki",
   "Saved on this device. Try it now in airplane mode.": "Saglabāts šajā ierīcē. Izmēģiniet tagad lidmašīnas režīmā.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari var to izdzēst pēc nedēļas bez apmeklējuma. Pievienojiet ekrānam, lai saglabātu.",

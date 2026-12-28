@@ -3,12 +3,7 @@ import { L } from './tools/kit.js';
 export const words = {
   brand: L('Pocket Toolbox', '口袋工具箱'),
   ask: L('Type it, paste it, convert it.', '输入或粘贴，即刻换算。'),
-  examples: {
-    travel: { en: ['95 F', '55 mph', '23 kg', '15% tip on 64'], zh: ['95 F', '55 mph', '23 kg', '$64 小费 15%'] },
-    site: { en: ['7 ft 5 3/8 in', '12 ft x 10 ft', '2400 mm'], zh: ['7 ft 5 3/8 in', '12 ft x 10 ft', '2400 mm'] },
-  },
-  travel: L('Travel', '旅行'),
-  site: L('Job site', '工地'),
+  examples: ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg'],
   moreTools: L('More tools', '更多工具'),
   saving: (...args) => ({ ...L('Saving {0} of {1}', '正在保存 {0}/{1}'), args }),
   starting: L('Checking', '检查中'),

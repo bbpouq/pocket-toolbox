@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "O {0} mm dłużej niż oryginał",
   "{0} mm shorter than the original": "O {0} mm krócej niż oryginał",
   "Cubic yards": "Jardy sześcienne",
-  "Travel": "Podróż",
-  "Job site": "Budowa",
   "More tools": "Więcej narzędzi",
   "Saved on this device. Try it now in airplane mode.": "Zapisano na tym urządzeniu. Wypróbuj teraz w trybie samolotowym.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari może to usunąć po tygodniu bez wizyty. Dodaj do ekranu, aby zachować.",

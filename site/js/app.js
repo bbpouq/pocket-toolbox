@@ -8,7 +8,7 @@ import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
-import { glyph, scenes } from './glyphs.js';
+import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
 import { createLanguageMenu } from './languages-menu.js';
@@ -35,7 +35,7 @@ function offlineTip() {
   if (!online) return h('p', { class: 'tip', role: 'status', dir: 'auto' }, t(words.nowOffline));
   if (load('tipped', false)) return null;
   return h('div', { class: 'tip', role: 'status' }, h('div', {}, h('p', { dir: 'auto' }, t(words.tryOffline)), needsScreen() && h('a', { href: '#install', dir: 'auto' }, t(words.safari))),
-    iconButton('close', words.close, () => { save('tipped', true); showHome(); main.querySelector('.scenes input:checked').focus({ preventScroll: true }); }));
+    iconButton('close', words.close, () => { save('tipped', true); showHome(); main.querySelector('.lead a').focus({ preventScroll: true }); }));
 }
 /** Safari clears a site's storage after a week without a visit, unless it is on the home screen or in the Dock. */
 const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDevice()) && /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|EdgiOS|Edg|Firefox/.test(navigator.userAgent);
@@ -49,25 +49,20 @@ function foldable(id, name, many, ...content) {
 }
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
-const scene = () => (load('scene', 'travel') === 'site' ? 'site' : 'travel');
-function scenePicker() {
-  return h('div', { class: 'segments scenes', role: 'radiogroup', 'aria-label': t(categories.units) }, Object.keys(scenes).map((id) => h('label', {},
-    h('input', { type: 'radio', name: 'scene', value: id, checked: scene() === id, onchange: () => { save('scene', id); showExamples(); showHome(); main.querySelector('.scenes input:checked').focus(); } }), h('span', {}, t(words[id])))));
-}
-/** The four big cards. Each opens on the units in its picture, unless the tool is already in use. */
-const leadCards = () => h('ul', { class: 'lead' }, scenes[scene()].map(([id, pair, start]) => h('li', {}, h('a', { href: `#${id}`, class: pair?.join('').length > 5 ? 'long' : '', onclick: () => { if (start && !memory.has(id)) memory.set(id, { ...startInputs(id), ...start }); } }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
+const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
+/** The other units, the most wanted first. */
+const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
   const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
   const inCategory = (id) => tools.filter((tool) => tool.category === id);
-  const lead = scenes[scene()].map(([id]) => id), units = inCategory('units').filter((tool) => !lead.includes(tool.id));
   const others = Object.entries(categories).filter(([id]) => id !== 'units');
   tape.show(restingTape);
   main.replaceChildren(...[
     offlineTip(),
-    h('section', { class: 'units' }, scenePicker(), leadCards(), toolLinks(scene() === 'travel' ? [...units, getTool('timezone')] : units)),
+    h('section', { class: 'units' }, h('h2', { class: 'unseen' }, t(categories.units)), leadCards(), toolLinks(nextUnits.map(getTool))),
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
     h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
@@ -129,7 +124,7 @@ document.fonts.ready.then(() => fitAsk());
 let exampleTimer;
 function showExamples() {
   clearInterval(exampleTimer);
-  const list = words.examples[scene()][currentLanguage().startsWith('zh') ? 'zh' : 'en'];
+  const list = words.examples;
   let i = 0;
   ask.placeholder = list[0];
   fitAsk();

@@ -377,42 +377,57 @@ test('the length page shows ruler fractions at the chosen mark, and remembers it
   await fresh.close();
 });
 
-test('the home page is about units, for travel or for a job site, and remembers which', async () => {
+test('the home page is about units, in an order that never changes', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
-  const cards = () => visit.locator('.lead a').evaluateAll((all) => all.map((a) => a.hash.slice(1)));
+  const tools = (list) => visit.locator(`${list} a`).evaluateAll((all) => all.map((a) => a.hash.slice(1)));
   const shown = (text) => visit.locator('main').getByText(text, { exact: true }).first().waitFor();
   await visit.goto(site.url);
   await visit.getByText('Saved on this device.', { exact: false }).waitFor();
-  assert.deepEqual(await cards(), ['temperature', 'length', 'weight', 'speed']);
-  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), '95 F');
+  for (let i = 0; i < 2; i++) {
+    assert.deepEqual(await tools('.lead'), ['length', 'weight', 'temperature', 'area']);
+    assert.deepEqual(await tools('.units .links'), ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking']);
+    // Using a tool doesn't move it.
+    await visit.goto(`${site.url}#angle`);
+    await visit.locator('.answer').waitFor();
+    await visit.goto(site.url);
+    await visit.reload();
+    await visit.locator('.lead').waitFor();
+  }
+  assert.equal(await visit.locator('.groups a[href="#timezone"]').count(), 1);
+  assert.equal(await visit.getByRole('radio').count(), 0);
   // The first screen, even with the tip showing.
-  const visible = await visit.locator('.scenes, .lead a').evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().bottom <= 844).length);
-  assert.ok(visible >= 3, `${visible} of the scene buttons and cards fit`);
+  const visible = await visit.locator('.lead a').evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().bottom <= 844).length);
+  assert.ok(visible >= 2, `${visible} cards fit`);
   assert.equal(await visit.locator('main a[href="#base64"]').isVisible(), false);
-  for (const width of [320, 390, 768, 1280]) for (const name of ['Job site', 'Travel']) {
+  for (const width of [320, 390, 768, 1280]) {
     await visit.setViewportSize({ width, height: 844 });
-    await visit.getByRole('radio', { name }).check();
-    const over = await visit.locator('.lead a').evaluateAll((all) => all.filter((a) => {
+    const over = await visit.evaluate(() => [...document.querySelectorAll('.lead a')].filter((a) => {
       const range = document.createRange(), units = [...a.querySelectorAll('b')].map((b) => { range.selectNodeContents(b); return range.getBoundingClientRect(); });
       return units[1].right > a.getBoundingClientRect().right - 6 || units[0].right > units[1].left;
     }).map((a) => a.innerText));
-    assert.deepEqual(over, [], `${width}px ${name}`);
+    assert.deepEqual(over, [], `${width}px`);
   }
   await visit.setViewportSize({ width: 390, height: 844 });
-  await visit.locator('.lead a', { hasText: 'Length' }).click();
-  await visit.waitForFunction(() => document.querySelector('.answer')?.textContent === '16.09');
-  await visit.goBack();
-  await visit.getByRole('radio', { name: 'Job site' }).check();
-  assert.deepEqual(await cards(), ['length', 'area', 'volume', 'weight']);
-  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), '7 ft 5 3/8 in');
-  const order = await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className));
-  assert.deepEqual(order, ['units', 'mine']);
+  assert.deepEqual(await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className)), ['units', 'mine']);
   await fresh.setOffline(true);
   await visit.reload();
-  assert.ok(await visit.getByRole('radio', { name: 'Job site' }).isChecked());
   for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
   await fresh.close();
+});
+
+test('the examples in the box take turns, the same in every language', async () => {
+  for (const locale of ['en-US', 'zh-CN']) {
+    const fresh = await browser.newContext({ locale });
+    const visit = await fresh.newPage();
+    await visit.clock.install();
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    const seen = [];
+    for (let i = 0; i < 4; i++) { seen.push(await visit.locator('#ask').getAttribute('placeholder')); await visit.clock.runFor(3500); }
+    assert.deepEqual(seen, ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg']);
+    await fresh.close();
+  }
 });
 
 test('the offline tip shows until it is closed, and being offline shows too', async () => {

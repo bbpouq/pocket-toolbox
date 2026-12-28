@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm pikem kui algne",
   "{0} mm shorter than the original": "{0} mm lühem kui algne",
   "Cubic yards": "Kuupjardi",
-  "Travel": "Reis",
-  "Job site": "Ehitusplats",
   "More tools": "Veel tööriistu",
   "Saved on this device. Try it now in airplane mode.": "Salvestatud sellesse seadmesse. Proovi kohe lennurežiimis.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari võib selle pärast nädalast mitteavamist kustutada. Lisa see ekraanile, et see alles jääks.",

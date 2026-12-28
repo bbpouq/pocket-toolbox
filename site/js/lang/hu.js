@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm-rel hosszabb az eredetinél",
   "{0} mm shorter than the original": "{0} mm-rel rövidebb az eredetinél",
   "Cubic yards": "Köbyard",
-  "Travel": "Utazás",
-  "Job site": "Építkezés",
   "More tools": "További eszközök",
   "Saved on this device. Try it now in airplane mode.": "Elmentve ezen az eszközön. Próbáld ki most repülőgépes módban.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "A Safari egy hét használaton kívüliség után törölheti. Add a képernyőhöz, hogy megmaradjon.",

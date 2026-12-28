@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm μεγαλύτερο από το αρχικό",
   "{0} mm shorter than the original": "{0} mm μικρότερο από το αρχικό",
   "Cubic yards": "Κυβικές γιάρδες",
-  "Travel": "Ταξίδι",
-  "Job site": "Εργοτάξιο",
   "More tools": "Άλλα εργαλεία",
   "Saved on this device. Try it now in airplane mode.": "Αποθηκεύτηκε σε αυτή τη συσκευή. Δοκιμάστε το τώρα σε λειτουργία πτήσης.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Το Safari μπορεί να το διαγράψει μετά από μια εβδομάδα χωρίς επίσκεψη. Προσθέστε το στην οθόνη για να μείνει.",

@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm ilgiau nei pradinė reikšmė",
   "{0} mm shorter than the original": "{0} mm trumpiau nei pradinė reikšmė",
   "Cubic yards": "Kubiniai jardai",
-  "Travel": "Kelionė",
-  "Job site": "Statybos",
   "More tools": "Daugiau įrankių",
   "Saved on this device. Try it now in airplane mode.": "Išsaugota šiame įrenginyje. Išbandykite dabar lėktuvo režimu.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "„Safari“ gali ištrinti po savaitės neatidarius. Pridėkite prie ekrano, kad liktų.",

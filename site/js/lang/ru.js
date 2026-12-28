@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "На {0} мм длиннее исходного",
   "{0} mm shorter than the original": "На {0} мм короче исходного",
   "Cubic yards": "Кубические ярды",
-  "Travel": "Поездка",
-  "Job site": "Стройка",
   "More tools": "Другие инструменты",
   "Saved on this device. Try it now in airplane mode.": "Сохранено на этом устройстве. Проверьте прямо сейчас в авиарежиме.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari может удалить данные после недели без посещений. Добавьте на экран, чтобы сохранить.",

@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "Əslindən {0} mm uzun",
   "{0} mm shorter than the original": "Əslindən {0} mm qısa",
   "Cubic yards": "Kub yard",
-  "Travel": "Səyahət",
-  "Job site": "Tikinti",
   "More tools": "Digər alətlər",
   "Saved on this device. Try it now in airplane mode.": "Bu cihazda saxlanıldı. İndi təyyarə rejimində yoxlayın.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Bir həftə açılmasa, Safari onu silə bilər. Qalması üçün ekrana əlavə edin.",

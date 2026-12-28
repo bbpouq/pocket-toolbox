@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "Анхныхаас {0} мм урт",
   "{0} mm shorter than the original": "Анхныхаас {0} мм богино",
   "Cubic yards": "Шоо ярд",
-  "Travel": "Аялал",
-  "Job site": "Барилга",
   "More tools": "Бусад хэрэгсэл",
   "Saved on this device. Try it now in airplane mode.": "Энэ төхөөрөмжид хадгаллаа. Одоо онгоцны горимд туршаад үзээрэй.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Долоо хоног нээхгүй бол Safari устгаж магадгүй. Үлдээхийн тулд дэлгэцдээ нэмээрэй.",

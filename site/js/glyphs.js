@@ -16,8 +16,5 @@ export function glyph(id, pair) {
   if (id === 'qr') return h('span', { class: 'glyph qr-mark', 'aria-hidden': 'true' }, QR.flatMap((row) => [...row].map((on) => h('i', { class: on === '1' ? 'on' : '' }))));
   return h('span', { class: 'glyph', 'aria-hidden': 'true', dir: 'ltr' }, [pair ?? GLYPHS[id]].flat().map((s) => h('b', {}, s)));
 }
-/** What leads the home page for each kind of day: [tool, its picture, the units it opens with]. Answers never depend on it. */
-export const scenes = {
-  travel: [['temperature'], ['length', ['mi', 'km'], { unit: 'mi', to: 'km' }], ['weight'], ['speed', ['mph', 'km/h']]],
-  site: [['length'], ['area', ['ft²', 'm²']], ['volume', ['yd³', 'm³'], { unit: 'yd3', to: 'm3' }], ['weight']],
-};
+/** The four big cards on the home page, each with its picture. */
+export const leading = [['length'], ['weight'], ['temperature'], ['area', ['ft²', 'm²']]];

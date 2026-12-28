@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "ยาวกว่าค่าเดิม {0} มม.",
   "{0} mm shorter than the original": "สั้นกว่าค่าเดิม {0} มม.",
   "Cubic yards": "ลูกบาศก์หลา",
-  "Travel": "เดินทาง",
-  "Job site": "ไซต์งาน",
   "More tools": "เครื่องมืออื่นๆ",
   "Saved on this device. Try it now in airplane mode.": "บันทึกไว้ในอุปกรณ์นี้แล้ว ลองใช้ในโหมดเครื่องบินได้เลย",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari อาจลบออกหากไม่ได้เปิดนานหนึ่งสัปดาห์ เพิ่มไว้ที่หน้าจอเพื่อเก็บไว้",

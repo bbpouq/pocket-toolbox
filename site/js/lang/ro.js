@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "Cu {0} mm mai lung decât originalul",
   "{0} mm shorter than the original": "Cu {0} mm mai scurt decât originalul",
   "Cubic yards": "Yarzi cubi",
-  "Travel": "Călătorie",
-  "Job site": "Șantier",
   "More tools": "Mai multe instrumente",
   "Saved on this device. Try it now in airplane mode.": "Salvat pe acest dispozitiv. Încearcă acum în modul avion.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari îl poate șterge după o săptămână fără vizite. Adaugă-l pe ecran ca să rămână.",

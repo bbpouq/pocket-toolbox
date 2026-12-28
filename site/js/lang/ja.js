@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "元の値より {0} mm 長い",
   "{0} mm shorter than the original": "元の値より {0} mm 短い",
   "Cubic yards": "立方ヤード",
-  "Travel": "旅行",
-  "Job site": "現場",
   "More tools": "その他のツール",
   "Saved on this device. Try it now in airplane mode.": "この端末に保存しました。機内モードで試してみてください。",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "1週間開かないと Safari が消去することがあります。画面に追加すると残せます。",

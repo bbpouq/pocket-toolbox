@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "比原值長 {0} 公釐",
   "{0} mm shorter than the original": "比原值短 {0} 公釐",
   "Cubic yards": "立方碼",
-  "Travel": "旅行",
-  "Job site": "工地",
   "More tools": "更多工具",
   "Saved on this device. Try it now in airplane mode.": "已存到這台裝置。現在開飛航模式試試。",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari 可能會在一週沒開啟後清除它。加入螢幕就能保留。",

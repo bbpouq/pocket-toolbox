@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "Dài hơn giá trị gốc {0} mm",
   "{0} mm shorter than the original": "Ngắn hơn giá trị gốc {0} mm",
   "Cubic yards": "Yard khối",
-  "Travel": "Du lịch",
-  "Job site": "Công trường",
   "More tools": "Công cụ khác",
   "Saved on this device. Try it now in airplane mode.": "Đã lưu trên thiết bị này. Hãy thử ngay ở chế độ máy bay.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari có thể xóa sau một tuần không mở. Thêm vào màn hình để giữ lại.",

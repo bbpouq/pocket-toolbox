@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "ארוך מהמקור ב־{0} מ״מ",
   "{0} mm shorter than the original": "קצר מהמקור ב־{0} מ״מ",
   "Cubic yards": "יארד מעוקב",
-  "Travel": "נסיעות",
-  "Job site": "אתר בנייה",
   "More tools": "כלים נוספים",
   "Saved on this device. Try it now in airplane mode.": "נשמר במכשיר הזה. נסו עכשיו במצב טיסה.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari עשוי למחוק את זה אחרי שבוע ללא ביקור. הוסיפו למסך כדי לשמור.",

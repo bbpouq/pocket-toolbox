@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm lebih panjang dari aslinya",
   "{0} mm shorter than the original": "{0} mm lebih pendek dari aslinya",
   "Cubic yards": "Yard kubik",
-  "Travel": "Perjalanan",
-  "Job site": "Proyek bangunan",
   "More tools": "Alat lainnya",
   "Saved on this device. Try it now in airplane mode.": "Tersimpan di perangkat ini. Coba sekarang dalam mode pesawat.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari dapat menghapusnya setelah seminggu tidak dibuka. Tambahkan ke layar agar tetap ada.",

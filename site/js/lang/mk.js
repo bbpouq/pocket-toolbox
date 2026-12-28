@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} мм подолго од оригиналот",
   "{0} mm shorter than the original": "{0} мм пократко од оригиналот",
   "Cubic yards": "Кубни јарди",
-  "Travel": "Патување",
-  "Job site": "Градилиште",
   "More tools": "Повеќе алатки",
   "Saved on this device. Try it now in airplane mode.": "Зачувано на овој уред. Пробајте сега во авионски режим.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari може да го избрише по една недела без посета. Додајте го на екранот за да остане.",

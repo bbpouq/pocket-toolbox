@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "ከዋናው በ{0} ሚሜ ይረዝማል",
   "{0} mm shorter than the original": "ከዋናው በ{0} ሚሜ ያጥራል",
   "Cubic yards": "ኪዩቢክ ያርድ",
-  "Travel": "ጉዞ",
-  "Job site": "የግንባታ ቦታ",
   "More tools": "ተጨማሪ መሣሪያዎች",
   "Saved on this device. Try it now in airplane mode.": "በዚህ መሣሪያ ላይ ተቀምጧል። አሁን በአውሮፕላን ሁነታ ይሞክሩት።",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "ለአንድ ሳምንት ካልተከፈተ Safari ሊያጠፋው ይችላል። እንዲቆይ ወደ ማያ ገጽዎ ያክሉት።",

@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "{0} mm mas mahaba sa orihinal",
   "{0} mm shorter than the original": "{0} mm mas maikli sa orihinal",
   "Cubic yards": "Kubiko yarda",
-  "Travel": "Biyahe",
-  "Job site": "Konstruksyon",
   "More tools": "Iba pang tool",
   "Saved on this device. Try it now in airplane mode.": "Naka-save sa device na ito. Subukan ngayon sa airplane mode.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Maaaring burahin ito ng Safari kapag isang linggong hindi binuksan. Idagdag sa screen para manatili.",

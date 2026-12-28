@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "মূল মানের চেয়ে {0} মিমি লম্বা",
   "{0} mm shorter than the original": "মূল মানের চেয়ে {0} মিমি ছোট",
   "Cubic yards": "ঘন গজ",
-  "Travel": "ভ্রমণ",
-  "Job site": "নির্মাণস্থল",
   "More tools": "আরও টুল",
   "Saved on this device. Try it now in airplane mode.": "এই ডিভাইসে সংরক্ষিত। এখনই বিমান মোডে পরীক্ষা করুন।",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "এক সপ্তাহ না খুললে Safari এটি মুছে ফেলতে পারে। রাখতে চাইলে স্ক্রিনে যোগ করুন।",

@@ -29,8 +29,6 @@ export default {
   "{0} mm longer than the original": "اصل سے {0} ملی میٹر لمبا",
   "{0} mm shorter than the original": "اصل سے {0} ملی میٹر چھوٹا",
   "Cubic yards": "مکعب گز",
-  "Travel": "سفر",
-  "Job site": "تعمیراتی جگہ",
   "More tools": "مزید ٹولز",
   "Saved on this device. Try it now in airplane mode.": "اس ڈیوائس پر محفوظ ہے۔ ابھی ہوائی جہاز موڈ میں آزمائیں۔",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "ایک ہفتہ نہ کھولنے پر Safari اسے مٹا سکتا ہے۔ برقرار رکھنے کے لیے اسے اپنی اسکرین پر شامل کریں۔",
