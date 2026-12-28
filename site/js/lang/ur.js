@@ -46,6 +46,8 @@ export default {
   "Reload": "دوبارہ لوڈ کریں",
   "Make a QR code": "QR کوڈ بنائیں",
   "Add to your screen as an app": "اسکرین پر بطور ایپ شامل کریں",
+  "Set the ruler to true size": "پیمانے کو اصل سائز پر لائیں",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "بینک کارڈ کی چھوٹی طرف کو بائیں کنارے سے شروع کر کے خانے پر رکھیں۔ سلائیڈر کو ہلائیں جب تک خانہ کارڈ جتنا چوڑا نہ ہو جائے۔",
   "Your device": "آپ کی ڈیوائس",
   "Install now": "ابھی انسٹال کریں",
   "Language": "زبان",

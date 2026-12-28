@@ -46,6 +46,8 @@ export default {
   "Reload": "Lataa uudelleen",
   "Make a QR code": "Luo QR-koodi",
   "Add to your screen as an app": "Lisää näytölle sovelluksena",
+  "Set the ruler to true size": "Säädä viivain oikeaan kokoon",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Aseta pankkikortin lyhyt sivu ruutua vasten vasemmasta reunasta alkaen. Siirrä liukusäädintä, kunnes ruutu on kortin levyinen.",
   "Your device": "Laitteesi",
   "Install now": "Asenna nyt",
   "Language": "Kieli",

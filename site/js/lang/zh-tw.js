@@ -46,6 +46,8 @@ export default {
   "Reload": "重新載入",
   "Make a QR code": "產生 QR 碼",
   "Add to your screen as an app": "以 App 形式加入螢幕",
+  "Set the ruler to true size": "校準尺的實際大小",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "把銀行卡的短邊貼著方框，左邊對齊。移動滑桿，直到方框和卡片一樣寬。",
   "Your device": "你的裝置",
   "Install now": "立即安裝",
   "Language": "語言",

@@ -123,8 +123,10 @@ p.tip { padding-block: 12px; }
 .qr-mark { display: grid; grid-template-columns: repeat(7, 4px); grid-auto-rows: 4px; }
 .qr-mark .on { background: currentColor; }
 .foot { padding-top: 4px; }
-.foot a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--quiet); }
-.foot a:hover { color: var(--ink); }
+.foot { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.foot button { padding: 0; background: none; border: 0; }
+.foot a, .foot button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--quiet); }
+.foot a:hover, .foot button:hover { color: var(--ink); }
 
 /* Answers */
 .copyable { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .3em; max-width: 100%; padding: 0; background: none; border: 0; text-align: start; line-height: 1.15; }
@@ -293,6 +295,13 @@ pre .cut { background: var(--cut); }
 .panel summary { padding-block: 10px; font-weight: 700; cursor: pointer; }
 .panel .guide { padding-top: 10px; }
 .panel .steps li { font-size: 18px; }
+
+/* Ruler setup: the box starts at the very edge of the window, because a card is nearly as wide as a phone. */
+#ruler-setup { width: min(560px, 100%); max-width: 100%; padding-inline: 0; border-radius: 0; }
+#ruler-setup > header, #ruler-setup > p { padding-inline: 20px; margin-inline: 0; }
+#ruler-setup .card { height: 190px; background: var(--tape); direction: ltr; margin-inline: 0; }
+[dir="rtl"] #ruler-setup .card { margin-right: auto; }
+#ruler-setup input { display: block; width: calc(100% - 40px); height: 44px; margin-inline: 20px; accent-color: light-dark(#1a1914, #ffc917); direction: ltr; }
 
 /* Language menu */
 #languages { display: none; flex-direction: column; height: min(640px, calc(100dvh - 32px)); overflow: hidden; }

@@ -46,6 +46,8 @@ export default {
   "Reload": "Neu laden",
   "Make a QR code": "QR-Code erstellen",
   "Add to your screen as an app": "Als App zum Bildschirm hinzufügen",
+  "Set the ruler to true size": "Lineal auf echte Größe einstellen",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Halte die kurze Seite einer Bankkarte an das Feld, beginnend am linken Rand. Bewege den Regler, bis das Feld genauso breit wie die Karte ist.",
   "Your device": "Dein Gerät",
   "Install now": "Jetzt installieren",
   "Language": "Sprache",

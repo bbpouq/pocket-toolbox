@@ -46,6 +46,8 @@ export default {
   "Reload": "再読み込み",
   "Make a QR code": "QRコードを作成",
   "Add to your screen as an app": "アプリとして画面に追加",
+  "Set the ruler to true size": "定規を実寸に合わせる",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "銀行カードの短い辺を、左端に合わせて枠に当ててください。枠がカードと同じ幅になるまでスライダーを動かします。",
   "Your device": "お使いの端末",
   "Install now": "今すぐインストール",
   "Language": "言語",

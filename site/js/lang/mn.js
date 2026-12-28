@@ -46,6 +46,8 @@ export default {
   "Reload": "Дахин ачаалах",
   "Make a QR code": "QR код үүсгэх",
   "Add to your screen as an app": "Дэлгэцэд апп болгож нэмэх",
+  "Set the ruler to true size": "Шугамыг бодит хэмжээнд тохируулах",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Банкны картын богино талыг зүүн захаас эхлүүлэн хүрээнд тааруулна уу. Хүрээ карттай ижил өргөн болтол гулсуулагчийг хөдөлгөнө үү.",
   "Your device": "Таны төхөөрөмж",
   "Install now": "Одоо суулгах",
   "Language": "Хэл",

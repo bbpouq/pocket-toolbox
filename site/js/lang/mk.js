@@ -46,6 +46,8 @@ export default {
   "Reload": "Освежи",
   "Make a QR code": "Направи QR-код",
   "Add to your screen as an app": "Додај на екранот како апликација",
+  "Set the ruler to true size": "Постави го линијарот на вистинска големина",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Прислонете ја кратката страна на банкарска картичка до рамката, од левиот раб. Движете го лизгачот додека рамката не стане широка колку картичката.",
   "Your device": "Твојот уред",
   "Install now": "Инсталирај сега",
   "Language": "Јазик",

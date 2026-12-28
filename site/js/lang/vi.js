@@ -46,6 +46,8 @@ export default {
   "Reload": "Tải lại",
   "Make a QR code": "Tạo mã QR",
   "Add to your screen as an app": "Thêm vào màn hình như ứng dụng",
+  "Set the ruler to true size": "Chỉnh thước về kích thước thật",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Áp cạnh ngắn của thẻ ngân hàng vào khung, bắt đầu từ mép trái. Di chuyển thanh trượt cho đến khi khung rộng bằng thẻ.",
   "Your device": "Thiết bị của bạn",
   "Install now": "Cài đặt ngay",
   "Language": "Ngôn ngữ",

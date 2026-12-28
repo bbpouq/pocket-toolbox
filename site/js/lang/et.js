@@ -46,6 +46,8 @@ export default {
   "Reload": "Laadi uuesti",
   "Make a QR code": "Loo QR-kood",
   "Add to your screen as an app": "Lisa ekraanile rakendusena",
+  "Set the ruler to true size": "Sea joonlaud õigesse mõõtu",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Aseta pangakaardi lühem külg vastu kasti, alates vasakust servast. Liiguta liugurit, kuni kast on kaardi laiune.",
   "Your device": "Sinu seade",
   "Install now": "Paigalda kohe",
   "Language": "Keel",

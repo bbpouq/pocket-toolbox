@@ -46,6 +46,8 @@ export default {
   "Reload": "I-reload",
   "Make a QR code": "Gumawa ng QR code",
   "Add to your screen as an app": "Idagdag sa screen bilang app",
+  "Set the ruler to true size": "Itugma ang ruler sa tunay na sukat",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Itapat ang maikling gilid ng bank card sa kahon, mula sa kaliwang gilid. Galawin ang slider hanggang kasinlapad ng card ang kahon.",
   "Your device": "Ang iyong device",
   "Install now": "I-install ngayon",
   "Language": "Wika",

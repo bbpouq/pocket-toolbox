@@ -37,13 +37,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 41 tools are saved on this device: 89 of 89 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 41 tools are saved on this device: 90 of 90 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 88 of 89 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 89 of 90 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('89 of 89 files', { exact: false }).waitFor();
+  await panel.getByText('90 of 90 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -67,8 +67,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('89 of 89 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 89$/.test(s)));
+  await visit.getByRole('dialog').getByText('90 of 90 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 90$/.test(s)));
   await fresh.close();
 });
 
@@ -183,6 +183,30 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await type('{"a":1,}', 'Extra comma at character 7.');
   assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
   await phone.close();
+});
+
+test('the tape at rest is true to size, and a bank card can set it', async () => {
+  const inch = (visit) => visit.evaluate(() => { const x = (n) => { const el = [...document.querySelectorAll('#scale text')].find((y) => y.textContent === n); return el.getBBox().x; }; return x('1') - x('0'); });
+  for (const [userAgent, viewport, deviceScaleFactor, expected] of [[IPHONE, { width: 390, height: 844 }, 3, 153], [IPHONE, { width: 375, height: 667 }, 2, 163], [ANDROID, { width: 412, height: 915 }, 2.6, 160]]) {
+    const phone = await browser.newContext({ locale: 'en-US', userAgent, viewport, screen: viewport, deviceScaleFactor });
+    const visit = await phone.newPage();
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    assert.ok(Math.abs(await inch(visit) - expected) < 1.5, `${await inch(visit)} for ${expected}`);
+    assert.ok(await visit.evaluate(() => { const b = document.querySelector('#set-ruler').getBoundingClientRect(), i = document.querySelector('#set-ruler svg').getBoundingClientRect(); return i.top >= b.top && i.bottom <= b.bottom && i.left >= b.left && i.right <= b.right; }), 'its icon sits in the button');
+    await visit.getByRole('button', { name: 'Set the ruler to true size' }).click();
+    const card = await visit.locator('.card').boundingBox();
+    assert.equal(card.x, 0);
+    assert.ok(Math.abs(card.width - expected * 53.98 / 25.4) < 1.5);
+    await visit.getByRole('slider').fill('140');
+    assert.ok(Math.abs((await visit.locator('.card').boundingBox()).width - 140 * 53.98 / 25.4) < 1);
+    await visit.locator('#ruler-setup').getByRole('button', { name: 'Close' }).click();
+    await visit.reload();
+    await visit.locator('.lead').waitFor();
+    assert.ok(Math.abs(await inch(visit) - 140) < 1.5);
+    assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), viewport.width);
+    await phone.close();
+  }
 });
 
 test('numbers on the tape never overlap, and letters in the box are not cut off below', async () => {

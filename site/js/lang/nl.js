@@ -46,6 +46,8 @@ export default {
   "Reload": "Herladen",
   "Make a QR code": "QR-code maken",
   "Add to your screen as an app": "Als app op je scherm zetten",
+  "Set the ruler to true size": "Liniaal op ware grootte instellen",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Houd de korte kant van een bankpas tegen het vak, vanaf de linkerrand. Verschuif de regelaar tot het vak even breed is als de pas.",
   "Your device": "Je apparaat",
   "Install now": "Nu installeren",
   "Language": "Taal",

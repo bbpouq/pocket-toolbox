@@ -46,6 +46,8 @@ export default {
   "Reload": "Обновить",
   "Make a QR code": "Создать QR-код",
   "Add to your screen as an app": "Добавить на экран как приложение",
+  "Set the ruler to true size": "Настроить реальный размер линейки",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Приложите короткую сторону банковской карты к рамке, начиная от левого края. Двигайте ползунок, пока рамка не станет такой же ширины, как карта.",
   "Your device": "Ваше устройство",
   "Install now": "Установить",
   "Language": "Язык",

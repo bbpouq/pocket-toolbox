@@ -46,6 +46,8 @@ export default {
   "Reload": "გადატვირთვა",
   "Make a QR code": "QR კოდის შექმნა",
   "Add to your screen as an app": "ეკრანზე აპად დამატება",
+  "Set the ruler to true size": "სახაზავის რეალურ ზომაზე დაყენება",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "საბანკო ბარათის მოკლე მხარე მიადეთ ჩარჩოს მარცხენა კიდიდან. ამოძრავეთ სლაიდერი, სანამ ჩარჩო ბარათის სიგანის არ გახდება.",
   "Your device": "შენი მოწყობილობა",
   "Install now": "დაინსტალირება",
   "Language": "ენა",

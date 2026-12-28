@@ -46,6 +46,8 @@ export default {
   "Reload": "Ringarko",
   "Make a QR code": "Krijo një kod QR",
   "Add to your screen as an app": "Shto në ekran si aplikacion",
+  "Set the ruler to true size": "Rregullo vizoren në madhësi reale",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Vendosni anën e shkurtër të një karte bankare mbi kutinë, nga skaji i majtë. Lëvizni rrëshqitësin derisa kutia të jetë sa gjerësia e kartës.",
   "Your device": "Pajisja jote",
   "Install now": "Instalo tani",
   "Language": "Gjuha",

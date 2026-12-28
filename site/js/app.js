@@ -9,6 +9,7 @@ import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
+import { openRulerSetup, pixelsPerInch } from './ruler.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
@@ -26,7 +27,7 @@ const inputsOf = (id) => { if (!memory.has(id)) memory.set(id, startInputs(id));
 /** Whatever is on screen decides what pulling the tape does. */
 let pulled = () => {};
 const tape = createTape($('scale'), (value) => pulled(value));
-const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
+const restingTape = { value: 0, resting: true, inch: pixelsPerInch, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
 /** Told once the app is first saved, until it is closed. While offline, a line saying all is well. */
@@ -70,7 +71,8 @@ function showHome() {
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
     h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
       h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))))),
-    !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
+    h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
+      h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
   ].filter(Boolean));
 }
 
@@ -363,7 +365,7 @@ function drawOffline() {
   if (hadFocus) $('panel').querySelector('button').focus();
 }
 $('status').addEventListener('click', () => { $('panel').showModal(); offline.check(); });
-$('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
+for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).close(); });
 
 /* Page */
 /**

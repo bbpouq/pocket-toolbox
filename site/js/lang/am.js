@@ -46,6 +46,8 @@ export default {
   "Reload": "እንደገና ጫን",
   "Make a QR code": "የQR ኮድ ፍጠር",
   "Add to your screen as an app": "እንደ መተግበሪያ ወደ ማያ ገጽ አክል",
+  "Set the ruler to true size": "ማስመሪያውን በትክክለኛ መጠን ያስተካክሉ",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "የባንክ ካርድ አጭሩን ጎን ከግራ ጠርዝ ጀምሮ በሳጥኑ ላይ ያስጠጉ። ሳጥኑ የካርዱን ያህል ስፋት እስኪኖረው ተንሸራታቹን ያንቀሳቅሱ።",
   "Your device": "የእርስዎ መሣሪያ",
   "Install now": "አሁን ጫን",
   "Language": "ቋንቋ",

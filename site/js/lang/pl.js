@@ -46,6 +46,8 @@ export default {
   "Reload": "Odśwież",
   "Make a QR code": "Utwórz kod QR",
   "Add to your screen as an app": "Dodaj do ekranu jako aplikację",
+  "Set the ruler to true size": "Ustaw linijkę w rzeczywistym rozmiarze",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Przyłóż krótszy bok karty bankowej do ramki, zaczynając od lewej krawędzi. Przesuwaj suwak, aż ramka będzie tak szeroka jak karta.",
   "Your device": "Twoje urządzenie",
   "Install now": "Zainstaluj teraz",
   "Language": "Język",

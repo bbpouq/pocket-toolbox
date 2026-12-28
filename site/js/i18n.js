@@ -35,6 +35,8 @@ export const words = {
   close: L('Close', '关闭'),
   clear: L('Clear', '清空'),
   install: L('Add to your screen as an app', '添加到屏幕，像 App 一样使用'),
+  ruler: L('Set the ruler to true size', '校准尺子的实际大小'),
+  rulerHow: L('Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.', '把银行卡的短边贴着方框，左边对齐。移动滑块，直到方框和卡片一样宽。'),
   device: L('Your device', '你的设备'),
   installNow: L('Install now', '立即安装'),
   installed: L('It’s installed. Look for the yellow icon on your screen.', '已安装，请在屏幕上找到黄色图标。'),

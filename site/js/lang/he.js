@@ -46,6 +46,8 @@ export default {
   "Reload": "טעינה מחדש",
   "Make a QR code": "יצירת קוד QR",
   "Add to your screen as an app": "הוספה למסך כאפליקציה",
+  "Set the ruler to true size": "כוונון הסרגל לגודל אמיתי",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "הצמידו את הצד הקצר של כרטיס בנק לתיבה, החל מהקצה השמאלי. הזיזו את המחוון עד שהתיבה ברוחב הכרטיס.",
   "Your device": "המכשיר שלך",
   "Install now": "התקנה",
   "Language": "שפה",

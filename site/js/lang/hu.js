@@ -46,6 +46,8 @@ export default {
   "Reload": "Újratöltés",
   "Make a QR code": "QR-kód készítése",
   "Add to your screen as an app": "Hozzáadás a képernyőhöz appként",
+  "Set the ruler to true size": "Vonalzó beállítása valódi méretre",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Illeszd egy bankkártya rövid oldalát a dobozhoz a bal széltől kezdve. Mozgasd a csúszkát, amíg a doboz olyan széles nem lesz, mint a kártya.",
   "Your device": "A készüléked",
   "Install now": "Telepítés most",
   "Language": "Nyelv",

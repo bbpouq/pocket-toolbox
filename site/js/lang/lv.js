@@ -46,6 +46,8 @@ export default {
   "Reload": "Pārlādēt",
   "Make a QR code": "Izveidot QR kodu",
   "Add to your screen as an app": "Pievienot ekrānam kā lietotni",
+  "Set the ruler to true size": "Iestatīt lineālu īstajā izmērā",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Pielieciet bankas kartes īso malu pie lodziņa no kreisās malas. Bīdiet slīdni, līdz lodziņš ir tikpat plats kā karte.",
   "Your device": "Tava ierīce",
   "Install now": "Instalēt tagad",
   "Language": "Valoda",

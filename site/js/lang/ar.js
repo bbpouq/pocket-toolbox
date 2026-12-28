@@ -46,6 +46,8 @@ export default {
   "Reload": "إعادة التحميل",
   "Make a QR code": "إنشاء رمز QR",
   "Add to your screen as an app": "إضافة إلى الشاشة كتطبيق",
+  "Set the ruler to true size": "ضبط المسطرة على الحجم الحقيقي",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "ضع الجانب القصير لبطاقة مصرفية على المربع بدءًا من الحافة اليسرى. حرّك المؤشر حتى يصبح عرض المربع مثل البطاقة.",
   "Your device": "جهازك",
   "Install now": "التثبيت الآن",
   "Language": "اللغة",

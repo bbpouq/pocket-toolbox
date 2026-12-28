@@ -46,6 +46,8 @@ export default {
   "Reload": "새로고침",
   "Make a QR code": "QR 코드 만들기",
   "Add to your screen as an app": "화면에 앱으로 추가",
+  "Set the ruler to true size": "자를 실제 크기에 맞추기",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "은행 카드의 짧은 변을 왼쪽 끝에 맞춰 상자에 대세요. 상자가 카드와 같은 너비가 될 때까지 슬라이더를 움직이세요.",
   "Your device": "사용 중인 기기",
   "Install now": "지금 설치",
   "Language": "언어",

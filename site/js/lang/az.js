@@ -46,6 +46,8 @@ export default {
   "Reload": "Yenilə",
   "Make a QR code": "QR kod yarat",
   "Add to your screen as an app": "Ekrana tətbiq kimi əlavə et",
+  "Set the ruler to true size": "Xətkeşi real ölçüyə gətir",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Bank kartının qısa tərəfini sol kənardan başlayaraq çərçivəyə söykəyin. Çərçivə kartla eyni enə gələnə qədər sürgünü çəkin.",
   "Your device": "Cihazınız",
   "Install now": "İndi quraşdır",
   "Language": "Dil",

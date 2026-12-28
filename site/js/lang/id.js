@@ -46,6 +46,8 @@ export default {
   "Reload": "Muat ulang",
   "Make a QR code": "Buat kode QR",
   "Add to your screen as an app": "Tambahkan ke layar sebagai aplikasi",
+  "Set the ruler to true size": "Atur penggaris ke ukuran asli",
+  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Tempelkan sisi pendek kartu bank pada kotak, mulai dari tepi kiri. Geser penggeser sampai lebar kotak sama dengan kartu.",
   "Your device": "Perangkat Anda",
   "Install now": "Instal sekarang",
   "Language": "Bahasa",

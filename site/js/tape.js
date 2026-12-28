@@ -51,8 +51,8 @@ export function createTape(svg, onDrag) {
     const main = drag?.main ?? (resting ? { step: 1, parts: 8 } : nice(Math.max(Math.abs(value), 1e-6) / 10));
     if (value === 0 && !drag && !resting) Object.assign(main, { step: 1, parts: 10 });
     state.main = main;
-    // At rest it is a real tape: one CSS inch is 96 pixels.
-    const perUnit = (resting ? 96 : MAJOR) / main.step, middle = resting ? 0 : width / 2;
+    // At rest it is a real tape: an inch on it is an inch.
+    const perUnit = (resting ? state.inch() : MAJOR) / main.step, middle = resting ? 0 : width / 2;
     state.perUnit = perUnit;
     const place = (x) => middle + (x - value) * perUnit;
     const amount = (x) => Math.max(value + (x - middle) / perUnit, scale.min);
@@ -81,7 +81,7 @@ export function createTape(svg, onDrag) {
   addEventListener('resize', draw);
 
   return {
-    /** state: { value, scale, symbols: [top, bottom], resting? }, or null to put the tape away. */
+    /** state: { value, scale, symbols: [top, bottom], resting?, inch? }, or null to put the tape away. inch() gives the pixels in a real inch, for a tape at rest. */
     show(next) { state = next; svg.toggleAttribute('hidden', !next); svg.classList.toggle('pull', Boolean(next && !next.resting)); draw(); },
   };
 }
