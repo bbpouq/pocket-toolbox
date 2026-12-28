@@ -383,10 +383,10 @@ test('the home page is about units, for travel or for a job site, and remembers 
   const cards = () => visit.locator('.lead a').evaluateAll((all) => all.map((a) => a.hash.slice(1)));
   const shown = (text) => visit.locator('main').getByText(text, { exact: true }).first().waitFor();
   await visit.goto(site.url);
-  await visit.locator('#status[data-state="saved"]').waitFor();
+  await visit.getByText('Saved on this device.', { exact: false }).waitFor();
   assert.deepEqual(await cards(), ['temperature', 'length', 'weight', 'speed']);
   assert.equal(await visit.locator('#ask').getAttribute('placeholder'), '95 F');
-  // The first screen.
+  // The first screen, even with the tip showing.
   const visible = await visit.locator('.scenes, .lead a').evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().bottom <= 844).length);
   assert.ok(visible >= 3, `${visible} of the scene buttons and cards fit`);
   assert.equal(await visit.locator('main a[href="#base64"]').isVisible(), false);
@@ -413,6 +413,64 @@ test('the home page is about units, for travel or for a job site, and remembers 
   assert.ok(await visit.getByRole('radio', { name: 'Job site' }).isChecked());
   for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
   await fresh.close();
+});
+
+test('the offline tip shows until it is closed, and being offline shows too', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.addInitScript(() => { navigator.storage.persist = async () => { window.kept = (window.kept ?? 0) + 1; throw new Error('no'); }; navigator.storage.persisted = async () => false; });
+  const failures = [];
+  visit.on('pageerror', (e) => failures.push(String(e)));
+  await visit.goto(site.url);
+  const tip = visit.getByText('Saved on this device. Try it now in airplane mode.');
+  await tip.waitFor();
+  await visit.waitForFunction(() => window.kept === 1);
+  assert.equal(await visit.locator('.tip a').count(), 0);
+  await visit.reload();
+  await tip.waitFor();
+  await visit.locator('.tip').getByRole('button', { name: 'Close' }).click();
+  await visit.reload();
+  await visit.locator('#status[data-state="saved"]').waitFor();
+  assert.equal(await visit.locator('.tip').count(), 0);
+  await visit.evaluate(() => scrollTo(0, 400));
+  const place = () => visit.locator('.links a[href="#angle"]').evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  const before = await place();
+  await fresh.setOffline(true);
+  await visit.locator('.tip', { hasText: 'You’re offline' }).waitFor();
+  assert.equal(await place(), before);
+  await fresh.setOffline(false);
+  await visit.waitForFunction(() => !document.querySelector('.tip'));
+  assert.equal(await place(), before);
+  assert.deepEqual(failures, []);
+  await fresh.close();
+  const phone = await browser.newContext({ locale: 'en-US', userAgent: IPHONE, viewport: { width: 390, height: 844 } });
+  const safari = await phone.newPage();
+  await safari.goto(site.url);
+  await safari.getByRole('link', { name: 'Safari may clear it', exact: false }).click();
+  await safari.getByRole('heading', { name: 'Add to your screen as an app' }).waitFor();
+  await phone.close();
+});
+
+test('when saving fails, the panel says why, and nothing claims it was saved', async () => {
+  for (const [reason, says] of [['space', 'There isn’t enough free space'], ['connection', 'The connection dropped']]) {
+    const fresh = await browser.newContext({ locale: 'en-US' });
+    const visit = await fresh.newPage();
+    await visit.goto(site.url);
+    await visit.locator('#status[data-state="saved"]').waitFor();
+    // The worker itself reports the failure, so stand in for what it says.
+    await visit.evaluate(async (why) => {
+      const cache = (await caches.keys()).find((k) => k.startsWith('pocket-toolbox-'));
+      await (await caches.open(cache)).delete('js/tools/qr.js');
+      navigator.serviceWorker.addEventListener('message', (e) => { if (e.data.saving) e.stopImmediatePropagation(); });
+      window.report = () => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { failed: why === 'space' ? 'space' : 'files' } }));
+    }, reason);
+    await visit.evaluate(() => { window.report(); });
+    if (reason === 'connection') await fresh.setOffline(true);
+    await visit.evaluate(() => { document.getElementById('status').click(); });
+    await visit.getByRole('dialog').getByText(says, { exact: false }).waitFor();
+    assert.equal(await visit.locator('#status').innerText(), 'Not saved yet');
+    await fresh.close();
+  }
 });
 
 test('a language can be found by typing its name', async () => {

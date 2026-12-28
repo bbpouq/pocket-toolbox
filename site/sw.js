@@ -18,13 +18,20 @@ const FILES = [
 ];
 
 /** Fetches files into this version's copy, telling open pages how far along it is. */
+async function tell(message) { for (const page of await self.clients.matchAll({ includeUncontrolled: true })) page.postMessage(message); }
 async function saveFiles(files, done = FILES.length - files.length) {
   const cache = await caches.open(CACHE);
-  await Promise.all(files.map(async (file) => {
-    await cache.add(new Request(file, { cache: 'reload' }));
-    done++;
-    for (const page of await self.clients.matchAll({ includeUncontrolled: true })) page.postMessage({ saving: done, total: FILES.length });
-  }));
+  try {
+    await Promise.all(files.map(async (file) => {
+      await cache.add(new Request(file, { cache: 'reload' }));
+      done++;
+      await tell({ saving: done, total: FILES.length });
+    }));
+  } catch (error) {
+    // The page can't see why saving failed, so say it.
+    await tell({ failed: error.name === 'QuotaExceededError' ? 'space' : 'files' });
+    throw error;
+  }
 }
 /** Looks inside the copy: which files are there, and how big they are. */
 async function inspect() {

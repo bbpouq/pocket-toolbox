@@ -28,6 +28,18 @@ const tape = createTape($('scale'), (value) => pulled(value));
 const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
+/** Told once the app is first saved, until it is closed. While offline, a line saying all is well. */
+function offlineTip() {
+  const { state, online } = offline.status;
+  if (state !== 'saved') return null;
+  if (!online) return h('p', { class: 'tip', role: 'status', dir: 'auto' }, t(words.nowOffline));
+  if (load('tipped', false)) return null;
+  return h('div', { class: 'tip', role: 'status' }, h('div', {}, h('p', { dir: 'auto' }, t(words.tryOffline)), needsScreen() && h('a', { href: '#install', dir: 'auto' }, t(words.safari))),
+    iconButton('close', words.close, () => { save('tipped', true); showHome(); main.querySelector('.scenes input:checked').focus({ preventScroll: true }); }));
+}
+/** Safari clears a site's storage after a week without a visit, unless it is on the home screen or in the Dock. */
+const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDevice()) && /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|EdgiOS|Edg|Firefox/.test(navigator.userAgent);
+
 const phone = matchMedia('(max-width: 760px)');
 /** A list that folds away behind its name. Whether it is open is remembered. */
 function foldable(id, name, many, ...content) {
@@ -54,6 +66,7 @@ function showHome() {
   const others = Object.entries(categories).filter(([id]) => id !== 'units');
   tape.show(restingTape);
   main.replaceChildren(...[
+    offlineTip(),
     h('section', { class: 'units' }, scenePicker(), leadCards(), toolLinks(scene() === 'travel' ? [...units, getTool('timezone')] : units)),
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
@@ -283,9 +296,19 @@ function showGuide() {
 
 /* Offline status */
 const offline = createOffline({
-  onChange: () => drawOffline(),
+  onChange: () => { drawOffline(); refreshTip(); },
   onUpdate: (accept) => toast(t(words.update), h('button', { type: 'button', onclick: accept }, t(words.reload))),
 });
+
+/** Puts the tip in or takes it out. Someone who has scrolled down keeps their place. */
+function refreshTip() {
+  const units = main.querySelector('.units');
+  if (!units) return;
+  const y = scrollY, before = units.offsetTop;
+  main.querySelector('.tip')?.remove();
+  main.prepend(...[offlineTip()].filter(Boolean));
+  if (y > 0) scrollTo(0, y + units.offsetTop - before);
+}
 
 function drawOffline() {
   const { state, online, saved, total, bytes } = offline.status;
@@ -295,7 +318,7 @@ function drawOffline() {
 
   const detail = {
     saving: words.savingLong, unavailable: words.cantSave,
-    missing: saved ? words.savedSome(saved, total) : words.savedNone,
+    missing: { space: words.noSpace, connection: words.lostConnection }[offline.status.reason] ?? (saved ? words.savedSome(saved, total) : words.savedNone),
     saved: words.savedAll(tools.length, total, Math.round(bytes / 1024)),
   }[state];
   const hadFocus = $('panel').contains(document.activeElement);
