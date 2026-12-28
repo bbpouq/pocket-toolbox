@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubikmetri",
   "Square feet": "Kvadrātpēdas",
   "Square meters": "Kvadrātmetri",
-  "More tools": "Citi rīki",
   "Suggested units": "Ieteiktās mērvienības",
   "Or did you mean": "Vai arī domājāt",
   "Other readings": "Citas nozīmes",

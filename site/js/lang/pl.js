@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metry sześcienne",
   "Square feet": "Stopy kwadratowe",
   "Square meters": "Metry kwadratowe",
-  "More tools": "Więcej narzędzi",
   "Suggested units": "Sugerowane jednostki",
   "Or did you mean": "A może chodziło o",
   "Other readings": "Inne odczytania",

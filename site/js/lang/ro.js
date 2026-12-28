@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metri cubi",
   "Square feet": "Picioare pătrate",
   "Square meters": "Metri pătrați",
-  "More tools": "Mai multe instrumente",
   "Suggested units": "Unități sugerate",
   "Or did you mean": "Sau ai vrut să spui",
   "Other readings": "Alte interpretări",

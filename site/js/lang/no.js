@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubikkmeter",
   "Square feet": "Kvadratfot",
   "Square meters": "Kvadratmeter",
-  "More tools": "Flere verktøy",
   "Suggested units": "Foreslåtte enheter",
   "Or did you mean": "Eller mente du",
   "Other readings": "Andre tolkninger",

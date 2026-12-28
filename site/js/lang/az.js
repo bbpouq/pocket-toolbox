@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubmetr",
   "Square feet": "Kvadrat fut",
   "Square meters": "Kvadratmetr",
-  "More tools": "Digər alətlər",
   "Suggested units": "Təklif olunan vahidlər",
   "Or did you mean": "Yoxsa bunu nəzərdə tuturdunuz",
   "Other readings": "Digər mənalar",

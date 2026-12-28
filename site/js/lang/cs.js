@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metry krychlové",
   "Square feet": "Čtvereční stopy",
   "Square meters": "Metry čtvereční",
-  "More tools": "Další nástroje",
   "Suggested units": "Navržené jednotky",
   "Or did you mean": "Nebo jste mysleli",
   "Other readings": "Další významy",

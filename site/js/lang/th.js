@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "ลูกบาศก์เมตร",
   "Square feet": "ตารางฟุต",
   "Square meters": "ตารางเมตร",
-  "More tools": "เครื่องมืออื่นๆ",
   "Suggested units": "หน่วยที่แนะนำ",
   "Or did you mean": "หรือคุณหมายถึง",
   "Other readings": "ความหมายอื่น",

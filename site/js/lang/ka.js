@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "კუბური მეტრი",
   "Square feet": "კვადრატული ფუტი",
   "Square meters": "კვადრატული მეტრი",
-  "More tools": "სხვა ხელსაწყოები",
   "Suggested units": "შემოთავაზებული ერთეულები",
   "Or did you mean": "ან იქნებ გულისხმობდით",
   "Other readings": "სხვა მნიშვნელობები",

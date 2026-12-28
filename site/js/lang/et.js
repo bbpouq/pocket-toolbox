@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kuupmeetrid",
   "Square feet": "Ruutjalad",
   "Square meters": "Ruutmeetrid",
-  "More tools": "Veel tööriistu",
   "Suggested units": "Soovitatud ühikud",
   "Or did you mean": "Või mõtlesite",
   "Other readings": "Muud tähendused",

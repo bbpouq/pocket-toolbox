@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubieke meter",
   "Square feet": "Vierkante voet",
   "Square meters": "Vierkante meter",
-  "More tools": "Meer tools",
   "Suggested units": "Voorgestelde eenheden",
   "Or did you mean": "Of bedoelde je",
   "Other readings": "Andere betekenissen",

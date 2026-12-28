@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metro kubiko",
   "Square feet": "Talampakang parisukat",
   "Square meters": "Metro kuwadrado",
-  "More tools": "Iba pang tool",
   "Suggested units": "Mga iminumungkahing yunit",
   "Or did you mean": "O ang ibig mong sabihin ay",
   "Other readings": "Iba pang kahulugan",

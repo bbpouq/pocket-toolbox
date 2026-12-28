@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "מטר מעוקב",
   "Square feet": "רגל מרובעת",
   "Square meters": "מטר מרובע",
-  "More tools": "כלים נוספים",
   "Suggested units": "יחידות מוצעות",
   "Or did you mean": "או שהתכוונת ל",
   "Other readings": "פירושים אחרים",

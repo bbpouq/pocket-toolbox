@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "세제곱미터",
   "Square feet": "제곱피트",
   "Square meters": "제곱미터",
-  "More tools": "도구 더 보기",
   "Suggested units": "추천 단위",
   "Or did you mean": "혹시 이것을 찾으셨나요",
   "Other readings": "다른 해석",

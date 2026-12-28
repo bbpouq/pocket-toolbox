@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kuutiometriä",
   "Square feet": "Neliöjalkaa",
   "Square meters": "Neliömetriä",
-  "More tools": "Lisää työkaluja",
   "Suggested units": "Ehdotetut yksiköt",
   "Or did you mean": "Vai tarkoititko",
   "Other readings": "Muut tulkinnat",

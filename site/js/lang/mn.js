@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Шоо метр",
   "Square feet": "Квадрат фут",
   "Square meters": "Квадрат метр",
-  "More tools": "Бусад хэрэгсэл",
   "Suggested units": "Санал болгох нэгж",
   "Or did you mean": "Эсвэл та үүнийг хэлэх гэсэн үү",
   "Other readings": "Бусад утга",

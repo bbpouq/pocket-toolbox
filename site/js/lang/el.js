@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Κυβικά μέτρα",
   "Square feet": "Τετραγωνικά πόδια",
   "Square meters": "Τετραγωνικά μέτρα",
-  "More tools": "Άλλα εργαλεία",
   "Suggested units": "Προτεινόμενες μονάδες",
   "Or did you mean": "Ή μήπως εννοείτε",
   "Other readings": "Άλλες ερμηνείες",

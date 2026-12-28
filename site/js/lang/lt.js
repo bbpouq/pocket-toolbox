@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubiniai metrai",
   "Square feet": "Kvadratinės pėdos",
   "Square meters": "Kvadratiniai metrai",
-  "More tools": "Daugiau įrankių",
   "Suggested units": "Siūlomi vienetai",
   "Or did you mean": "O gal turėjote omenyje",
   "Other readings": "Kitos reikšmės",

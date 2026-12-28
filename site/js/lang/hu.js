@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Köbméter",
   "Square feet": "Négyzetláb",
   "Square meters": "Négyzetméter",
-  "More tools": "További eszközök",
   "Suggested units": "Javasolt mértékegységek",
   "Or did you mean": "Vagy erre gondolt",
   "Other readings": "Más értelmezések",

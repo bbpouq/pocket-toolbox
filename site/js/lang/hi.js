@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "घन मीटर",
   "Square feet": "वर्ग फ़ुट",
   "Square meters": "वर्ग मीटर",
-  "More tools": "और टूल",
   "Suggested units": "सुझाई गई इकाइयाँ",
   "Or did you mean": "या आपका मतलब था",
   "Other readings": "अन्य अर्थ",

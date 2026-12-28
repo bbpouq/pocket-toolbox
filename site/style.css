@@ -97,8 +97,7 @@ p.tip { padding-block: 12px; }
 .links a:hover { box-shadow: inset 0 -3px var(--tape); }
 .units .links { margin-top: 18px; }
 .units + .mine { margin-top: 44px; }
-.more-tools { margin-top: 44px; }
-.groups { columns: 3 280px; column-gap: 28px; margin-top: 20px; }
+.groups { columns: 3 280px; column-gap: 28px; margin-top: 44px; }
 .groups section { break-inside: avoid; padding-bottom: 40px; }
 .groups .links { grid-template-columns: minmax(0, 1fr); }
 .fold { border-top: 1px solid var(--rule); }
@@ -328,8 +327,8 @@ pre .cut { background: var(--cut); }
   .lead .glyph { font-size: min(46px, 11.6vw); }
   .links { grid-template-columns: 1fr 1fr; column-gap: 12px; }
   .links a { grid-template-columns: 1fr; align-content: center; gap: 3px; padding-block: 9px; min-height: 64px; font-size: 17px; }
-  .units + .mine, .more-tools { margin-top: 28px; }
-  .groups { columns: auto; margin: 0 0 20px; padding-inline-start: 16px; }
+  .units + .mine { margin-top: 28px; }
+  .groups { columns: auto; margin: 28px 0 20px; }
   .groups .links { grid-template-columns: 1fr 1fr; }
   .title { min-height: 48px; }
   .big { height: 60px; }

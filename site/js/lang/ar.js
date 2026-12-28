@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "متر مكعب",
   "Square feet": "قدم مربعة",
   "Square meters": "متر مربع",
-  "More tools": "أدوات أخرى",
   "Suggested units": "وحدات مقترحة",
   "Or did you mean": "أو ربما تقصد",
   "Other readings": "قراءات أخرى",

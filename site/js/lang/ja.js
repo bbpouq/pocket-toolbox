@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "立方メートル",
   "Square feet": "平方フィート",
   "Square meters": "平方メートル",
-  "More tools": "その他のツール",
   "Suggested units": "おすすめの単位",
   "Or did you mean": "もしかして",
   "Other readings": "その他の読み方",

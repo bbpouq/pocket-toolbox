@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Kubični metri",
   "Square feet": "Kvadratne stope",
   "Square meters": "Kvadratni metri",
-  "More tools": "Više alata",
   "Suggested units": "Predložene jedinice",
   "Or did you mean": "Ili ste mislili",
   "Other readings": "Druga tumačenja",

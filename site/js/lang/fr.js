@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Mètres cubes",
   "Square feet": "Pieds carrés",
   "Square meters": "Mètres carrés",
-  "More tools": "Plus d’outils",
   "Suggested units": "Unités suggérées",
   "Or did you mean": "Ou vouliez-vous dire",
   "Other readings": "Autres lectures",

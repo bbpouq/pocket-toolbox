@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "立方公尺",
   "Square feet": "平方英尺",
   "Square meters": "平方公尺",
-  "More tools": "更多工具",
   "Suggested units": "建議單位",
   "Or did you mean": "或者你是指",
   "Other readings": "其他解讀",

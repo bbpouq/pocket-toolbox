@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Кубни метри",
   "Square feet": "Квадратни стапки",
   "Square meters": "Квадратни метри",
-  "More tools": "Повеќе алатки",
   "Suggested units": "Предложени единици",
   "Or did you mean": "Или мислевте на",
   "Other readings": "Други толкувања",

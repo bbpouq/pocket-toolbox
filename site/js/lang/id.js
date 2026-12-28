@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Meter kubik",
   "Square feet": "Kaki persegi",
   "Square meters": "Meter persegi",
-  "More tools": "Alat lainnya",
   "Suggested units": "Satuan yang disarankan",
   "Or did you mean": "Atau maksud Anda",
   "Other readings": "Arti lainnya",

@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metra kub",
   "Square feet": "Këmbë katrore",
   "Square meters": "Metra katrorë",
-  "More tools": "Më shumë mjete",
   "Suggested units": "Njësi të sugjeruara",
   "Or did you mean": "Apo mos deshët të thoni",
   "Other readings": "Kuptime të tjera",

@@ -43,7 +43,7 @@ function offlineTip() {
 const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDevice()) && /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|EdgiOS|Edg|Firefox/.test(navigator.userAgent);
 
 const phone = matchMedia('(max-width: 760px)');
-/** A list that folds away behind its name. Whether it is open is remembered. */
+/** On phones, a list that folds away behind its name. Whether it is open is remembered. */
 function foldable(id, name, many, ...content) {
   const isOpen = () => load('open', []).includes(id);
   return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
@@ -69,8 +69,7 @@ function showHome() {
     h('section', { class: 'units' }, h('h2', { class: 'unseen' }, t(categories.units)), leadCards(), toolLinks(nextUnits.map(getTool))),
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
-    h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
-      h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))))),
+    h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))),
     h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
       h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
   ].filter(Boolean));
@@ -378,7 +377,7 @@ for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) =
 const visits = new Map();
 history.scrollRestoration = 'manual';
 let visit = null, count = 0;
-const foldStart = () => main.querySelector('.more-tools')?.offsetTop ?? 0;
+const foldStart = () => main.querySelector('.groups')?.offsetTop ?? 0;
 
 /** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
 async function arrive() {

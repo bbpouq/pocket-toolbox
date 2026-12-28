@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Mét khối",
   "Square feet": "Feet vuông",
   "Square meters": "Mét vuông",
-  "More tools": "Công cụ khác",
   "Suggested units": "Đơn vị gợi ý",
   "Or did you mean": "Hay ý bạn là",
   "Other readings": "Cách hiểu khác",

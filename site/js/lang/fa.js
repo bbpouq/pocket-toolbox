@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "متر مکعب",
   "Square feet": "فوت مربع",
   "Square meters": "متر مربع",
-  "More tools": "ابزارهای بیشتر",
   "Suggested units": "واحدهای پیشنهادی",
   "Or did you mean": "یا منظورتان این بود",
   "Other readings": "معنی‌های دیگر",

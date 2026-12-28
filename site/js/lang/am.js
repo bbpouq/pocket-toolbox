@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "ኪዩቢክ ሜትር",
   "Square feet": "ካሬ ጫማ",
   "Square meters": "ካሬ ሜትር",
-  "More tools": "ተጨማሪ መሣሪያዎች",
   "Suggested units": "የተጠቆሙ መለኪያዎች",
   "Or did you mean": "ወይስ ይህን ማለትዎ ነበር",
   "Other readings": "ሌሎች ትርጉሞች",

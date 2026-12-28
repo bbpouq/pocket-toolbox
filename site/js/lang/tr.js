@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Metreküp",
   "Square feet": "Fit kare",
   "Square meters": "Metrekare",
-  "More tools": "Diğer araçlar",
   "Suggested units": "Önerilen birimler",
   "Or did you mean": "Yoksa şunu mu demek istediniz",
   "Other readings": "Diğer yorumlar",

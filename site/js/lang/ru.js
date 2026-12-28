@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "Кубические метры",
   "Square feet": "Квадратные футы",
   "Square meters": "Квадратные метры",
-  "More tools": "Другие инструменты",
   "Suggested units": "Предложенные единицы",
   "Or did you mean": "Или вы имели в виду",
   "Other readings": "Другие варианты",

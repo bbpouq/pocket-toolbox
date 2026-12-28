@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "مکعب میٹر",
   "Square feet": "مربع فٹ",
   "Square meters": "مربع میٹر",
-  "More tools": "مزید ٹولز",
   "Suggested units": "تجویز کردہ اکائیاں",
   "Or did you mean": "یا آپ کا مطلب تھا",
   "Other readings": "دیگر معنی",

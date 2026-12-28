@@ -34,7 +34,6 @@ export default {
   "Cubic meters": "ঘনমিটার",
   "Square feet": "বর্গফুট",
   "Square meters": "বর্গমিটার",
-  "More tools": "আরও টুল",
   "Suggested units": "প্রস্তাবিত একক",
   "Or did you mean": "নাকি আপনি বোঝাতে চেয়েছেন",
   "Other readings": "অন্যান্য অর্থ",
