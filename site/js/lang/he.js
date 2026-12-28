@@ -37,6 +37,7 @@ export default {
   "More tools": "כלים נוספים",
   "Suggested units": "יחידות מוצעות",
   "Other readings": "פירושים אחרים",
+  "The currency stays the same. No exchange rate is used.": "המטבע לא משתנה. אין שימוש בשער חליפין.",
   "Saved on this device. Try it now in airplane mode.": "נשמר במכשיר הזה. נסו עכשיו במצב טיסה.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari עשוי למחוק את זה אחרי שבוע ללא ביקור. הוסיפו למסך כדי לשמור.",
   "There isn’t enough free space on this device. Free some up, then save again.": "אין מספיק מקום פנוי במכשיר הזה. פנו מקום ושמרו שוב.",

@@ -37,6 +37,7 @@ export default {
   "More tools": "Citi rīki",
   "Suggested units": "Ieteiktās mērvienības",
   "Other readings": "Citas nozīmes",
+  "The currency stays the same. No exchange rate is used.": "Valūta nemainās. Maiņas kurss netiek izmantots.",
   "Saved on this device. Try it now in airplane mode.": "Saglabāts šajā ierīcē. Izmēģiniet tagad lidmašīnas režīmā.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari var to izdzēst pēc nedēļas bez apmeklējuma. Pievienojiet ekrānam, lai saglabātu.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Ierīcē nepietiek brīvas vietas. Atbrīvojiet vietu un saglabājiet vēlreiz.",

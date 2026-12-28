@@ -37,6 +37,7 @@ export default {
   "More tools": "Повеќе алатки",
   "Suggested units": "Предложени единици",
   "Other readings": "Други толкувања",
+  "The currency stays the same. No exchange rate is used.": "Валутата останува иста. Не се користи девизен курс.",
   "Saved on this device. Try it now in airplane mode.": "Зачувано на овој уред. Пробајте сега во авионски режим.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari може да го избрише по една недела без посета. Додајте го на екранот за да остане.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Нема доволно слободен простор на уредот. Ослободете простор и зачувајте повторно.",

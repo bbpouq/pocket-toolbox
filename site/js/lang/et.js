@@ -37,6 +37,7 @@ export default {
   "More tools": "Veel tööriistu",
   "Suggested units": "Soovitatud ühikud",
   "Other readings": "Muud tähendused",
+  "The currency stays the same. No exchange rate is used.": "Valuuta jääb samaks. Vahetuskurssi ei kasutata.",
   "Saved on this device. Try it now in airplane mode.": "Salvestatud sellesse seadmesse. Proovi kohe lennurežiimis.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari võib selle pärast nädalast mitteavamist kustutada. Lisa see ekraanile, et see alles jääks.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Seadmes pole piisavalt vaba ruumi. Vabasta ruumi ja salvesta uuesti.",

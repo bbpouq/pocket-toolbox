@@ -37,6 +37,7 @@ export default {
   "More tools": "Plus d’outils",
   "Suggested units": "Unités suggérées",
   "Other readings": "Autres lectures",
+  "The currency stays the same. No exchange rate is used.": "La devise reste la même. Aucun taux de change n’est utilisé.",
   "Saved on this device. Try it now in airplane mode.": "Enregistré sur cet appareil. Essayez maintenant en mode avion.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari peut l’effacer après une semaine sans visite. Ajoutez-le à votre écran pour le garder.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Il n’y a pas assez d’espace libre sur cet appareil. Libérez-en, puis réenregistrez.",

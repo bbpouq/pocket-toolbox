@@ -7,12 +7,14 @@ import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
 import { readClock } from './clock.js';
 import { addLengths } from './lengths.js';
+import { readPrice } from './price.js';
 import { readSize } from './size.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
 
 export const notices = {
   unknown: L('Didn’t understand that.', '没看懂。'),
   money: L('This app works offline, so it can’t look up exchange rates.', '本应用离线运行，无法查询汇率。'),
+  currency: L('The currency stays the same. No exchange rate is used.', '货币不变，没有换算汇率。'),
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
 
@@ -46,6 +48,8 @@ async function understand(text, now, chinese) {
       rows: [{ label: L('Tip', '小费'), shown: tip }, { label: L('Total', '总额'), shown: total }],
     }));
   }
+  const price = readPrice(s);
+  if (price) return [{ rows: [{ label: L(...price.label), shown: price.shown }], note: notices.currency }];
   if (isMoney(s)) return { notice: notices.money };
 
   const size = readSize(text);

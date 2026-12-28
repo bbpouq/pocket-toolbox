@@ -37,6 +37,7 @@ export default {
   "More tools": "Mai multe instrumente",
   "Suggested units": "Unități sugerate",
   "Other readings": "Alte interpretări",
+  "The currency stays the same. No exchange rate is used.": "Moneda rămâne aceeași. Nu se folosește niciun curs valutar.",
   "Saved on this device. Try it now in airplane mode.": "Salvat pe acest dispozitiv. Încearcă acum în modul avion.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari îl poate șterge după o săptămână fără vizite. Adaugă-l pe ecran ca să rămână.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Nu este suficient spațiu liber pe acest dispozitiv. Eliberează spațiu și salvează din nou.",

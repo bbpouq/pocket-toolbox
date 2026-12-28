@@ -37,6 +37,7 @@ export default {
   "More tools": "Më shumë mjete",
   "Suggested units": "Njësi të sugjeruara",
   "Other readings": "Kuptime të tjera",
+  "The currency stays the same. No exchange rate is used.": "Monedha mbetet e njëjtë. Nuk përdoret kurs këmbimi.",
   "Saved on this device. Try it now in airplane mode.": "U ruajt në këtë pajisje. Provojeni tani në modalitetin e aeroplanit.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari mund ta fshijë pas një jave pa e hapur. Shtojeni në ekran që të mbetet.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Nuk ka hapësirë të lirë të mjaftueshme në pajisje. Lironi hapësirë dhe ruajeni përsëri.",

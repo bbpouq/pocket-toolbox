@@ -37,6 +37,7 @@ export default {
   "More tools": "Lagi alat",
   "Suggested units": "Unit yang dicadangkan",
   "Other readings": "Maksud lain",
+  "The currency stays the same. No exchange rate is used.": "Mata wang kekal sama. Tiada kadar tukaran digunakan.",
   "Saved on this device. Try it now in airplane mode.": "Disimpan pada peranti ini. Cuba sekarang dalam mod pesawat.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari mungkin memadamkannya selepas seminggu tidak dibuka. Tambah pada skrin untuk menyimpannya.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Ruang kosong pada peranti ini tidak mencukupi. Kosongkan sedikit ruang, kemudian simpan semula.",

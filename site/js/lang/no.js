@@ -37,6 +37,7 @@ export default {
   "More tools": "Flere verktøy",
   "Suggested units": "Foreslåtte enheter",
   "Other readings": "Andre tolkninger",
+  "The currency stays the same. No exchange rate is used.": "Valutaen er den samme. Ingen valutakurs brukes.",
   "Saved on this device. Try it now in airplane mode.": "Lagret på denne enheten. Prøv nå i flymodus.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari kan slette det etter en uke uten besøk. Legg det til på skjermen for å beholde det.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Det er ikke nok ledig plass på enheten. Frigjør plass og lagre på nytt.",

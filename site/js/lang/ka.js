@@ -37,6 +37,7 @@ export default {
   "More tools": "სხვა ხელსაწყოები",
   "Suggested units": "შემოთავაზებული ერთეულები",
   "Other readings": "სხვა მნიშვნელობები",
+  "The currency stays the same. No exchange rate is used.": "ვალუტა არ იცვლება. გაცვლითი კურსი არ გამოიყენება.",
   "Saved on this device. Try it now in airplane mode.": "შენახულია ამ მოწყობილობაზე. სცადეთ ახლავე თვითმფრინავის რეჟიმში.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari-მ შეიძლება წაშალოს, თუ ერთი კვირა არ გახსნით. დასატოვებლად დაამატეთ ეკრანზე.",
   "There isn’t enough free space on this device. Free some up, then save again.": "მოწყობილობაზე საკმარისი თავისუფალი ადგილი არ არის. გაათავისუფლეთ ადგილი და ხელახლა შეინახეთ.",

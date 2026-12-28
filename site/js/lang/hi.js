@@ -37,6 +37,7 @@ export default {
   "More tools": "और टूल",
   "Suggested units": "सुझाई गई इकाइयाँ",
   "Other readings": "अन्य अर्थ",
+  "The currency stays the same. No exchange rate is used.": "मुद्रा वही रहती है। कोई विनिमय दर इस्तेमाल नहीं होती।",
   "Saved on this device. Try it now in airplane mode.": "इस डिवाइस पर सहेजा गया। अभी एयरप्लेन मोड में आज़माएँ।",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "एक हफ़्ते तक न खोलने पर Safari इसे हटा सकता है। बनाए रखने के लिए इसे स्क्रीन पर जोड़ें।",
   "There isn’t enough free space on this device. Free some up, then save again.": "इस डिवाइस पर पर्याप्त खाली जगह नहीं है। जगह खाली करें, फिर दोबारा सहेजें।",

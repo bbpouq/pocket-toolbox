@@ -37,6 +37,7 @@ export default {
   "More tools": "更多工具",
   "Suggested units": "建議單位",
   "Other readings": "其他解讀",
+  "The currency stays the same. No exchange rate is used.": "貨幣不變，沒有換算匯率。",
   "Saved on this device. Try it now in airplane mode.": "已存到這台裝置。現在開飛航模式試試。",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari 可能會在一週沒開啟後清除它。加入螢幕就能保留。",
   "There isn’t enough free space on this device. Free some up, then save again.": "這台裝置空間不足。請清出一些空間，再重新儲存。",

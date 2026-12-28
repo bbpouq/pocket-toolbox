@@ -172,6 +172,14 @@ test('lengths add and subtract, in the units of the first one', async () => {
   // The tool it opens starts from the same total.
   for (const text of ['1/4 in + 3/8 in', `5' 6 1/2" + 3' 2 3/4"`, '6 in + 6 in', '1 in - 2 in', '2400 mm - 1 in']) { const [a] = (await ask(text)).answers; const [first] = await runTool('length', a.inputs); eq(first.shown, a.rows[1].shown, text); }
 });
+test('prices per unit swap the unit, never the currency', async () => {
+  for (const [text, expected] of [
+    ['$3.50/gal', '$0.92 /升'], ['€1.80/L', '€6.81 /美制加仑'], ['$2/lb', '$4.41 /千克'], ['$3.50 per gallon', '$0.92 /升'], ['3.50 USD/gal', '0.92 USD /升'], ['8元/升', '30.28元 /美制加仑'], ['5块一斤', '没看懂。'], ['¥20/kg', '¥9.07 /磅'],
+    ['$250/sq ft', '$2690.98 /平方米'], ['$100/m²', '$9.29 /平方英尺'], ['$0.05/lb', '$0.11 /千克'], ['$0.02/lb', '$0.0441 /千克'], ['3.50/gal', '没看懂。'], ['$5/hour', '没看懂。'],
+  ]) eq(await both(text), expected, text);
+  eq(zh((await ask('$3.50/gal')).answers[0].note), '货币不变，没有换算汇率。');
+  await table([['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['30 mi/gal', '升/百公里 7.84']]);
+});
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
   ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],

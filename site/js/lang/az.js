@@ -37,6 +37,7 @@ export default {
   "More tools": "Digər alətlər",
   "Suggested units": "Təklif olunan vahidlər",
   "Other readings": "Digər mənalar",
+  "The currency stays the same. No exchange rate is used.": "Valyuta dəyişmir. Məzənnə istifadə olunmur.",
   "Saved on this device. Try it now in airplane mode.": "Bu cihazda saxlanıldı. İndi təyyarə rejimində yoxlayın.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Bir həftə açılmasa, Safari onu silə bilər. Qalması üçün ekrana əlavə edin.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Bu cihazda kifayət qədər boş yer yoxdur. Yer açıb yenidən saxlayın.",

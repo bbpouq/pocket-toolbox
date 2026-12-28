@@ -37,6 +37,7 @@ export default {
   "More tools": "その他のツール",
   "Suggested units": "おすすめの単位",
   "Other readings": "その他の読み方",
+  "The currency stays the same. No exchange rate is used.": "通貨は変わりません。為替レートは使っていません。",
   "Saved on this device. Try it now in airplane mode.": "この端末に保存しました。機内モードで試してみてください。",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "1週間開かないと Safari が消去することがあります。画面に追加すると残せます。",
   "There isn’t enough free space on this device. Free some up, then save again.": "この端末の空き容量が足りません。空きを増やしてから保存し直してください。",
