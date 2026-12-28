@@ -13,7 +13,7 @@ const feetLabel = L('Feet and inches', '英尺加英寸');
 const SYMBOLS = {
   t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³', yd3: 'yd³',
   m2: 'm²', ft2: 'ft²', km2: 'km²', mi2: 'mi²', yd2: 'yd²', in2: 'in²', cm2: 'cm²', kmh: 'km/h', ms: 'm/s', fts: 'ft/s', l100: 'L/100 km', kml: 'km/L', ukmpg: 'UK mpg',
-  byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
+  byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', mpa: 'MPa', nm: 'N·m', lbft: 'lb-ft', lbin: 'lb-in', kgm: 'kgf·m', lmin: 'L/min', gpm: 'gal/min', cfm: 'ft³/min', m3h: 'm³/h', ls: 'L/s', kgm3: 'kg/m³', lbft3: 'lb/ft³', gcm3: 'g/cm³', lbyd3: 'lb/yd³', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
 };
 export const symbolOf = (id) => id === FEET ? 'in' : SYMBOLS[id] ?? id;
@@ -122,10 +122,31 @@ const measures = [
     u('bar', 'Bar', '巴', 1e5, 'psi'),
     u('kpa', 'Kilopascals', '千帕', 1000, 'psi', 'kPa'),
     u('hpa', 'Hectopascals (mbar)', '百帕', 100, 'inhg', 'hPa', 'mbar'),
+    u('mpa', 'Megapascals', '兆帕', 1e6, 'psi', 'MPa', 'megapascal', 'N/mm2', 'N/mm²'),
     u('pa', 'Pascals', '帕斯卡', 1, 'psi', 'Pa', 'pascal'),
     u('atm', 'Atmospheres', '标准大气压', 101325, 'kpa', 'atmosphere'),
     u('mmhg', 'mmHg', '毫米汞柱', 133.322387415, 'kpa', 'mm Hg'),
     u('inhg', 'inHg', '英寸汞柱', 3386.388640341, 'hpa', 'in Hg'),
+  ] },
+  // Torque comes before energy, so that ft-lb is read as a torque first.
+  { id: 'torque', name: L('Torque', '扭矩'), start: ['50', 'lbft'], units: [
+    u('nm', 'N·m', 'N·m', 1, 'lbft', 'Nm', 'N m', 'N-m', 'N*m', 'newton meter', 'newton metre', 'newton-meter', 'newton-metre', '牛米', '牛·米', '牛顿米'),
+    u('lbft', 'lb-ft', 'lb-ft', 1.3558179483314, 'nm', 'lb ft', 'lb·ft', 'lbft', 'lbf-ft', 'lbf·ft', 'lbf ft', 'pound-feet', 'pound feet', 'pound-foot', 'ft-lb', 'ft lb', 'ft·lb', 'ftlb', 'ft-lbf', 'ft·lbf', 'ft lbf', 'ft-lbs', 'ft lbs', 'foot-pound', 'foot pound', 'foot-pounds', '英尺磅', '磅英尺'),
+    u('lbin', 'lb-in', 'lb-in', 1.3558179483314 / 12, 'nm', 'lb in', 'lb·in', 'lbf-in', 'lbf·in', 'in-lb', 'in lb', 'in·lb', 'in-lbs', 'in lbs', 'inch-pound', 'inch pound', 'inch-pounds', '英寸磅', '磅英寸'),
+    u('kgm', 'kgf·m', 'kgf·m', 9.80665, 'nm', 'kgf-m', 'kgf m', 'kg·m', 'kg-m', 'kgm', '公斤米', '千克力米'),
+  ] },
+  { id: 'flow', name: L('Flow', '流量'), start: ['30', 'gpm'], units: [
+    u('lmin', 'L/min', '升/分钟', 1, 'gpm', 'lpm', 'l/m', 'liters per minute', 'litres per minute', 'liter per minute', '升每分钟', '每分钟升'),
+    u('gpm', 'US gal/min', '美制加仑/分钟', 3.785411784, 'lmin', 'gal/min', 'gallons per minute', 'gallon per minute', '加仑/分钟', '加仑每分钟'),
+    u('cfm', 'ft³/min', '立方英尺/分钟', 28.316846592, 'm3h', 'CFM', 'ft3/min', 'cu ft/min', 'cubic feet per minute', '立方英尺每分钟'),
+    u('m3h', 'm³/h', '立方米/小时', 1000 / 60, 'cfm', 'm3/h', 'm3/hr', 'cmh', 'cubic meters per hour', 'cubic metres per hour', '立方米每小时', '方/小时'),
+    u('ls', 'L/s', '升/秒', 60, 'gpm', 'l/s', 'lps', 'liters per second', 'litres per second', '升每秒'),
+  ] },
+  { id: 'density', name: L('Density', '密度'), start: ['150', 'lbft3'], units: [
+    u('kgm3', 'kg/m³', 'kg/m³', 1, 'lbft3', 'kg/m3', 'kilograms per cubic meter', '千克/立方米', '公斤/立方米', '千克每立方米'),
+    u('lbft3', 'lb/ft³', 'lb/ft³', 0.45359237 / 0.028316846592, 'kgm3', 'lb/ft3', 'lbs/ft3', 'lb/cu ft', 'pcf', 'pounds per cubic foot', '磅/立方英尺', '磅每立方英尺'),
+    u('gcm3', 'g/cm³', 'g/cm³', 1000, 'lbft3', 'g/cm3', 'g/cc', 'g/ml', 'kg/l', 'grams per cubic centimeter', '克/立方厘米', '克每立方厘米'),
+    u('lbyd3', 'lb/yd³', 'lb/yd³', 0.45359237 / 0.764554857984, 'kgm3', 'lb/yd3', 'lbs/yd3', 'pounds per cubic yard', '磅/立方码'),
   ] },
   { id: 'energy', name: L('Energy', '能量'), start: ['500', 'kcal'], units: [
     u('kj', 'Kilojoules', '千焦', 1000, 'kcal', 'kJ', 'kilojoule'),
@@ -208,7 +229,7 @@ const sensible = (o) => { const n = Math.abs(Number(o.value)); return n >= 0.05 
 const CHINESE = new Set(['jin', 'liang', 'mu']);
 const EVERYDAY = {
   weight: ['kg', 'lb', 'jin', 'oz', 'g', 'st'], length: ['m', 'cm', 'ft', 'in', 'km', 'mi'], temperature: ['c', 'f'], volume: ['ml', 'l', 'cup', 'floz', 'gal', 'tbsp'], area: ['m2', 'ft2', 'ac', 'mu', 'ha'],
-  speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'atm'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
+  speed: ['kmh', 'mph', 'ms', 'kn'], fuel: ['l100', 'mpg', 'kml', 'ukmpg'], data: ['mb', 'gb', 'kb', 'mib', 'gib'], pressure: ['psi', 'bar', 'kpa', 'mpa', 'atm'], torque: ['nm', 'lbft', 'lbin'], flow: ['lmin', 'gpm', 'cfm', 'm3h', 'ls'], density: ['kgm3', 'lbft3', 'gcm3'], energy: ['kcal', 'kj', 'kwh', 'btu'], power: ['kw', 'hp', 'w', 'ps'], angle: ['deg', 'rad', 'turn', 'grad'],
 };
 /** Concrete, soil and rooms: nobody measures those in cups. */
 const BULK = ['ft3', 'yd3', 'm3', 'l'];

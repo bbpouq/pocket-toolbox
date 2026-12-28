@@ -9,14 +9,14 @@ const MOST = 4, OFTEN = 3;
 const UNITS = [
   ['temperature', 'f'], ['length', 'in'], ['weight', 'lb'], ['length', 'ft'], ['temperature', 'c'], ['weight', 'kg'], ['length', 'cm'], ['length', 'm'], ['length', 'mi'], ['length', 'mm'], ['length', 'km'],
   ['weight', 'oz'], ['weight', 'g'], ['volume', 'l'], ['volume', 'gal'], ['volume', 'ml'], ['volume', 'floz'], ['volume', 'cup'], ['length', 'yd'], ['speed', 'mph'], ['speed', 'kmh'],
-  ['area', 'ft2'], ['area', 'm2'], ['pressure', 'psi'], ['volume', 'tbsp'], ['volume', 'tsp'], ['volume', 'qt'], ['volume', 'pt'], ['pressure', 'bar'], ['pressure', 'kpa'], ['weight', 'jin'], ['weight', 'st'],
+  ['area', 'ft2'], ['area', 'm2'], ['pressure', 'psi'], ['volume', 'tbsp'], ['volume', 'tsp'], ['volume', 'qt'], ['volume', 'pt'], ['pressure', 'bar'], ['pressure', 'kpa'], ['weight', 'jin'], ['weight', 'st'], ['volume', 'ft3'], ['volume', 'yd3'], ['pressure', 'mpa'], ['torque', 'nm'], ['flow', 'gpm'], ['flow', 'cfm'],
 ].map(([tool, unit]) => ({ tool, unit }));
 
 /** The order for this visit: units picked often come first. counts is { unit: times picked }. */
 export const pillOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
 
-// ft² is reached from "sq", so that "f" doesn't offer both feet and square feet. Nobody typing "u" or "c" is after US gallons or cc.
-const canBecome = ({ tool, unit }, typed) => namesOf(tool, unit).some((name) => !/[²2]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
+// ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet. Nobody typing "u" or "c" is after US gallons or cc.
+const canBecome = ({ tool, unit }, typed) => namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
 /** One letter could still turn into many units, unless it is a capital, as in 95 F. */
 const isOpen = (typed) => /^[a-z°]$/.test(typed);
 const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');

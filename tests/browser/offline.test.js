@@ -37,7 +37,7 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 87 of 87 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 41 tools are saved on this device: 87 of 87 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
@@ -140,7 +140,7 @@ test('the tape, the swap button and the list of units all convert', async () => 
   await answer('373.2');
   await visit.locator('#f-to').selectOption('c');
   assert.equal(await visit.inputValue('#f-unit'), 'k');
-  for (const id of ['fuel', 'data', 'cooking', 'angle']) for (const value of ['0.001', '1', '99999999', '-5', '0', 'x', '']) {
+  for (const id of ['fuel', 'data', 'cooking', 'angle', 'torque', 'flow', 'density']) for (const value of ['0.001', '1', '99999999', '-5', '0', 'x', '']) {
     await visit.goto(`${site.url}#${id}`);
     await visit.fill('#f-value', value);
     await visit.waitForTimeout(20);
@@ -386,7 +386,7 @@ test('the home page is about units, in an order that never changes', async () =>
   await visit.getByText('Saved on this device.', { exact: false }).waitFor();
   for (let i = 0; i < 2; i++) {
     assert.deepEqual(await tools('.lead'), ['length', 'weight', 'temperature', 'area']);
-    assert.deepEqual(await tools('.units .links'), ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking']);
+    assert.deepEqual(await tools('.units .links'), ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking']);
     // Using a tool doesn't move it.
     await visit.goto(`${site.url}#angle`);
     await visit.locator('.answer').waitFor();
@@ -529,14 +529,14 @@ test('the offline tip shows until it is closed, and being offline shows too', as
   await visit.locator('#status[data-state="saved"]').waitFor();
   assert.equal(await visit.locator('.tip').count(), 0);
   await visit.evaluate(() => scrollTo(0, 400));
-  const place = () => visit.locator('.links a[href="#angle"]').evaluate((el) => Math.round(el.getBoundingClientRect().top));
-  const before = await place();
+  const place = () => visit.locator('.links a[href="#angle"]').evaluate((el) => el.getBoundingClientRect().top);
+  const before = await place(), still = async () => assert.ok(Math.abs(await place() - before) < 1.5);
   await fresh.setOffline(true);
   await visit.locator('.tip', { hasText: 'You’re offline' }).waitFor();
-  assert.equal(await place(), before);
+  await still();
   await fresh.setOffline(false);
   await visit.waitForFunction(() => !document.querySelector('.tip'));
-  assert.equal(await place(), before);
+  await still();
   assert.deepEqual(failures, []);
   await fresh.close();
   const phone = await browser.newContext({ locale: 'en-US', userAgent: IPHONE, viewport: { width: 390, height: 844 } });

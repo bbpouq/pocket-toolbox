@@ -1,6 +1,6 @@
 # Pocket Toolbox
 
-38 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in 49 languages. What you type never leaves the device and is never stored.
+41 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in 49 languages. What you type never leaves the device and is never stored.
 
 ## Put it on GitHub Pages
 

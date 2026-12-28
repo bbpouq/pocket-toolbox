@@ -147,6 +147,18 @@ test('cubic yards go with cubic feet and liters, not cups', async () => {
   assert.match((await lines('2 cups')).join(), /Milliliters/);
   await table([['100 ft3', '立方米 2.83'], ['1000 ft2', '平方米 92.9'], ['5 ft 3', '厘米 160.02'], ['5ft3', '厘米 160.02'], ['5ft11', '厘米 180.34']]);
 });
+test('units for a job site', async () => {
+  await table([
+    ['2 cu yd', '立方米 1.53'], ['2 yd3', '立方米 1.53'], ['25 MPa', '磅/平方英寸 3625.94'], ['25 mpa', '磅/平方英寸 3625.94'], ['68 N·m', 'lb-ft 50.15'], ['68 Nm', 'lb-ft 50.15'], ['50 lb-ft', 'N·m 67.79'], ['50 lb/ft3', 'kg/m³ 800.92'], ['50 lb/ft³', 'kg/m³ 800.92'],
+    ['30 gpm', '升/分钟 113.56'], ['10 CFM', '立方米/小时 16.99'], ['100 in-lb to N·m', 'N·m 11.3'], ['2.4 g/cm3 to kg/m3', 'kg/m³ 2400'], ['60扭矩', '没看懂。'], ['5 ft', '米 1.52'], ['5 lb', '千克 2.27'],
+  ]);
+  const read = async (text) => (await ask(text)).answers.map((a) => `${a.tool} ${a.rows[0].shown} ${a.rows[0].label.en}`);
+  assert.deepEqual(await read('50 ft-lb'), ['torque 67.79 N·m', 'energy 67.79 Joules']);
+  assert.deepEqual(await read('50 lb-ft'), ['torque 67.79 N·m']);
+  assert.deepEqual(await read('68 N·m'), ['torque 50.15 lb-ft']);
+  assert.deepEqual(pills('5 n'), ['5 N·m = 3.69 lb-ft']);
+  for (const id of ['torque', 'flow', 'density']) { const { forward, back } = getTool(id).scale({ unit: getTool(id).units[0].v, to: getTool(id).units[1].v }); eq(Number(back(forward(7)).toFixed(9)), 7); }
+});
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
   ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],

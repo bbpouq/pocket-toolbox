@@ -52,7 +52,7 @@ const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((too
 
 const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
 /** The other units, the most wanted first. */
-const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking'];
+const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
   drawPills();
@@ -332,10 +332,10 @@ const offline = createOffline({
 function refreshTip() {
   const units = main.querySelector('.units');
   if (!units) return;
-  const y = scrollY, before = units.offsetTop;
+  const y = scrollY, top = () => units.getBoundingClientRect().top + scrollY, before = top();
   main.querySelector('.tip')?.remove();
   main.prepend(...[offlineTip()].filter(Boolean));
-  if (y > 0) scrollTo(0, y + units.offsetTop - before);
+  if (y > 0) scrollTo(0, y + top() - before);
 }
 
 function drawOffline() {
