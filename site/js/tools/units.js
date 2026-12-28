@@ -145,12 +145,14 @@ const measures = [
   ] },
 ];
 
-const FEET_INCHES = /^(\d+)\s*(?:'|′|’|ft|feet|foot|英尺)\s*(?:(\d+(?:\.\d+)?)\s*(?:"|″|”|''|in|inch|inches|英寸)?)?$/i;
+const FEET_INCHES = /^(\d+)\s*(?:'|′|’|ft|feet|foot|英尺)(?:-|\s*)(\d+\s+\d+\/[1-9]\d*|\d+\/[1-9]\d*|\d+(?:\.\d+)?)\s*(?:"|″|”|''|in|inch|inches|英寸)?$/i;
+/** On a drawing 5-3/8" is five and three eighths. Without the inch mark it is a subtraction. */
+const joinFractions = (s) => s.replace(/(\d)-(\d+\/\d+)(?=\s*(?:"|″|”|''|in\b|inch|英寸|寸))/gi, '$1 $2');
 
-/** 5'11" as feet, or null. */
+/** 5'11" and 7 ft 5 3/8 in as feet, or null. */
 export function parseFeetInches(text) {
-  const m = String(text).trim().match(FEET_INCHES);
-  return m && m[2] !== undefined ? Number(m[1]) + Number(m[2]) / 12 : null;
+  const m = joinFractions(plainDigits(text).trim()).match(FEET_INCHES);
+  return m ? Number(m[1]) + parseNumber(m[2]) / 12 : null;
 }
 
 function feetAndInches(metres) {
@@ -237,19 +239,20 @@ const QUANTITY = new RegExp(String.raw`^(${NUMBER_SOURCE})\s*([^\d\s].*?)(?:${IN
 
 /** Reads "150 lb", "8 oz to ml" or 5'11" and returns every reading, likeliest first. */
 export function readQuantity(text) {
-  const s = plainDigits(text).trim();
-  // Feet and inches are nearly always a height, which the rest of the world gives in centimeters.
-  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft', to: 'cm' } }];
+  const s = joinFractions(plainDigits(text).trim());
+  // Whole feet and inches are nearly always a height, which the rest of the world gives in centimeters. Fractions of an inch come off a ruler, whose other side is in millimeters.
+  const usual = (size) => (size.includes('/') ? 'mm' : 'cm');
+  if (parseFeetInches(s) !== null) return [{ tool: 'length', inputs: { value: s, unit: 'ft', to: usual(s) } }];
   const height = s.match(HEIGHT_INTO);
   if (height && parseFeetInches(height[1]) !== null) {
-    const to = height[2] ? findUnits(height[2].trim()).find((x) => x.tool === 'length')?.unit : 'cm';
+    const to = height[2] ? findUnits(height[2].trim()).find((x) => x.tool === 'length')?.unit : usual(height[1]);
     return to ? [{ tool: 'length', inputs: { value: height[1], unit: 'ft', to } }] : [];
   }
   const m = s.match(QUANTITY);
   if (!m) return [];
   const targets = m[3] ? findUnits(m[3].trim()) : [];
   const readings = findUnits(m[2].trim()).map(({ tool, unit }) => {
-    const to = targets.find((x) => x.tool === tool)?.unit;
+    const to = targets.find((x) => x.tool === tool)?.unit ?? (unit === 'in' && !targets.length && !m[3] && m[1].includes('/') ? 'mm' : undefined);
     return { tool, inputs: { value: m[1], unit, ...(to && { to }) } };
   });
   const matching = readings.filter((r) => r.inputs.to);

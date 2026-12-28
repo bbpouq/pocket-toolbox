@@ -27,6 +27,12 @@ const HALVED = /^([\d.]+)\s*(公斤|千克|公里|英里|英尺|英寸|加仑|�
 /** Rewrites a Chinese amount at the start of the text in digits. Other text comes back as it was. */
 export function digitsFirst(text) {
   let s = text.trim();
+  // 八分之三英寸, 五又八分之三英寸. 百分之 is a percentage.
+  const part = `(\\d+|${RUN}+)`, fraction = s.match(new RegExp(`^(?:${part}又)?(?!百分)${part}分之${part}(?=.)`));
+  if (fraction) {
+    const [all, ...parts] = fraction, [whole, below, above] = parts.map((x) => x && (/^\d/.test(x) ? Number(x) : readChineseNumber(x)));
+    if (below && above != null && whole !== null) return `${whole === undefined ? '' : `${whole} `}${above}/${below}${s.slice(all.length)}`;
+  }
   const m = s.match(new RegExp(`^(半|${RUN}+(?:点${RUN}+)?)(?=.)`));
   if (m) {
     let number = m[1], rest = s.slice(number.length);
