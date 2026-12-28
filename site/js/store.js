@@ -1,4 +1,4 @@
-// The only things kept on the device: language, favorites, recent tools, which groups of tools are open and the marks on the ruler.
+// The only things kept on the device: language, favorites, recent tools, which groups of tools are open, travel or job site, and the marks on the ruler.
 // What people type is never stored. The prefix keeps clear of other sites on the same github.io address.
 const PREFIX = 'pocket-toolbox:';
 export function load(key, fallback) {

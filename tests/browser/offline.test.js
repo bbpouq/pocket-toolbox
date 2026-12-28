@@ -223,6 +223,7 @@ test('going back to the home page puts everything where it was', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
   await visit.goto(site.url);
+  await visit.getByText('More tools', { exact: true }).click();
   await visit.getByText('Ciphers', { exact: true }).click();
   const morse = visit.locator('.groups a[href="#morse"]'), top = () => morse.evaluate((el) => el.getBoundingClientRect().top);
   for (const back of [() => visit.goBack(), () => visit.getByRole('button', { name: 'All tools' }).click()]) {
@@ -323,16 +324,19 @@ test('on a phone the groups of tools fold, and stay as they were left', async ()
   await visit.locator('.fold').first().waitFor();
   assert.equal(await visit.locator('.fold[open]').count(), 0);
   assert.ok(await visit.evaluate(() => document.documentElement.scrollHeight) <= 1800);
-  assert.equal(await visit.locator('.fold summary').first().innerText(), 'Time and dates\n4');
-  await visit.locator('.fold summary').first().focus();
-  await visit.keyboard.press('Enter');
-  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
+  assert.equal(await visit.locator('.fold summary').first().innerText(), 'More tools\n25');
+  for (const i of [0, 1]) {
+    await visit.locator('.fold summary').nth(i).focus();
+    await visit.keyboard.press('Enter');
+  }
+  assert.equal(await visit.locator('.fold summary').nth(1).innerText(), 'Time and dates\n4');
+  await visit.locator('.groups').getByRole('link', { name: 'Time zones' }).waitFor();
   await visit.reload();
-  await visit.getByRole('link', { name: 'Time zones' }).waitFor();
-  assert.equal(await visit.locator('.fold[open]').count(), 1);
+  await visit.locator('.groups').getByRole('link', { name: 'Time zones' }).waitFor();
+  assert.equal(await visit.locator('.fold[open]').count(), 2);
   await visit.setViewportSize({ width: 1280, height: 800 });
   await visit.getByRole('link', { name: 'Morse code' }).waitFor();
-  assert.equal(await visit.locator('.fold').count(), 0);
+  assert.equal(await visit.locator('.fold').count(), 1);
   await fresh.close();
 });
 
@@ -370,6 +374,44 @@ test('the length page shows ruler fractions at the chosen mark, and remembers it
   await answer('7 ft 10 1/2 in');
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('2400.3');
+  await fresh.close();
+});
+
+test('the home page is about units, for travel or for a job site, and remembers which', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  const cards = () => visit.locator('.lead a').evaluateAll((all) => all.map((a) => a.hash.slice(1)));
+  const shown = (text) => visit.locator('main').getByText(text, { exact: true }).first().waitFor();
+  await visit.goto(site.url);
+  await visit.locator('#status[data-state="saved"]').waitFor();
+  assert.deepEqual(await cards(), ['temperature', 'length', 'weight', 'speed']);
+  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), '95 F');
+  // The first screen.
+  const visible = await visit.locator('.scenes, .lead a').evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().bottom <= 844).length);
+  assert.ok(visible >= 3, `${visible} of the scene buttons and cards fit`);
+  assert.equal(await visit.locator('main a[href="#base64"]').isVisible(), false);
+  for (const width of [320, 390, 768, 1280]) for (const name of ['Job site', 'Travel']) {
+    await visit.setViewportSize({ width, height: 844 });
+    await visit.getByRole('radio', { name }).check();
+    const over = await visit.locator('.lead a').evaluateAll((all) => all.filter((a) => {
+      const range = document.createRange(), units = [...a.querySelectorAll('b')].map((b) => { range.selectNodeContents(b); return range.getBoundingClientRect(); });
+      return units[1].right > a.getBoundingClientRect().right - 6 || units[0].right > units[1].left;
+    }).map((a) => a.innerText));
+    assert.deepEqual(over, [], `${width}px ${name}`);
+  }
+  await visit.setViewportSize({ width: 390, height: 844 });
+  await visit.locator('.lead a', { hasText: 'Length' }).click();
+  await visit.waitForFunction(() => document.querySelector('.answer')?.textContent === '16.09');
+  await visit.goBack();
+  await visit.getByRole('radio', { name: 'Job site' }).check();
+  assert.deepEqual(await cards(), ['length', 'area', 'volume', 'weight']);
+  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), '7 ft 5 3/8 in');
+  const order = await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className));
+  assert.deepEqual(order, ['units', 'mine']);
+  await fresh.setOffline(true);
+  await visit.reload();
+  assert.ok(await visit.getByRole('radio', { name: 'Job site' }).isChecked());
+  for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
   await fresh.close();
 });
 

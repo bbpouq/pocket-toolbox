@@ -10,10 +10,14 @@ const GLYPHS = {
 };
 const QR = ['1110111', '1010101', '1110111', '0001000', '1110110', '1010011', '1110101'];
 
-export function glyph(id) {
+/** pair is there when a card shows other units than usual. */
+export function glyph(id, pair) {
   if (id === 'color') return h('span', { class: 'glyph dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i'));
   if (id === 'qr') return h('span', { class: 'glyph qr-mark', 'aria-hidden': 'true' }, QR.flatMap((row) => [...row].map((on) => h('i', { class: on === '1' ? 'on' : '' }))));
-  return h('span', { class: 'glyph', 'aria-hidden': 'true', dir: 'ltr' }, [GLYPHS[id]].flat().map((s) => h('b', {}, s)));
+  return h('span', { class: 'glyph', 'aria-hidden': 'true', dir: 'ltr' }, [pair ?? GLYPHS[id]].flat().map((s) => h('b', {}, s)));
 }
-/** The four everyday converters that lead the page. */
-export const leading = ['weight', 'length', 'temperature', 'volume'];
+/** What leads the home page for each kind of day: [tool, its picture, the units it opens with]. Answers never depend on it. */
+export const scenes = {
+  travel: [['temperature'], ['length', ['mi', 'km'], { unit: 'mi', to: 'km' }], ['weight'], ['speed', ['mph', 'km/h']]],
+  site: [['length'], ['area', ['ft²', 'm²']], ['volume', ['yd³', 'm³'], { unit: 'yd3', to: 'm3' }], ['weight']],
+};

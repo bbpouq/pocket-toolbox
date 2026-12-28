@@ -8,7 +8,7 @@ import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
-import { glyph, leading } from './glyphs.js';
+import { glyph, scenes } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
 import { createLanguageMenu } from './languages-menu.js';
@@ -29,25 +29,36 @@ const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: get
 
 /* Home */
 const phone = matchMedia('(max-width: 760px)');
-/** On phones a group of tools folds away behind its name. Which ones are open is remembered. */
-function foldable(id, name, list) {
+/** A list that folds away behind its name. Whether it is open is remembered. */
+function foldable(id, name, many, ...content) {
   const isOpen = () => load('open', []).includes(id);
   return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
-    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, list.length)), toolLinks(list));
+    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, many)), content);
 }
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
+
+const scene = () => (load('scene', 'travel') === 'site' ? 'site' : 'travel');
+function scenePicker() {
+  return h('div', { class: 'segments scenes', role: 'radiogroup', 'aria-label': t(categories.units) }, Object.keys(scenes).map((id) => h('label', {},
+    h('input', { type: 'radio', name: 'scene', value: id, checked: scene() === id, onchange: () => { save('scene', id); showExamples(); showHome(); main.querySelector('.scenes input:checked').focus(); } }), h('span', {}, t(words[id])))));
+}
+/** The four big cards. Each opens on the units in its picture, unless the tool is already in use. */
+const leadCards = () => h('ul', { class: 'lead' }, scenes[scene()].map(([id, pair, start]) => h('li', {}, h('a', { href: `#${id}`, class: pair?.join('').length > 5 ? 'long' : '', onclick: () => { if (start && !memory.has(id)) memory.set(id, { ...startInputs(id), ...start }); } }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
 
 function showHome() {
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
   const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
   const inCategory = (id) => tools.filter((tool) => tool.category === id);
+  const lead = scenes[scene()].map(([id]) => id), units = inCategory('units').filter((tool) => !lead.includes(tool.id));
+  const others = Object.entries(categories).filter(([id]) => id !== 'units');
   tape.show(restingTape);
   main.replaceChildren(...[
+    h('section', { class: 'units' }, scenePicker(), leadCards(), toolLinks(scene() === 'travel' ? [...units, getTool('timezone')] : units)),
     favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
-    section(categories.units, 'units', toolLinks(leading.map(getTool), 'lead'), toolLinks(inCategory('units').filter((tool) => !leading.includes(tool.id)))),
-    h('div', { class: 'groups' }, Object.entries(categories).filter(([id]) => id !== 'units').map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id)) : section(name, '', toolLinks(inCategory(id)))))),
+    h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
+      h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))))),
     !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
@@ -105,7 +116,7 @@ document.fonts.ready.then(() => fitAsk());
 let exampleTimer;
 function showExamples() {
   clearInterval(exampleTimer);
-  const list = words.examples[currentLanguage().startsWith('zh') ? 'zh' : 'en'];
+  const list = words.examples[scene()][currentLanguage().startsWith('zh') ? 'zh' : 'en'];
   let i = 0;
   ask.placeholder = list[0];
   fitAsk();
@@ -306,24 +317,25 @@ $('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('pa
 /* Page */
 /**
  * What each visit to the home page looked like when it was left: { query, y, start }. In memory only, because it holds what was typed.
- * start is where the tools began, so that a longer list of favorites above them doesn't shift the place people return to.
+ * start is where the folded tools began, when one of them was opened, so that a longer list of recent tools above them doesn't shift the place people return to.
  */
 const visits = new Map();
 history.scrollRestoration = 'manual';
 let visit = null, count = 0;
-const toolsStart = () => main.querySelector('.units')?.offsetTop ?? 0;
+const foldStart = () => main.querySelector('.more-tools')?.offsetTop ?? 0;
 
 /** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
 async function arrive() {
   const fromHome = visit !== null && !document.body.classList.contains('in-tool');
-  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: toolsStart() });
+  const next = getTool(location.hash.slice(1));
+  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: next && next.category !== 'units' && foldStart() < scrollY + innerHeight ? foldStart() : 0 });
   // A new step in the browser's history has no state yet. fromHome says that going back from it leads home, not off the site.
   if (!history.state?.visit) history.replaceState({ visit: `${performance.timeOrigin}-${++count}`, fromHome }, '');
   const here = visit = history.state.visit;
   const { query = '', y = 0, start = 0 } = location.hash.length > 1 ? {} : visits.get(here) ?? {};
   ask.value = query;
   await show();
-  if (here === visit) scrollTo(0, y && y + toolsStart() - start);
+  if (here === visit) scrollTo(0, y + (y && start ? foldStart() - start : 0));
 }
 /** An empty home page, ready to type in. Stays inside the tap that asked for it, or iPhones won't open the keyboard. */
 function startAfresh() {

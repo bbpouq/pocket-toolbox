@@ -80,9 +80,12 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 main { padding-block: 36px 72px; }
 
 /* Home */
+.scenes { max-width: 420px; }
+.scenes label { flex: 1; }
 .lead { display: grid; grid-template-columns: 5fr 4fr 4fr 4fr; gap: 6px; margin-top: 12px; }
 .lead a { display: flex; flex-direction: column; justify-content: space-between; gap: 28px; min-height: 176px; padding: 16px 18px; background: var(--case); color: var(--tape); border-radius: 5px; font-size: 20px; line-height: 1.15; }
-.lead .glyph { display: flex; align-items: baseline; gap: .25em; font-size: 58px; line-height: .9; }
+.lead .glyph { display: flex; align-items: baseline; gap: .25em; font-size: min(58px, 5.8vw); line-height: .9; }
+.lead .long .glyph { font-size: min(44px, 3.8vw); }
 .lead .glyph b:last-child { opacity: .6; }
 .lead a:hover { background: var(--tape); color: var(--print); }
 .links { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); column-gap: 28px; margin-top: 8px; }
@@ -91,7 +94,9 @@ main { padding-block: 36px 72px; }
 .links .glyph b + b { margin-inline-start: .25em; opacity: .6; }
 .links a:hover { box-shadow: inset 0 -3px var(--tape); }
 .units .links { margin-top: 18px; }
-.groups { columns: 3 280px; column-gap: 28px; margin-top: 52px; }
+.units + .mine { margin-top: 44px; }
+.more-tools { margin-top: 44px; }
+.groups { columns: 3 280px; column-gap: 28px; margin-top: 20px; }
 .groups section { break-inside: avoid; padding-bottom: 40px; }
 .groups .links { grid-template-columns: minmax(0, 1fr); }
 .fold { border-top: 1px solid var(--rule); }
@@ -291,10 +296,12 @@ pre .cut { background: var(--cut); }
   .status[data-state="missing"] { padding: 0 4px; }
   .lead { grid-template-columns: 1fr 1fr; }
   .lead a { min-height: 132px; padding: 14px; font-size: 18px; }
-  .lead .glyph { font-size: 46px; }
+  .lead .glyph { font-size: min(46px, 11.6vw); }
+  .lead .long .glyph { font-size: min(35px, 8.2vw); }
   .links { grid-template-columns: 1fr 1fr; column-gap: 12px; }
   .links a { grid-template-columns: 1fr; align-content: center; gap: 3px; padding-block: 9px; min-height: 64px; font-size: 17px; }
-  .groups { columns: auto; margin-top: 28px; }
+  .units + .mine, .more-tools { margin-top: 28px; }
+  .groups { columns: auto; margin: 0 0 20px; padding-inline-start: 16px; }
   .groups .links { grid-template-columns: 1fr 1fr; }
   .title { min-height: 48px; }
   .big { height: 60px; }
