@@ -6,6 +6,7 @@ import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
 import { readClock } from './clock.js';
+import { addLengths } from './lengths.js';
 import { readSize } from './size.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
 
@@ -53,6 +54,13 @@ async function understand(text, now, chinese) {
     const own = { label: getTool(tool).units.find((u) => u.v === unit).label, ...present(Number(value)) };
     own.label = counted(own.label, own.shown);
     return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label: counted(label, shown), shown, exact }))] }];
+  }
+
+  const total = addLengths(text);
+  if (total) {
+    const { unit, inputs, shown, exact, off, beside } = total, outputs = await runTool('length', inputs);
+    const other = outputs.find((o) => o.id === beside), name = getTool('length').units.find((u) => u.v === unit)?.label;
+    return [{ tool: 'length', inputs, ...(off && { note: off }), rows: [{ label: counted(name, shown), shown, exact }, { label: counted(other.label, other.shown), shown: other.shown, exact: other.exact }] }];
   }
 
   const cooking = readCooking(s);

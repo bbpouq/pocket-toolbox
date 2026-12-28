@@ -196,15 +196,15 @@ function feetAndInches(metres) {
 let marks = 16;
 export const setMarks = (n) => { marks = [8, 16, 32].includes(n) ? n : 16; };
 /** Metres as the nearest mark on a ruler, saying how far off that is. Lengths too small for any mark stay in decimals. */
-function onRuler(metres) {
-  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * marks).toPrecision(12)));
+export function toRuler(metres, perInch = marks) {
+  const inches = metres / 0.0254, n = Math.round(Number((Math.abs(inches) * perInch).toPrecision(12)));
   if ((!n && metres) || Math.abs(inches) > 1e9) { const { shown, exact } = present(inches); return { shown: `${shown} in`, ...(exact && { exact: `${exact} in` }) }; }
-  const feet = Math.floor(n / marks / 12), whole = Math.floor(n / marks) % 12;
-  let above = n % marks, below = marks;
+  const feet = Math.floor(n / perInch / 12), whole = Math.floor(n / perInch) % 12;
+  let above = n % perInch, below = perInch;
   while (above && above % 2 === 0) { above /= 2; below /= 2; }
   const size = [whole || '', above ? `${above}/${below}` : ''].filter(Boolean).join(' ');
   const shown = (metres < 0 ? '-' : '') + ([feet && `${feet} ft`, size && `${size} in`].filter(Boolean).join(' ') || '0 in');
-  const off = Number((n / marks * 25.4 - Math.abs(metres) * 1000).toFixed(9));
+  const off = Number((n / perInch * 25.4 - Math.abs(metres) * 1000).toFixed(9));
   if (!off) return { shown };
   const by = Math.abs(off) < 0.005 ? present(Math.abs(off)).shown : String(roundTo(Math.abs(off), 2));
   return { shown, off: { ...(off > 0 ? L('{0} mm longer than the original', '比原值长 {0} 毫米') : L('{0} mm shorter than the original', '比原值短 {0} 毫米')), args: [by] } };
@@ -271,7 +271,7 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
     const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
-    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && onRuler(base)) });
+    if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && toRuler(base)) });
     return id === 'length' && outputs.length ? withoutRepeats(outputs) : outputs;
   },
 });
@@ -295,7 +295,7 @@ export function byImportance(tool, outputs, inputs, chinese) {
 export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units.find((x) => x.id === unit).aliases;
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
-function findUnits(word) {
+export function findUnits(word) {
   const exact = aliasIndex.filter((a) => a.alias === word);
   // MB and Mb differ only by case, so an exact match settles data sizes.
   if (exact.some((a) => a.tool === 'data')) return exact.filter((a) => a.tool === 'data');

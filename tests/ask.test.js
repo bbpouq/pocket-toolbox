@@ -159,6 +159,19 @@ test('units for a job site', async () => {
   assert.deepEqual(pills('5 n'), ['5 N·m = 3.69 lb-ft']);
   for (const id of ['torque', 'flow', 'density']) { const { forward, back } = getTool(id).scale({ unit: getTool(id).units[0].v, to: getTool(id).units[1].v }); eq(Number(back(forward(7)).toFixed(9)), 7); }
 });
+const both = async (text) => { const r = await ask(text); return r.answers[0]?.rows.map((x) => `${x.shown} ${zh(x.label) ?? ''}`.trim()).join('，') ?? zh(r.notice); };
+test('lengths add and subtract, in the units of the first one', async () => {
+  for (const [text, expected] of [
+    ['1/4 in + 3/8 in', '5/8 in，15.88 毫米'], ['1/4 inch + 3/8 inch', '5/8 in，15.88 毫米'], [`5' 6 1/2" + 3' 2 3/4"`, '8 ft 9 1/4 in，2673.35 毫米'], ['2400 mm - 1 in', '2374.6 毫米，93.49 英寸'], ['2400mm-1in', '2374.6 毫米，93.49 英寸'], ['2+2', '4'],
+    ['1/64 in + 1/32 in', '3/64 in，1.19 毫米'], ['6 in + 6 in', '1 ft，304.8 毫米'], ['5 ft - 3 in', '4 ft 9 in，1447.8 毫米'], ['1 m + 20 cm - 5 mm', '1.2 米，47.05 英寸'], ['3米加20厘米', '3.2 米，125.98 英寸'], ['三米减二十厘米', '2.8 米，110.24 英寸'],
+    ['1.5 in + 1.25 in', '2 3/4 in，69.85 毫米'], ['1.3 in + 1 in', '2.3 英寸，58.42 毫米'], ['1 mi + 1 km', '1.62 英里，2.61 公里'], ['1 in - 2 in', '-1 in，-25.4 毫米'], ['1 in - 1 in', '0 in，0 毫米'], [`7'-5 3/8" + 1"`, '7 ft 6 3/8 in，2295.53 毫米'],
+    ['5 kg + 3 lb', '没看懂。'], ['5 in + 3 lb', '没看懂。'], ['5 in + 3', '没看懂。'], ['加州', '没看懂。'], ['5 in +', '没看懂。'], ['555 - 1234', '-679'], ['5-3/8', '4.625'],
+  ]) eq(await both(text), expected, text);
+  await table([[`7'-5 3/8"`, '毫米 2270.13'], ['5-3/8 in', '毫米 136.53'], ['7 ft-5 in', '厘米 226.06']]);
+  eq(zh((await ask('1 ft + 10 mm')).answers[0].note), '比原值短 0.48 毫米');
+  // The tool it opens starts from the same total.
+  for (const text of ['1/4 in + 3/8 in', `5' 6 1/2" + 3' 2 3/4"`, '6 in + 6 in', '1 in - 2 in', '2400 mm - 1 in']) { const [a] = (await ask(text)).answers; const [first] = await runTool('length', a.inputs); eq(first.shown, a.rows[1].shown, text); }
+});
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
   ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],
