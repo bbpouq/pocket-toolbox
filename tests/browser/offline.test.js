@@ -185,6 +185,36 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await phone.close();
 });
 
+test('numbers on the tape never overlap, and letters in the box are not cut off below', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.evaluate(() => document.fonts.ready);
+  for (const text of [`5' 6 1/2" + 3' 2 3/4"`, ...Array.from({ length: 60 }, (_, i) => `${7 + i * 0.043} ft to mm`), ...Array.from({ length: 30 }, (_, i) => `${1200 + i * 37} lb to kg`), '30 mpg']) {
+    await visit.fill('#ask', text);
+    await visit.locator('#scale .line').waitFor({ state: 'attached' });
+    const touching = await visit.evaluate(async () => {
+      await new Promise((r) => setTimeout(r, 15));
+      const all = [...document.querySelectorAll('#scale text:not(.unit)')].map((el) => [el.textContent, el.getBBox()]);
+      return all.flatMap(([a, p], i) => all.slice(i + 1).filter(([, q]) => p.x < q.x + q.width && q.x < p.x + p.width && Math.abs(p.y - q.y) < 13).map(([b]) => `${a} ${b}`));
+    });
+    assert.deepEqual(touching, [], text);
+  }
+  for (const width of [320, 390, 768, 1280]) {
+    await visit.setViewportSize({ width, height: 844 });
+    await visit.fill('#ask', 'gy');
+    // How far a g reaches below the middle of its line, against the room there is in the box.
+    const [needs, room] = await visit.locator('#ask').evaluate((el) => {
+      const style = getComputedStyle(el), pen = document.createElement('canvas').getContext('2d');
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const m = pen.measureText('gy');
+      return [m.actualBoundingBoxDescent + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2, Math.min(parseFloat(style.lineHeight), el.clientHeight) / 2];
+    });
+    assert.ok(needs <= room, `${width}px: ${needs} > ${room}`);
+  }
+  await fresh.close();
+});
+
 test('questions of ordinary length fit the box without being cut off', async () => {
   for (const width of [360, 395, 430, 1200]) {
     const fresh = await browser.newContext({ locale: 'zh-CN', viewport: { width, height: 800 } });

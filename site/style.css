@@ -60,9 +60,9 @@ h2 { font-size: 18px; font-weight: 500; color: var(--quiet); }
 .lang::after, .pick::after { content: ""; flex: none; width: 7px; height: 7px; border: solid; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); }
 
 /* The box: the biggest thing on the page */
-.box { --button: 0px; display: flex; align-items: center; margin: clamp(16px, 5vw, 48px) 0 0; border-bottom: 4px solid var(--print); }
+.box { --button: 0px; display: flex; align-items: center; margin: clamp(14px, 4vw, 32px) 0 0; border-bottom: 4px solid var(--print); }
 .box:has(#ask:not(:placeholder-shown)) { --button: 48px; }
-#ask { flex: 1; width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: clamp(22px, min(13vw, calc((min(100vw, 1120px) - 40px - var(--button)) / var(--ems, 3))), 128px); line-height: 1.1; min-height: clamp(62px, calc(14.5vw - 4px), 138px); letter-spacing: -.02em; }
+#ask { flex: 1; width: 100%; padding: 0; background: none; border: 0; border-radius: 0; font-weight: 700; font-size: clamp(22px, min(13vw, calc((min(100vw, 1120px) - 40px - var(--button)) / var(--ems, 3))), 128px); line-height: 1.26; height: clamp(64px, 16.4vw, 162px); letter-spacing: -.02em; }
 #ask:placeholder-shown + #clear { display: none; }
 #clear { margin-inline: 4px 0; }
 #ask:focus { outline: none; }
