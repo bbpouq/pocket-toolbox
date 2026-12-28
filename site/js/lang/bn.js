@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "নিকটতম মান",
   "{0} mm longer than the original": "মূল মানের চেয়ে {0} মিমি লম্বা",
   "{0} mm shorter than the original": "মূল মানের চেয়ে {0} মিমি ছোট",
+  "Cubic yards": "ঘন গজ",
   "A new version is ready.": "নতুন সংস্করণ প্রস্তুত।",
   "Reload": "রিলোড করুন",
   "Make a QR code": "QR কোড তৈরি করুন",

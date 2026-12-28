@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "I-round sa",
   "{0} mm longer than the original": "{0} mm mas mahaba sa orihinal",
   "{0} mm shorter than the original": "{0} mm mas maikli sa orihinal",
+  "Cubic yards": "Kubiko yarda",
   "A new version is ready.": "Handa na ang bagong bersyon.",
   "Reload": "I-reload",
   "Make a QR code": "Gumawa ng QR code",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Rrumbullakos në",
   "{0} mm longer than the original": "{0} mm më e gjatë se origjinali",
   "{0} mm shorter than the original": "{0} mm më e shkurtër se origjinali",
+  "Cubic yards": "Jardë kub",
   "A new version is ready.": "Një version i ri është gati.",
   "Reload": "Ringarko",
   "Make a QR code": "Krijo një kod QR",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Kerekítés erre",
   "{0} mm longer than the original": "{0} mm-rel hosszabb az eredetinél",
   "{0} mm shorter than the original": "{0} mm-rel rövidebb az eredetinél",
+  "Cubic yards": "Köbyard",
   "A new version is ready.": "Új verzió érhető el.",
   "Reload": "Újratöltés",
   "Make a QR code": "QR-kód készítése",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Noapaļot līdz",
   "{0} mm longer than the original": "Par {0} mm garāks nekā sākotnējais",
   "{0} mm shorter than the original": "Par {0} mm īsāks nekā sākotnējais",
+  "Cubic yards": "Kubikjardi",
   "A new version is ready.": "Jaunā versija ir gatava.",
   "Reload": "Pārlādēt",
   "Make a QR code": "Izveidot QR kodu",

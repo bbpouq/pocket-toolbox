@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Округлювати до",
   "{0} mm longer than the original": "На {0} мм довше за початкове",
   "{0} mm shorter than the original": "На {0} мм коротше за початкове",
+  "Cubic yards": "Кубічні ярди",
   "A new version is ready.": "Доступна нова версія.",
   "Reload": "Оновити",
   "Make a QR code": "Створити QR-код",

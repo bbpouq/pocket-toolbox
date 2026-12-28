@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Arredondar para",
   "{0} mm longer than the original": "{0} mm mais longo que o original",
   "{0} mm shorter than the original": "{0} mm mais curto que o original",
+  "Cubic yards": "Jardas cúbicas",
   "A new version is ready.": "Há uma nova versão.",
   "Reload": "Recarregar",
   "Make a QR code": "Criar um código QR",

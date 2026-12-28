@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Avrunda till",
   "{0} mm longer than the original": "{0} mm längre än originalet",
   "{0} mm shorter than the original": "{0} mm kortare än originalet",
+  "Cubic yards": "Kubikyard",
   "A new version is ready.": "En ny version är klar.",
   "Reload": "Ladda om",
   "Make a QR code": "Skapa en QR-kod",

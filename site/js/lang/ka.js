@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "დამრგვალება",
   "{0} mm longer than the original": "საწყისზე {0} მმ-ით გრძელი",
   "{0} mm shorter than the original": "საწყისზე {0} მმ-ით მოკლე",
+  "Cubic yards": "კუბური იარდი",
   "A new version is ready.": "ახალი ვერსია მზადაა.",
   "Reload": "გადატვირთვა",
   "Make a QR code": "QR კოდის შექმნა",

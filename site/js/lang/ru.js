@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Округлять до",
   "{0} mm longer than the original": "На {0} мм длиннее исходного",
   "{0} mm shorter than the original": "На {0} мм короче исходного",
+  "Cubic yards": "Кубические ярды",
   "A new version is ready.": "Доступна новая версия.",
   "Reload": "Обновить",
   "Make a QR code": "Создать QR-код",

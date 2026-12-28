@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Rotunjire la",
   "{0} mm longer than the original": "Cu {0} mm mai lung decât originalul",
   "{0} mm shorter than the original": "Cu {0} mm mai scurt decât originalul",
+  "Cubic yards": "Yarzi cubi",
   "A new version is ready.": "O versiune nouă este gata.",
   "Reload": "Reîncarcă",
   "Make a QR code": "Creează un cod QR",

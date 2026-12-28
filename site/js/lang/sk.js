@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Zaokrúhliť na",
   "{0} mm longer than the original": "O {0} mm dlhšie než pôvodná hodnota",
   "{0} mm shorter than the original": "O {0} mm kratšie než pôvodná hodnota",
+  "Cubic yards": "Kubické yardy",
   "A new version is ready.": "Je pripravená nová verzia.",
   "Reload": "Načítať znova",
   "Make a QR code": "Vytvoriť QR kód",

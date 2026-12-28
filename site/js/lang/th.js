@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "ปัดเศษเป็น",
   "{0} mm longer than the original": "ยาวกว่าค่าเดิม {0} มม.",
   "{0} mm shorter than the original": "สั้นกว่าค่าเดิม {0} มม.",
+  "Cubic yards": "ลูกบาศก์หลา",
   "A new version is ready.": "มีเวอร์ชันใหม่แล้ว",
   "Reload": "โหลดใหม่",
   "Make a QR code": "สร้างคิวอาร์โค้ด",

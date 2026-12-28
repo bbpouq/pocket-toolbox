@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Zaokruži na",
   "{0} mm longer than the original": "{0} mm dulje od izvornika",
   "{0} mm shorter than the original": "{0} mm kraće od izvornika",
+  "Cubic yards": "Kubni jardi",
   "A new version is ready.": "Nova verzija je spremna.",
   "Reload": "Osvježi",
   "Make a QR code": "Izradi QR kôd",

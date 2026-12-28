@@ -1,11 +1,12 @@
 // The box on the home page: one question in, what to show out.
-import { L } from '../tools/kit.js';
+import { L, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
 import { readQuantity } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
 import { readClock } from './clock.js';
+import { readSize } from './size.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
 
 export const notices = {
@@ -45,6 +46,13 @@ async function understand(text, now, chinese) {
     }));
   }
   if (isMoney(s)) return { notice: notices.money };
+
+  const size = readSize(text);
+  if (size) {
+    const { tool, value, unit, beside } = size, outputs = await runTool(tool, { value, unit });
+    const own = { label: getTool(tool).units.find((u) => u.v === unit).label, ...present(Number(value)) };
+    return [{ tool, inputs: { value, unit }, rows: [own, ...beside.map((id) => outputs.find((o) => o.id === id)).map(({ label, shown, exact }) => ({ label, shown, exact }))] }];
+  }
 
   const cooking = readCooking(s);
   if (cooking) {

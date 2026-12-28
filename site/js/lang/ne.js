@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "नजिकको मान",
   "{0} mm longer than the original": "मूलभन्दा {0} मिमी लामो",
   "{0} mm shorter than the original": "मूलभन्दा {0} मिमी छोटो",
+  "Cubic yards": "घन गज",
   "A new version is ready.": "नयाँ संस्करण तयार छ।",
   "Reload": "रिलोड गर्नुहोस्",
   "Make a QR code": "QR कोड बनाउनुहोस्",

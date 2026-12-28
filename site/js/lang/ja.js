@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "丸め単位",
   "{0} mm longer than the original": "元の値より {0} mm 長い",
   "{0} mm shorter than the original": "元の値より {0} mm 短い",
+  "Cubic yards": "立方ヤード",
   "A new version is ready.": "新しいバージョンがあります。",
   "Reload": "再読み込み",
   "Make a QR code": "QRコードを作成",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Στρογγυλοποίηση σε",
   "{0} mm longer than the original": "{0} mm μεγαλύτερο από το αρχικό",
   "{0} mm shorter than the original": "{0} mm μικρότερο από το αρχικό",
+  "Cubic yards": "Κυβικές γιάρδες",
   "A new version is ready.": "Υπάρχει νέα έκδοση.",
   "Reload": "Επαναφόρτωση",
   "Make a QR code": "Δημιουργία κωδικού QR",

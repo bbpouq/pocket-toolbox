@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "精確到",
   "{0} mm longer than the original": "比原值長 {0} 公釐",
   "{0} mm shorter than the original": "比原值短 {0} 公釐",
+  "Cubic yards": "立方碼",
   "A new version is ready.": "新版本已準備就緒。",
   "Reload": "重新載入",
   "Make a QR code": "產生 QR 碼",

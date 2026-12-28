@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Yuvarlama",
   "{0} mm longer than the original": "Asıl değerden {0} mm uzun",
   "{0} mm shorter than the original": "Asıl değerden {0} mm kısa",
+  "Cubic yards": "Yarda küp",
   "A new version is ready.": "Yeni sürüm hazır.",
   "Reload": "Yenile",
   "Make a QR code": "QR kodu oluştur",

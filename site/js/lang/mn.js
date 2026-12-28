@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Бүхэлчлэх",
   "{0} mm longer than the original": "Анхныхаас {0} мм урт",
   "{0} mm shorter than the original": "Анхныхаас {0} мм богино",
+  "Cubic yards": "Шоо ярд",
   "A new version is ready.": "Шинэ хувилбар бэлэн.",
   "Reload": "Дахин ачаалах",
   "Make a QR code": "QR код үүсгэх",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Làm tròn đến",
   "{0} mm longer than the original": "Dài hơn giá trị gốc {0} mm",
   "{0} mm shorter than the original": "Ngắn hơn giá trị gốc {0} mm",
+  "Cubic yards": "Yard khối",
   "A new version is ready.": "Đã có phiên bản mới.",
   "Reload": "Tải lại",
   "Make a QR code": "Tạo mã QR",

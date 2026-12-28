@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "አጠጋጋ ወደ",
   "{0} mm longer than the original": "ከዋናው በ{0} ሚሜ ይረዝማል",
   "{0} mm shorter than the original": "ከዋናው በ{0} ሚሜ ያጥራል",
+  "Cubic yards": "ኪዩቢክ ያርድ",
   "A new version is ready.": "አዲስ ስሪት ዝግጁ ነው።",
   "Reload": "እንደገና ጫን",
   "Make a QR code": "የQR ኮድ ፍጠር",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Pyöristä tarkkuuteen",
   "{0} mm longer than the original": "{0} mm pidempi kuin alkuperäinen",
   "{0} mm shorter than the original": "{0} mm lyhyempi kuin alkuperäinen",
+  "Cubic yards": "Kuutiojaardia",
   "A new version is ready.": "Uusi versio on valmis.",
   "Reload": "Lataa uudelleen",
   "Make a QR code": "Luo QR-koodi",

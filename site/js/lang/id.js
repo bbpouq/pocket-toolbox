@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Bulatkan ke",
   "{0} mm longer than the original": "{0} mm lebih panjang dari aslinya",
   "{0} mm shorter than the original": "{0} mm lebih pendek dari aslinya",
+  "Cubic yards": "Yard kubik",
   "A new version is ready.": "Versi baru sudah siap.",
   "Reload": "Muat ulang",
   "Make a QR code": "Buat kode QR",

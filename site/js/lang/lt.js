@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Apvalinti iki",
   "{0} mm longer than the original": "{0} mm ilgiau nei pradinė reikšmė",
   "{0} mm shorter than the original": "{0} mm trumpiau nei pradinė reikšmė",
+  "Cubic yards": "Kubiniai jardai",
   "A new version is ready.": "Parengta nauja versija.",
   "Reload": "Įkelti iš naujo",
   "Make a QR code": "Sukurti QR kodą",

@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "قریب ترین",
   "{0} mm longer than the original": "اصل سے {0} ملی میٹر لمبا",
   "{0} mm shorter than the original": "اصل سے {0} ملی میٹر چھوٹا",
+  "Cubic yards": "مکعب گز",
   "A new version is ready.": "نیا ورژن تیار ہے۔",
   "Reload": "دوبارہ لوڈ کریں",
   "Make a QR code": "QR کوڈ بنائیں",

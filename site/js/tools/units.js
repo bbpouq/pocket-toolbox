@@ -11,7 +11,7 @@ const FEET = 'ftin';
 const feetLabel = L('Feet and inches', '英尺加英寸');
 // What goes on the scale, where our id isn't already the symbol.
 const SYMBOLS = {
-  t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³',
+  t: 't', ton: 'US t', jin: '斤', liang: '两', li: '里', mu: '亩', c: '°C', f: '°F', k: 'K', l: 'L', ml: 'mL', floz: 'fl oz', ukgal: 'UK gal', ukpt: 'UK pt', m3: 'm³', ft3: 'ft³', yd3: 'yd³',
   m2: 'm²', ft2: 'ft²', km2: 'km²', mi2: 'mi²', yd2: 'yd²', in2: 'in²', cm2: 'cm²', kmh: 'km/h', ms: 'm/s', fts: 'ft/s', l100: 'L/100 km', kml: 'km/L', ukmpg: 'UK mpg',
   byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
@@ -43,7 +43,7 @@ const measures = [
   ] },
   { id: 'length', name: L('Length', '长度'), start: ['10', 'ft'], units: [
     u('m', 'Meters', '米', 1, 'ft', 'meter', 'metre', 'meters', '公尺'),
-    u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎'),
+    u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎', "'", '′', '’'),
     u('cm', 'Centimeters', '厘米', 0.01, 'in', 'centimeter', 'centimeters', 'centimetre', '公分'),
     u('in', 'Inches', '英寸', 0.0254, 'cm', 'inch', '"', '″', '”', '寸'),
     u('mm', 'Millimeters', '毫米', 0.001, 'ftin', 'millimeter', 'millimeters', 'millimetre'),
@@ -72,6 +72,7 @@ const measures = [
     u('ukpt', 'UK pints', '英制品脱', 0.56826125, 'ml', 'uk pint', 'imperial pint'),
     u('m3', 'Cubic meters', '立方米', 1000, 'ft3', 'm³', 'cubic meter', 'cubic meters'),
     u('ft3', 'Cubic feet', '立方英尺', 28.316846592, 'm3', 'ft³', 'cubic foot', 'cu ft'),
+    u('yd3', 'Cubic yards', '立方码', 764.554857984, 'm3', 'yd³', 'cubic yard', 'cu yd'),
   ] },
   { id: 'area', name: L('Area', '面积'), start: ['1000', 'ft2'], units: [
     u('m2', 'Square meters', '平方米', 1, 'ft2', 'm²', 'sqm', 'sq m', 'square meters', 'square meter', '平米', '平'),
@@ -280,6 +281,17 @@ export function readQuantity(text) {
   });
   const matching = readings.filter((r) => r.inputs.to);
   return matching.length ? matching : readings;
+}
+
+/** One length, for sums with several: { unit, each, metres }, or { amount } when it is only a number. Null for anything else. */
+export function readLength(text) {
+  const s = joinFractions(plainDigits(text).trim());
+  if (new RegExp(`^${NUMBER_SOURCE}$`, 'i').test(s)) return { amount: parseNumber(s) };
+  const feet = parseFeetInches(s), m = s.match(new RegExp(`^(${NUMBER_SOURCE})\\s*([^\\d\\s].*)$`, 'i'));
+  const id = feet === null ? m && findUnits(m[2]).find((x) => x.tool === 'length')?.unit : 'ft';
+  if (!id) return null;
+  const each = measures.find((x) => x.id === 'length').units.find((x) => x.id === id).toBase(1);
+  return { unit: id, each, metres: (feet ?? parseNumber(m[1])) * each };
 }
 
 const cups = { cup: 1, tbsp: 1 / 16, tsp: 1 / 48, ml: 1 / 236.5882365 };

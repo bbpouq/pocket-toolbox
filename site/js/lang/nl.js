@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Afronden op",
   "{0} mm longer than the original": "{0} mm langer dan het origineel",
   "{0} mm shorter than the original": "{0} mm korter dan het origineel",
+  "Cubic yards": "Kubieke yards",
   "A new version is ready.": "Er is een nieuwe versie.",
   "Reload": "Herladen",
   "Make a QR code": "QR-code maken",

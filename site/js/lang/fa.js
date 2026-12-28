@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "گرد کردن به",
   "{0} mm longer than the original": "{0} میلی‌متر بلندتر از مقدار اصلی",
   "{0} mm shorter than the original": "{0} میلی‌متر کوتاه‌تر از مقدار اصلی",
+  "Cubic yards": "یارد مکعب",
   "A new version is ready.": "نسخهٔ جدید آماده است.",
   "Reload": "بارگذاری مجدد",
   "Make a QR code": "ساخت کد QR",

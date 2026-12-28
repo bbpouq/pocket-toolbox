@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "עיגול ל־",
   "{0} mm longer than the original": "ארוך מהמקור ב־{0} מ״מ",
   "{0} mm shorter than the original": "קצר מהמקור ב־{0} מ״מ",
+  "Cubic yards": "יארד מעוקב",
   "A new version is ready.": "גרסה חדשה מוכנה.",
   "Reload": "טעינה מחדש",
   "Make a QR code": "יצירת קוד QR",

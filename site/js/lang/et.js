@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "Ümarda täpsuseni",
   "{0} mm longer than the original": "{0} mm pikem kui algne",
   "{0} mm shorter than the original": "{0} mm lühem kui algne",
+  "Cubic yards": "Kuupjardi",
   "A new version is ready.": "Uus versioon on valmis.",
   "Reload": "Laadi uuesti",
   "Make a QR code": "Loo QR-kood",

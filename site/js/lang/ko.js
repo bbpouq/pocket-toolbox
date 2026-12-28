@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "반올림 단위",
   "{0} mm longer than the original": "원래 값보다 {0} mm 김",
   "{0} mm shorter than the original": "원래 값보다 {0} mm 짧음",
+  "Cubic yards": "세제곱야드",
   "A new version is ready.": "새 버전이 준비되었습니다.",
   "Reload": "새로고침",
   "Make a QR code": "QR 코드 만들기",

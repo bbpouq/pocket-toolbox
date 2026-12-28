@@ -28,6 +28,7 @@ export default {
   "Round to the nearest": "التقريب إلى",
   "{0} mm longer than the original": "أطول من الأصل بمقدار {0} مم",
   "{0} mm shorter than the original": "أقصر من الأصل بمقدار {0} مم",
+  "Cubic yards": "ياردة مكعبة",
   "A new version is ready.": "يتوفر إصدار جديد.",
   "Reload": "إعادة التحميل",
   "Make a QR code": "إنشاء رمز QR",
