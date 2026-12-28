@@ -43,10 +43,10 @@ To add a tool, write an object with `id`, `name`, `category`, `keywords`, `field
 
 ### Versions
 
-V3.1 is a round of fixes on top of V3: going back restores the page, the box has a clear button, answers show a copy icon, groups of tools fold on phones. V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2, V3 and V3.1 each went in as one merge commit. To take out V3.1 and keep the history (undo V3 only after that):
+V3.2 turns the home page into a unit converter for travel and job sites: inch fractions, ruler marks, sizes multiplied, and a tip that shows how to test it offline. V3.1 is a round of fixes on top of V3: going back restores the page, the box has a clear button, answers show a copy icon, groups of tools fold on phones. V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2, V3, V3.1 and V3.2 each went in as one merge commit. To take out V3.2 and keep the history (undo the older ones only after that, newest first):
 
 ```sh
-git revert -m 1 $(git log --merges --grep='^V3.1:' --format=%H -1)
+git revert -m 1 $(git log --merges --grep='^V3.2:' --format=%H -1)
 git push
 ```
 

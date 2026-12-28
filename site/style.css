@@ -160,7 +160,7 @@ p.tip { padding-block: 12px; }
 .tool[aria-pressed="true"] .icon { fill: currentColor; }
 
 /* Converter */
-.equation { --most: 104px; display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 24px; padding-block: 12px 32px; }
+.equation { --most: min(104px, 9.4vw); display: grid; grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr); align-items: center; gap: 24px; padding-block: 12px 32px; }
 .side { container-type: inline-size; }
 .big { display: block; width: 100%; height: clamp(72px, 11vw, 116px); padding: 0; background: none; border: 0; border-bottom: 4px solid var(--print); border-radius: 0; font-weight: 700; font-size: min(var(--most), calc(100cqi / (var(--length, 5) * .56))); line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-align: start; white-space: nowrap; }
 .answer { display: flex; align-items: center; gap: 10px; border-bottom-color: transparent; font-size: min(var(--most), calc((100cqi - 34px) / (var(--length, 5) * .56))); }
