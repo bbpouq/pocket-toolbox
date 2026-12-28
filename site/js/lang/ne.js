@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "मूलभन्दा {0} मिमी छोटो",
   "Cubic yards": "घन गज",
   "More tools": "थप उपकरण",
+  "Suggested units": "सुझाइएका एकाइहरू",
   "Saved on this device. Try it now in airplane mode.": "यस यन्त्रमा सुरक्षित भयो। अहिले नै हवाइजहाज मोडमा प्रयास गर्नुहोस्।",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "एक हप्ता नखोलेमा Safari ले यसलाई हटाउन सक्छ। राख्नका लागि स्क्रिनमा थप्नुहोस्।",
   "There isn’t enough free space on this device. Free some up, then save again.": "यस यन्त्रमा पर्याप्त खाली ठाउँ छैन। ठाउँ खाली गरेर फेरि सुरक्षित गर्नुहोस्।",

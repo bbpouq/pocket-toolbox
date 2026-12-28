@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "С {0} мм по-късо от оригинала",
   "Cubic yards": "Кубични ярда",
   "More tools": "Още инструменти",
+  "Suggested units": "Предложени единици",
   "Saved on this device. Try it now in airplane mode.": "Запазено на това устройство. Пробвайте сега в самолетен режим.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari може да го изтрие след седмица без посещение. Добавете го на екрана, за да остане.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Няма достатъчно свободно място на устройството. Освободете място и запазете отново.",

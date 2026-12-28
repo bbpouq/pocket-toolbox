@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} mm lyhyempi kuin alkuperäinen",
   "Cubic yards": "Kuutiojaardia",
   "More tools": "Lisää työkaluja",
+  "Suggested units": "Ehdotetut yksiköt",
   "Saved on this device. Try it now in airplane mode.": "Tallennettu tälle laitteelle. Kokeile nyt lentokonetilassa.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari voi poistaa sen viikon käyttämättömyyden jälkeen. Lisää se näytölle, niin se säilyy.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Laitteessa ei ole tarpeeksi vapaata tilaa. Vapauta tilaa ja tallenna uudelleen.",

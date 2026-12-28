@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "ከዋናው በ{0} ሚሜ ያጥራል",
   "Cubic yards": "ኪዩቢክ ያርድ",
   "More tools": "ተጨማሪ መሣሪያዎች",
+  "Suggested units": "የተጠቆሙ መለኪያዎች",
   "Saved on this device. Try it now in airplane mode.": "በዚህ መሣሪያ ላይ ተቀምጧል። አሁን በአውሮፕላን ሁነታ ይሞክሩት።",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "ለአንድ ሳምንት ካልተከፈተ Safari ሊያጠፋው ይችላል። እንዲቆይ ወደ ማያ ገጽዎ ያክሉት።",
   "There isn’t enough free space on this device. Free some up, then save again.": "በዚህ መሣሪያ ላይ በቂ ነፃ ቦታ የለም። ቦታ ያስለቅቁና እንደገና ያስቀምጡ።",

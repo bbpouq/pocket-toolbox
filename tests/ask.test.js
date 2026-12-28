@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
 import { getTool, runTool } from '../site/js/tools/index.js';
+import { pillsFor, pillOrder } from '../site/js/ask/pills.js';
 import { byImportance, setMarks } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
@@ -58,7 +59,7 @@ test('inches in fractions, however they are written, become millimeters', () => 
   ['5 3/8 in', '毫米 136.53'], ['5-3/8"', '毫米 136.53'], ['5-3/8 in', '毫米 136.53'], ['5⅜"', '毫米 136.53'], ['1½ in', '毫米 38.1'], ['1 ½ in', '毫米 38.1'], ['½ in', '毫米 12.7'], ['5 3⁄8 in', '毫米 136.53'],
   ['7 ft 5 3/8 in', '毫米 2270.13'], [`7' 5 3/8"`, '毫米 2270.13'], [`7'-5 3/8"`, '毫米 2270.13'], [`7'5-3/8"`, '毫米 2270.13'], ['7 ft 5⅜ in', '毫米 2270.13'], ['7 ft 3/8 in', '毫米 2143.13'],
   ['8分之3英寸', '毫米 9.53'], ['八分之三英寸', '毫米 9.53'], ['五又八分之三英寸', '毫米 136.53'], ['四分之三杯', '毫升 177.44'],
-  ['5 3/8 in to cm', '厘米 13.65'], ['7 ft 5 3/8 in to m', '米 2.27'], [`5'11"`, '厘米 180.34'], ['5.375 in', '厘米 13.65'], ['1/2 ft', '米 0.152'], ['½ cup', '毫升 118.29'], ['½ cup flour', '克 60'],
+  ['5 3/8 in to cm', '厘米 13.65'], ['7 ft 5 3/8 in to m', '米 2.27'], [`5'11"`, '厘米 180.34'], ['5.375 in', '毫米 136.53'], ['32 in', '毫米 812.8'], ['32 in to cm', '厘米 81.28'], ['1/2 ft', '米 0.152'], ['½ cup', '毫升 118.29'], ['½ cup flour', '克 60'],
   ['5-3/8', '4.625'], ['3/8', '0.375'], ['百分之十五', '没看懂。'], ['三分之', '没看懂。'], ['1/2 lb', '千克 0.227'],
 ]));
 test('millimeters become a fraction found on a ruler, saying how far off it is', async () => {
@@ -84,6 +85,40 @@ test('sizes multiplied together give an area or a volume', async () => {
     ['2x4', '8'], ['3x4x5', '60'], ['12 ft x 10', '没看懂。'], ['12 ft x 10 x 4 in', '没看懂。'], ['12 ft x 10 kg', '没看懂。'], ['5 x 3 kg', '没看懂。'], ['0 x 3 m', '没看懂。'], ['1 x 2 x 3 x 4 m', '没看懂。'], ['stand by me', '没看懂。'],
   ]) eq(await lines(text), expected, text);
   assert.deepEqual((await ask('12 x 10 ft')).answers[0].inputs, { value: '120', unit: 'ft2' });
+});
+const pills = (text, counts = {}) => pillsFor(text, pillOrder(counts)).pills.map((p) => `${p.text} ${p.shown}`);
+test('a bare number is offered in the likeliest units', () => {
+  assert.deepEqual(pills('32'), ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m']);
+  for (const text of ['1,200', '1.5', '5 3/8', '٣٢', '2024', ' 7 ']) eq(pills(text).length, 4, text);
+  assert.deepEqual(pills('-40'), ['-40 °F = -40 °C', '-40 °C = -40 °F']);
+  assert.deepEqual(pills('-500'), []);
+});
+test('a unit that was only started is offered in full, and a clear one isn’t', () => {
+  assert.deepEqual(pills('32 f'), ['32 °F = 0 °C', '32 ft = 9.75 m', '32 fl oz = 946.35 mL']);
+  assert.deepEqual(pills('32f'), pills('32 f'));
+  assert.deepEqual(pills('32 fl'), ['32 fl oz = 946.35 mL']);
+  assert.deepEqual(pills('32 sq'), ['32 ft² = 2.97 m²', '32 m² = 344.45 ft²']);
+  assert.deepEqual(pills('32 m'), ['32 m = 104.99 ft', '32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);
+  for (const text of ['32 F', '32 °F', '32 ft', '32 fl oz', '32 lbs', '32 斤', '32 xyz', '32 ft to m']) assert.deepEqual(pills(text), [], text);
+});
+test('text that is already clear gets no pills, and is read as before', async () => {
+  for (const text of ['', 'hello', '2024-12-25', '1735689600', '1735689600000', '20241225', '555-1234', '2+2', '1/2', '½', '15%', '3pm Seattle in Beijing', '0x20', 'XIV', '2 cups flour', '100 usd', '$100', '15% tip on 64', '12 ft x 10 ft', '{"a":1}', 'SGVsbG8sIHdvcmxk']) assert.deepEqual(pills(text), [], text);
+  assert.deepEqual((await ask('32')).answers.map((a) => a.tool), ['base', 'roman']);
+  await table([['32 f', '摄氏度 0'], ['1/2', '0.5']]);
+});
+test('every pill leads to the answer it shows', async () => {
+  const letters = [...'abcdefghijklmnopqrstuvwxyz'].map((c) => `7 ${c}`);
+  for (const text of ['7', '-7', '5 3/8', ...letters, '7 sq', '7 °']) for (const p of pillsFor(text, pillOrder({})).pills) {
+    const [a] = (await ask(p.text)).answers, [lead] = a.rows;
+    eq(a.inputs.unit, p.unit, p.text);
+    assert.ok(p.shown.startsWith(`${a.note ? '≈' : '='} ${lead.shown}`), `${p.text} ${p.shown}, but the answer is ${lead.shown}`);
+    // One letter stays open when typed; the page remembers that it was picked.
+    if (!/ [gm]$/.test(p.text)) assert.deepEqual(pills(p.text), [], p.text);
+  }
+});
+test('units picked often move forward, but not after one or two picks', () => {
+  eq(pills('32', { kg: 2 })[0], '32 °F = 0 °C');
+  assert.deepEqual(pills('32', { kg: 5, ft: 3 }).map((x) => x.split(' ')[1]), ['kg', 'ft', '°F', 'in']);
 });
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],

@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} میلی‌متر کوتاه‌تر از مقدار اصلی",
   "Cubic yards": "یارد مکعب",
   "More tools": "ابزارهای بیشتر",
+  "Suggested units": "واحدهای پیشنهادی",
   "Saved on this device. Try it now in airplane mode.": "در این دستگاه ذخیره شد. همین حالا در حالت هواپیما امتحان کنید.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "اگر یک هفته باز نشود، Safari ممکن است آن را پاک کند. برای ماندن، آن را به صفحه اضافه کنید.",
   "There isn’t enough free space on this device. Free some up, then save again.": "فضای خالی کافی در این دستگاه نیست. کمی فضا آزاد کنید و دوباره ذخیره کنید.",

@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} mm korter dan het origineel",
   "Cubic yards": "Kubieke yards",
   "More tools": "Meer tools",
+  "Suggested units": "Voorgestelde eenheden",
   "Saved on this device. Try it now in airplane mode.": "Opgeslagen op dit apparaat. Probeer het nu in de vliegtuigmodus.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari kan het wissen na een week zonder bezoek. Zet het op je scherm om het te bewaren.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Er is niet genoeg vrije ruimte op dit apparaat. Maak ruimte vrij en sla opnieuw op.",

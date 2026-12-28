@@ -37,13 +37,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 38 tools are saved on this device: 86 of 86 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 38 tools are saved on this device: 87 of 87 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 85 of 86 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 86 of 87 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('86 of 86 files', { exact: false }).waitFor();
+  await panel.getByText('87 of 87 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -67,8 +67,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('86 of 86 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 86$/.test(s)));
+  await visit.getByRole('dialog').getByText('87 of 87 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 87$/.test(s)));
   await fresh.close();
 });
 
@@ -428,6 +428,71 @@ test('the examples in the box take turns, the same in every language', async () 
     assert.deepEqual(seen, ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg']);
     await fresh.close();
   }
+});
+
+test('pills answer a bare number, fill in the unit, and move nothing', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+  const visit = await fresh.newPage();
+  await visit.goto(site.url);
+  await visit.locator('.lead').waitFor();
+  const all = () => visit.locator('#pills button').allInnerTexts();
+  const place = () => visit.evaluate(() => [document.getElementById('scale'), document.getElementById('main')].map((el) => el.getBoundingClientRect().top));
+  const before = await place(), four = ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m'];
+  for (const [text, expected] of [['3', 4], ['32', 4], ['32 f', 3], ['32 ft', 0], ['', 0], ['2024-12-25', 0], ['2+2', 0], ['32 i', 1]]) {
+    await visit.fill('#ask', text);
+    assert.equal((await all()).length, expected, text);
+    assert.deepEqual(await place(), before, text);
+  }
+  assert.equal(await visit.locator('.notice').count(), 0);
+  await visit.fill('#ask', '32');
+  assert.deepEqual(await all(), four);
+  // One row, that scrolls inside itself.
+  assert.equal(new Set(await visit.locator('#pills button').evaluateAll((list) => list.map((el) => el.getBoundingClientRect().top))).size, 1);
+  assert.ok(await visit.locator('#pills').evaluate((el) => el.scrollWidth > el.clientWidth));
+  assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 390);
+  await visit.locator('.answers.minor').getByText('XXXII').waitFor();
+  const size = await visit.locator('.answers.minor .value').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  assert.ok(size < 28);
+  for (let i = 0; i < 3; i++) {
+    await visit.fill('#ask', '32');
+    await visit.locator('#pills button').nth(3).click();
+    assert.equal(await visit.inputValue('#ask'), '32 ft');
+    await visit.locator('.answers').getByText('9.75', { exact: true }).waitFor();
+    assert.equal((await all()).length, 0);
+  }
+  await visit.fill('#ask', '32 m');
+  await visit.locator('#pills button', { hasText: '32 m =' }).click();
+  assert.equal((await all()).length, 0);
+  await visit.locator('.answers').getByText('104.99', { exact: true }).waitFor();
+  // The order holds until the app is opened again, and only the unit is remembered.
+  await visit.fill('#ask', '32');
+  assert.deepEqual(await all(), four);
+  await visit.keyboard.press('Enter');
+  assert.equal(await visit.inputValue('#ask'), '32 °F');
+  assert.deepEqual(JSON.parse(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:picked'))), { ft: 3, m: 1, f: 1 });
+  await visit.reload();
+  await visit.fill('#ask', '32');
+  assert.deepEqual(await all(), [four[3], ...four.slice(0, 3)]);
+  await visit.evaluate(() => { location.hash = 'weight'; });
+  await visit.locator('.answer').waitFor();
+  assert.equal(await visit.locator('#pills').isVisible(), false);
+  await visit.goBack();
+  await visit.locator('#pills button').first().waitFor();
+  assert.equal((await all()).length, 4);
+  await fresh.close();
+
+  const phone = await browser.newContext({ locale: 'ar', viewport: { width: 320, height: 700 }, hasTouch: true, isMobile: true });
+  const touch = await phone.newPage();
+  await touch.goto(site.url);
+  await touch.fill('#ask', '32');
+  await touch.keyboard.press('Enter');
+  assert.equal(await touch.inputValue('#ask'), '32');
+  const first = touch.locator('#pills button').first();
+  assert.ok((await first.boundingBox()).height >= 44 && (await first.boundingBox()).x + (await first.boundingBox()).width <= 320);
+  await first.tap();
+  assert.equal(await touch.inputValue('#ask'), '32 °F');
+  assert.notEqual(await touch.evaluate(() => document.activeElement.id), 'ask');
+  await phone.close();
 });
 
 test('the offline tip shows until it is closed, and being offline shows too', async () => {

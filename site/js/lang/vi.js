@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "Ngắn hơn giá trị gốc {0} mm",
   "Cubic yards": "Yard khối",
   "More tools": "Công cụ khác",
+  "Suggested units": "Đơn vị gợi ý",
   "Saved on this device. Try it now in airplane mode.": "Đã lưu trên thiết bị này. Hãy thử ngay ở chế độ máy bay.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari có thể xóa sau một tuần không mở. Thêm vào màn hình để giữ lại.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Thiết bị không đủ dung lượng trống. Hãy giải phóng bớt rồi lưu lại.",

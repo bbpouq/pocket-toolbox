@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} mm më e shkurtër se origjinali",
   "Cubic yards": "Jardë kub",
   "More tools": "Më shumë mjete",
+  "Suggested units": "Njësi të sugjeruara",
   "Saved on this device. Try it now in airplane mode.": "U ruajt në këtë pajisje. Provojeni tani në modalitetin e aeroplanit.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari mund ta fshijë pas një jave pa e hapur. Shtojeni në ekran që të mbetet.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Nuk ka hapësirë të lirë të mjaftueshme në pajisje. Lironi hapësirë dhe ruajeni përsëri.",

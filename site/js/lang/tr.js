@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "Asıl değerden {0} mm kısa",
   "Cubic yards": "Yarda küp",
   "More tools": "Diğer araçlar",
+  "Suggested units": "Önerilen birimler",
   "Saved on this device. Try it now in airplane mode.": "Bu cihaza kaydedildi. Şimdi uçak modunda deneyin.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari, bir hafta açılmazsa silebilir. Saklamak için ekranınıza ekleyin.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Bu cihazda yeterli boş alan yok. Yer açıp yeniden kaydedin.",

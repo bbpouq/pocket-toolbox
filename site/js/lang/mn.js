@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "Анхныхаас {0} мм богино",
   "Cubic yards": "Шоо ярд",
   "More tools": "Бусад хэрэгсэл",
+  "Suggested units": "Санал болгох нэгж",
   "Saved on this device. Try it now in airplane mode.": "Энэ төхөөрөмжид хадгаллаа. Одоо онгоцны горимд туршаад үзээрэй.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Долоо хоног нээхгүй бол Safari устгаж магадгүй. Үлдээхийн тулд дэлгэцдээ нэмээрэй.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Төхөөрөмжид сул зай хүрэлцэхгүй байна. Зай гаргаад дахин хадгална уу.",

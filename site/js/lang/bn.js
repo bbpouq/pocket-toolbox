@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "মূল মানের চেয়ে {0} মিমি ছোট",
   "Cubic yards": "ঘন গজ",
   "More tools": "আরও টুল",
+  "Suggested units": "প্রস্তাবিত একক",
   "Saved on this device. Try it now in airplane mode.": "এই ডিভাইসে সংরক্ষিত। এখনই বিমান মোডে পরীক্ষা করুন।",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "এক সপ্তাহ না খুললে Safari এটি মুছে ফেলতে পারে। রাখতে চাইলে স্ক্রিনে যোগ করুন।",
   "There isn’t enough free space on this device. Free some up, then save again.": "এই ডিভাইসে যথেষ্ট খালি জায়গা নেই। জায়গা খালি করে আবার সংরক্ষণ করুন।",

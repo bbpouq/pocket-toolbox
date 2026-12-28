@@ -1,5 +1,6 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
+import { pillsFor, pillOrder } from './ask/pills.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
@@ -54,6 +55,7 @@ const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h
 const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
+  drawPills();
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
   const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
@@ -70,6 +72,27 @@ function showHome() {
     !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
+
+/* Quick answers under the box. Their order is settled when the app opens, so nothing moves while someone is typing. */
+const order = pillOrder(load('picked', {}));
+let offered = { bare: false, pills: [] };
+/** The text of the last pill picked. 32 m could still become 32 mi when typed, but not once it was picked. */
+let settled = '';
+function drawPills() {
+  offered = $('box').hidden || ask.value === settled ? { bare: false, pills: [] } : pillsFor(ask.value, order);
+  $('pills').replaceChildren(...offered.pills.map((pill) => h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, pill.text, ' ', h('b', {}, pill.shown))));
+  $('pills').scrollLeft = 0;
+}
+function pickPill({ unit, text }, byKeyboard) {
+  const picked = load('picked', {});
+  save('picked', { ...picked, [unit]: (picked[unit] ?? 0) + 1 });
+  ask.value = settled = text;
+  fitAsk();
+  show();
+  // The button is gone now. On a phone the keyboard stays away, so that the answer can be seen.
+  if (byKeyboard || !touch.matches) ask.focus();
+}
+const touch = matchMedia('(pointer: coarse)');
 
 let turn = 0;
 /** One number or text that copies itself when tapped. */
@@ -94,6 +117,8 @@ function renderAnswer(a, i) {
 
 async function showAnswers(text) {
   const mine = ++turn;
+  drawPills();
+  const { bare, pills } = offered;
   const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
   if (mine !== turn) return;
 
@@ -102,11 +127,12 @@ async function showAnswers(text) {
   pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
 
   main.replaceChildren(...[
-    notice && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
+    // With units on offer the question isn't finished, so there is nothing to complain about yet.
+    notice && !pills.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
-    answers.length > 0 && h('ul', { class: 'answers' }, answers.map(renderAnswer)),
+    answers.length > 0 && h('ul', { class: `answers${bare && pills.length ? ' minor' : ''}` }, answers.map(renderAnswer)),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
-    encoders.length > 0 && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
+    encoders.length > 0 && !pills.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
   ].filter(Boolean));
 }
 
@@ -368,7 +394,7 @@ function show() {
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  $('box').hidden = Boolean(title);
+  $('box').hidden = $('pills').hidden = Boolean(title);
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
@@ -379,6 +405,7 @@ function show() {
 function drawWords() {
   $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
+  $('pills').setAttribute('aria-label', t(words.pills));
   $('clear').title = t(words.clear);
   $('clear').setAttribute('aria-label', t(words.clear));
   showExamples();
@@ -388,11 +415,15 @@ function drawWords() {
 
 const languageMenu = createLanguageMenu(async (code) => { save('lang', code); await useLanguage(code); drawWords(); show(); });
 const clearAsk = () => { ask.value = ''; fitAsk(); show(); ask.focus(); };
-ask.addEventListener('input', () => { fitAsk(); show(); });
+ask.addEventListener('input', () => { settled = ''; fitAsk(); show(); });
 $('clear').append(icon('close'));
 $('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) main.querySelector('.answers a, .links a')?.click();
+  if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) {
+    // On a phone, Go is too easy to press before looking: a unit has to be tapped.
+    if (!offered.pills.length) main.querySelector('.answers a, .links a')?.click();
+    else if (!touch.matches) pickPill(offered.pills[0], true);
+  }
   if (e.key === 'Escape') clearAsk();
 });
 addEventListener('keydown', (e) => {

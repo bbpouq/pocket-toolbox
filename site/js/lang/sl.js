@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} mm krajše od izvirnika",
   "Cubic yards": "Kubični jardi",
   "More tools": "Več orodij",
+  "Suggested units": "Predlagane enote",
   "Saved on this device. Try it now in airplane mode.": "Shranjeno v tej napravi. Preizkusite zdaj v načinu za letalo.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari lahko to izbriše po tednu brez obiska. Dodajte na zaslon, da ostane.",
   "There isn’t enough free space on this device. Free some up, then save again.": "V napravi ni dovolj prostora. Sprostite ga in shranite znova.",

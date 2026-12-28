@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "원래 값보다 {0} mm 짧음",
   "Cubic yards": "세제곱야드",
   "More tools": "도구 더 보기",
+  "Suggested units": "추천 단위",
   "Saved on this device. Try it now in airplane mode.": "이 기기에 저장했습니다. 지금 비행기 모드에서 사용해 보세요.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "일주일 동안 열지 않으면 Safari가 지울 수 있습니다. 화면에 추가하면 유지됩니다.",
   "There isn’t enough free space on this device. Free some up, then save again.": "이 기기에 여유 공간이 부족합니다. 공간을 확보한 뒤 다시 저장하세요.",

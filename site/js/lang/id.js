@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "{0} mm lebih pendek dari aslinya",
   "Cubic yards": "Yard kubik",
   "More tools": "Alat lainnya",
+  "Suggested units": "Satuan yang disarankan",
   "Saved on this device. Try it now in airplane mode.": "Tersimpan di perangkat ini. Coba sekarang dalam mode pesawat.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari dapat menghapusnya setelah seminggu tidak dibuka. Tambahkan ke layar agar tetap ada.",
   "There isn’t enough free space on this device. Free some up, then save again.": "Ruang kosong di perangkat ini tidak cukup. Kosongkan sebagian, lalu simpan lagi.",

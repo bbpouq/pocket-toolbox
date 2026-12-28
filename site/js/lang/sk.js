@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "O {0} mm kratšie než pôvodná hodnota",
   "Cubic yards": "Kubické yardy",
   "More tools": "Ďalšie nástroje",
+  "Suggested units": "Navrhované jednotky",
   "Saved on this device. Try it now in airplane mode.": "Uložené v tomto zariadení. Vyskúšajte to teraz v režime V lietadle.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "Safari to môže po týždni bez návštevy vymazať. Pridajte si to na obrazovku, aby to zostalo.",
   "There isn’t enough free space on this device. Free some up, then save again.": "V tomto zariadení nie je dosť voľného miesta. Uvoľnite ho a uložte znova.",

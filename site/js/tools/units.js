@@ -45,7 +45,7 @@ const measures = [
     u('m', 'Meters', '米', 1, 'ft', 'meter', 'metre', 'meters', '公尺'),
     u('ft', 'Feet', '英尺', 0.3048, 'm', 'foot', '呎', "'", '′', '’'),
     u('cm', 'Centimeters', '厘米', 0.01, 'in', 'centimeter', 'centimeters', 'centimetre', '公分'),
-    u('in', 'Inches', '英寸', 0.0254, 'cm', 'inch', '"', '″', '”', '寸'),
+    u('in', 'Inches', '英寸', 0.0254, 'mm', 'inch', '"', '″', '”', '寸'),
     u('mm', 'Millimeters', '毫米', 0.001, 'ftin', 'millimeter', 'millimeters', 'millimetre'),
     u('km', 'Kilometers', '公里', 1000, 'mi', 'kilometer', 'kilometers', 'kilometre', 'kms', '千米'),
     u('mi', 'Miles', '英里', 1609.344, 'km', 'mile'),
@@ -247,6 +247,9 @@ export function byImportance(tool, outputs, inputs, chinese) {
   return { main: ranked.slice(0, 4), more: ranked.slice(4) };
 }
 
+/** Everything a unit is called, in English and Chinese. */
+export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units.find((x) => x.id === unit).aliases;
+
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
 function findUnits(word) {
   const exact = aliasIndex.filter((a) => a.alias === word);
@@ -276,7 +279,7 @@ export function readQuantity(text) {
   if (!m) return [];
   const targets = m[3] ? findUnits(m[3].trim()) : [];
   const readings = findUnits(m[2].trim()).map(({ tool, unit }) => {
-    const to = targets.find((x) => x.tool === tool)?.unit ?? (unit === 'in' && !targets.length && !m[3] && m[1].includes('/') ? 'mm' : undefined);
+    const to = targets.find((x) => x.tool === tool)?.unit;
     return { tool, inputs: { value: m[1], unit, ...(to && { to }) } };
   });
   const matching = readings.filter((r) => r.inputs.to);

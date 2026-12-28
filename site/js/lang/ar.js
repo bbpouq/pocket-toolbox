@@ -30,6 +30,7 @@ export default {
   "{0} mm shorter than the original": "أقصر من الأصل بمقدار {0} مم",
   "Cubic yards": "ياردة مكعبة",
   "More tools": "أدوات أخرى",
+  "Suggested units": "وحدات مقترحة",
   "Saved on this device. Try it now in airplane mode.": "محفوظ على هذا الجهاز. جرّبه الآن في وضع الطيران.",
   "Safari may clear it after a week without a visit. Add it to your screen to keep it.": "قد يحذفه Safari بعد أسبوع دون زيارة. أضفه إلى شاشتك للاحتفاظ به.",
   "There isn’t enough free space on this device. Free some up, then save again.": "لا توجد مساحة كافية على هذا الجهاز. أفرغ بعض المساحة ثم احفظ مجددًا.",
