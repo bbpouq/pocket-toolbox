@@ -1,6 +1,8 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
 import { guessesFor, guessOrder, typed } from './ask/guesses.js';
+import { fromCounts, pick, rank, timesPicked } from './ask/rank.js';
+import { parseNumber } from './tools/kit.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
@@ -70,15 +72,43 @@ function showHome() {
   ].filter(Boolean));
 }
 
-/* What a number without a clear unit could mean. The order is settled when the app opens, so nothing moves while someone is typing. */
-const order = guessOrder(load('picked', {}));
+/* What a number without a clear unit could mean. */
+let picks = load('picks', null) ?? fromCounts(load('picked', {}));
+forget('picked');
+/** For a unit just begun, as in 32 m, the order is settled when the app opens. */
+const order = guessOrder(timesPicked(picks)), usual = guessOrder({});
+/** For a bare number the order goes by the number, but nothing moves while someone is typing or pressing: these units stay where they are until then. */
+let held = null, settling = null, pressing = false;
+const PAUSE = 300;
+const ranked = (_, value) => {
+  const best = rank(usual, value, picks);
+  return held ? [...held.map((unit) => best.find((x) => x.unit === unit)), ...best.filter((x) => !held.includes(x.unit))] : best;
+};
+function settleOrder() {
+  // Pressing a button, or on one with the Tab key.
+  if (pressing || main.querySelector('.offers :focus-visible')) { settling = setTimeout(settleOrder, PAUSE); return; }
+  const shown = held.join();
+  held = null;
+  const next = guessesFor(ask.value, order, ranked).guesses.map((g) => g.unit);
+  if (next.join() === shown) held = next; else showAnswers(ask.value);
+}
+main.addEventListener('pointerdown', (e) => { pressing = Boolean(e.target.closest('.offers')); });
+// The click comes right after, and picks what was under the finger.
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => setTimeout(() => { pressing = false; }));
+
 let guessed = { lead: false, guesses: [] };
 /** The text of the last guess picked. 32 m could still become 32 mi when typed, but not once it was picked. */
 let settled = '';
-const guess = () => { guessed = $('box').hidden || ask.value === settled ? { lead: false, guesses: [] } : guessesFor(ask.value, order); };
-function pickGuess({ unit, text }, byKeyboard) {
-  const picked = load('picked', {});
-  save('picked', { ...picked, [unit]: (picked[unit] ?? 0) + 1 });
+function guess() {
+  clearTimeout(settling);
+  guessed = $('box').hidden || ask.value === settled ? { lead: false, guesses: [] } : guessesFor(ask.value, order, ranked);
+  const waiting = guessed.scored && held;
+  held = guessed.scored && guessed.guesses.length ? guessed.guesses.map((g) => g.unit) : null;
+  if (waiting && held) settling = setTimeout(settleOrder, PAUSE);
+}
+function pickGuess({ unit, text, inputs }, byKeyboard) {
+  picks = pick(picks, unit, parseNumber(inputs.value), Date.now());
+  save('picks', picks);
   ask.value = settled = text;
   fitAsk();
   show();
@@ -415,6 +445,7 @@ function show() {
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
   $('box').hidden = Boolean(title);
+  if (title) { clearTimeout(settling); held = null; }
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
