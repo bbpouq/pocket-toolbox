@@ -27,9 +27,10 @@ const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
 /**
  * What to offer for some text: { lead, guesses: [{ tool, unit, inputs, text, shown }] }. text is the question a guess stands for, shown its answer.
  * lead means these are the likeliest answers, ahead of any other reading: a bare number, or a fraction with a unit just started.
- * None when the text is clear already, or isn't an amount.
+ * None when the text is clear already, or isn't an amount. ranked(order, value) puts the units in order for a bare number; anything
+ * else, such as a fraction or a unit just started, goes by the order itself.
  */
-export function guessesFor(input, order) {
+export function guessesFor(input, order, ranked = () => order) {
   const none = { lead: false, guesses: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
   if (!m) return none;
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
@@ -38,7 +39,7 @@ export function guessesFor(input, order) {
 
   // Fractions are measured with rulers and scales. Nobody reads 5 3/8 off a thermometer.
   const fraction = number.includes('/');
-  let fits = bare && fraction ? ['in', 'ft', 'lb'].map((id) => order.find((x) => x.unit === id)) : order;
+  let fits = bare && fraction ? ['in', 'ft', 'lb'].map((id) => order.find((x) => x.unit === id)) : bare ? ranked(order, parseNumber(number)) : order;
   if (!bare) {
     const exact = order.some((x) => namesOf(x.tool, x.unit).includes(typed)) || suggest(s).some((x) => getTool(x.tool).units);
     if (exact && !isOpen(typed)) return none;
