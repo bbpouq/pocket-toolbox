@@ -46,8 +46,6 @@ export default {
   "Reload": "Επαναφόρτωση",
   "Make a QR code": "Δημιουργία κωδικού QR",
   "Add to your screen as an app": "Προσθήκη στην οθόνη ως εφαρμογή",
-  "Set the ruler to true size": "Ρύθμιση χάρακα σε πραγματικό μέγεθος",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Ακουμπήστε τη μικρή πλευρά μιας τραπεζικής κάρτας στο πλαίσιο, από την αριστερή άκρη. Μετακινήστε το ρυθμιστικό μέχρι το πλαίσιο να έχει το πλάτος της κάρτας.",
   "Your device": "Η συσκευή σας",
   "Install now": "Εγκατάσταση τώρα",
   "Language": "Γλώσσα",

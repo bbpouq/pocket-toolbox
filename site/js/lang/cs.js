@@ -46,8 +46,6 @@ export default {
   "Reload": "Načíst znovu",
   "Make a QR code": "Vytvořit QR kód",
   "Add to your screen as an app": "Přidat na obrazovku jako aplikaci",
-  "Set the ruler to true size": "Nastavit pravítko na skutečnou velikost",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Přiložte kratší stranu platební karty k rámečku od levého okraje. Posouvejte jezdec, dokud nebude rámeček stejně široký jako karta.",
   "Your device": "Vaše zařízení",
   "Install now": "Nainstalovat",
   "Language": "Jazyk",

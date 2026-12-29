@@ -185,30 +185,6 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await phone.close();
 });
 
-test('the tape at rest is true to size, and a bank card can set it', async () => {
-  const inch = (visit) => visit.evaluate(() => { const x = (n) => { const el = [...document.querySelectorAll('#scale text')].find((y) => y.textContent === n); return el.getBBox().x; }; return x('1') - x('0'); });
-  for (const [userAgent, viewport, deviceScaleFactor, expected] of [[IPHONE, { width: 390, height: 844 }, 3, 153], [IPHONE, { width: 375, height: 667 }, 2, 163], [ANDROID, { width: 412, height: 915 }, 2.6, 160]]) {
-    const phone = await browser.newContext({ locale: 'en-US', userAgent, viewport, screen: viewport, deviceScaleFactor });
-    const visit = await phone.newPage();
-    await visit.goto(site.url);
-    await visit.locator('.lead').waitFor();
-    assert.ok(Math.abs(await inch(visit) - expected) < 1.5, `${await inch(visit)} for ${expected}`);
-    assert.ok(await visit.evaluate(() => { const b = document.querySelector('#set-ruler').getBoundingClientRect(), i = document.querySelector('#set-ruler svg').getBoundingClientRect(); return i.top >= b.top && i.bottom <= b.bottom && i.left >= b.left && i.right <= b.right; }), 'its icon sits in the button');
-    await visit.getByRole('button', { name: 'Set the ruler to true size' }).click();
-    const card = await visit.locator('.card').boundingBox();
-    assert.equal(card.x, 0);
-    assert.ok(Math.abs(card.width - expected * 53.98 / 25.4) < 1.5);
-    await visit.getByRole('slider').fill('140');
-    assert.ok(Math.abs((await visit.locator('.card').boundingBox()).width - 140 * 53.98 / 25.4) < 1);
-    await visit.locator('#ruler-setup').getByRole('button', { name: 'Close' }).click();
-    await visit.reload();
-    await visit.locator('.lead').waitFor();
-    assert.ok(Math.abs(await inch(visit) - 140) < 1.5);
-    assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), viewport.width);
-    await phone.close();
-  }
-});
-
 test('numbers on the tape never overlap, and letters in the box are not cut off below', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
@@ -480,20 +456,123 @@ test('the home page is about units, in an order that never changes', async () =>
   assert.deepEqual(await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className)), ['units', 'mine part']);
   await fresh.setOffline(true);
   await visit.reload();
-  for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
+  for (const [text, answer] of [['12 in to cm', '30.48'], ['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
   await fresh.close();
 });
 
-test('the examples in the box take turns, the same in every language', async () => {
-  for (const locale of ['en-US', 'zh-CN']) {
-    const fresh = await browser.newContext({ locale });
+/** Where the red line points on the upper and the lower edge, read off the printed numbers. */
+const readTape = (visit) => visit.evaluate(() => {
+  const svg = document.getElementById('scale'), middle = svg.viewBox.baseVal.width / 2, height = svg.viewBox.baseVal.height;
+  const at = (top) => {
+    const marks = [...svg.querySelectorAll('text:not(.unit)')].filter((el) => (Number(el.getAttribute('y')) < height / 2) === top)
+      .map((el) => [Number(el.textContent.replaceAll(',', '').replace('−', '-')), Number(el.getAttribute('x')) + (el.getAttribute('text-anchor') ? 6 : -6)])
+      .sort((a, b) => Math.abs(a[1] - middle) - Math.abs(b[1] - middle));
+    // Numbers beside the red line may have moved over a little, so the ones further out say more.
+    const [[a, x], [b, y]] = marks.filter(([, x]) => Math.abs(x - middle) > 12).slice(0, 2);
+    return a + (middle - x) * (b - a) / (y - x);
+  };
+  return { units: [...svg.querySelectorAll('.unit')].map((el) => el.textContent), top: at(true), bottom: at(false), line: svg.querySelectorAll('.line').length, moving: Boolean(svg.querySelector('g')) };
+});
+const near = (got, wanted, off = 0.01) => assert.ok(Math.abs(got - wanted) <= Math.abs(wanted) * off, `${got}, not ${wanted}`);
+
+/** The plain ruler: inches over centimeters from 0 at the left edge, and no red line. */
+const isRuler = async (visit) => {
+  const { units, numbers, line, pull } = await visit.evaluate(() => {
+    const svg = document.getElementById('scale'), low = svg.viewBox.baseVal.height / 2;
+    const texts = [...svg.querySelectorAll('text:not(.unit)')].map((el) => [el.textContent, el.getBBox().x, Number(el.getAttribute('y')) < low]);
+    return { units: [...svg.querySelectorAll('.unit')].map((el) => el.textContent), numbers: [true, false].map((top) => texts.filter((t) => t[2] === top)), line: svg.querySelectorAll('.line').length, pull: svg.classList.contains('pull') };
+  });
+  assert.deepEqual([units, line, pull], [['in', 'cm'], 0, false]);
+  for (const edge of numbers) { assert.equal(edge[0][0], '0'); assert.ok(edge[0][1] < 10); }
+};
+
+test('the examples in the box take turns, the same in every language, over a ruler that stays as it is', async () => {
+  for (const locale of ['en-US', 'zh-CN', 'ar']) {
+    const fresh = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
     const visit = await fresh.newPage();
     await visit.clock.install();
     await visit.goto(site.url);
     await visit.locator('.lead').waitFor();
-    const seen = [];
-    for (let i = 0; i < 4; i++) { seen.push(await visit.locator('#ask').getAttribute('placeholder')); await visit.clock.runFor(3500); }
-    assert.deepEqual(seen, ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg']);
+    await isRuler(visit);
+    const seen = [], before = await visit.locator('#scale').innerHTML();
+    for (let i = 0; i < 6; i++) {
+      seen.push(await visit.locator('#ask').getAttribute('placeholder'));
+      assert.equal(await visit.locator('#scale').innerHTML(), before);
+      await visit.clock.runFor(3500);
+    }
+    assert.deepEqual(seen, ['12 in to cm', '95 F', '23 kg', '7 ft 5 3/8 in', '12 in to cm', '12 in to cm']);
+    await fresh.close();
+  }
+});
+
+test('the ruler goes by the kind of device, and says nothing about it', async () => {
+  for (const [userAgent, viewport, deviceScaleFactor, expected] of [[IPHONE, { width: 390, height: 844 }, 3, 153], [IPHONE, { width: 375, height: 667 }, 2, 163], [ANDROID, { width: 412, height: 915 }, 2.6, 155]]) {
+    const phone = await browser.newContext({ locale: 'en-US', userAgent, viewport, screen: viewport, deviceScaleFactor });
+    const visit = await phone.newPage();
+    // Left behind by the setup in V3.2.1.
+    await visit.addInitScript(() => localStorage.setItem('pocket-toolbox:inch', '240'));
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    const inch = await visit.evaluate(() => { const x = (n) => [...document.querySelectorAll('#scale text')].find((el) => el.textContent === n).getBBox().x; return x('1') - x('0'); });
+    assert.ok(Math.abs(inch - expected) < 1.5, `${inch} for ${expected}`);
+    assert.equal(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:inch')), null);
+    assert.doesNotMatch(await visit.locator('body').innerText(), /ruler|true size|actual size|bank card/i);
+    assert.equal(await visit.locator('dialog').count(), 2);
+    await phone.close();
+  }
+});
+
+test('a bare number pulls the tape to the first in the list, and an empty box brings the ruler back', async () => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const fresh = await browser.newContext({ locale: 'en-US', reducedMotion, viewport: { width: 390, height: 844 } });
+    const visit = await fresh.newPage(), failures = [];
+    visit.on('pageerror', (e) => failures.push(String(e)));
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    // Counts how often the tape is redrawn on its way to one answer.
+    await visit.evaluate(() => { window.steps = 0; new MutationObserver((all) => { window.steps += all.length; }).observe(document.getElementById('scale'), { childList: true, subtree: true, attributes: true, attributeFilter: ['transform'] }); });
+    const type = async (text, units, top, glides) => {
+      await visit.evaluate(() => { window.steps = 0; });
+      await visit.fill('#ask', text);
+      await visit.waitForFunction((u) => [...document.querySelectorAll('#scale .unit')].map((el) => el.textContent).join() === u, units);
+      await visit.waitForTimeout(650);
+      const tape = await readTape(visit), steps = await visit.evaluate(() => window.steps);
+      assert.deepEqual([tape.line, tape.moving], [1, false], text);
+      near(tape.top, top);
+      if (glides && reducedMotion === 'no-preference') assert.ok(steps > 4, `${text}: ${steps}`); else assert.ok(steps <= 2, `${text}: ${steps}`);
+    };
+    await type('3', '°F,°C', 3, true);
+    await type('32', '°F,°C', 32, true);
+    await type('3/8', 'in,mm', 0.375, true);
+    await type('7 i', 'in,mm', 7, true);
+    // A whole unit goes there at once, as before.
+    await type('150 lb', 'lb,kg', 150, false);
+    await type('12 in to cm', 'in,cm', 12, false);
+    // Typing on while the tape moves ends in the right place.
+    await visit.locator('#ask').fill('');
+    await visit.locator('#ask').pressSequentially('32', { delay: 60 });
+    await visit.waitForTimeout(650);
+    near((await readTape(visit)).top, 32);
+    // Pulling settles the unit.
+    const box = await visit.locator('#scale').boundingBox();
+    await visit.mouse.move(box.x + 250, box.y + 60);
+    await visit.mouse.down();
+    await visit.mouse.move(box.x + 150, box.y + 60, { steps: 6 });
+    await visit.mouse.up();
+    assert.match(await visit.inputValue('#ask'), /^\d+(\.\d+)? °F$/);
+    await visit.locator('.answers .headline').first().waitFor();
+    assert.equal(await visit.locator('.offers').count(), 0);
+    await visit.locator('#clear').click();
+    await visit.locator('.lead').waitFor();
+    await isRuler(visit);
+    // Emptied while the tape is on its way.
+    await visit.fill('#ask', '32');
+    await visit.waitForTimeout(80);
+    await visit.keyboard.press('Escape');
+    await visit.waitForTimeout(650);
+    await isRuler(visit);
+    for (const text of ['hello', '2+2']) { await visit.fill('#ask', text); await visit.waitForTimeout(80); await isRuler(visit); }
+    assert.deepEqual(failures, []);
     await fresh.close();
   }
 });

@@ -46,8 +46,6 @@ export default {
   "Reload": "Įkelti iš naujo",
   "Make a QR code": "Sukurti QR kodą",
   "Add to your screen as an app": "Pridėti į ekraną kaip programėlę",
-  "Set the ruler to true size": "Nustatyti tikrą liniuotės dydį",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Priglauskite trumpąjį banko kortelės kraštą prie langelio nuo kairiojo krašto. Stumkite slankiklį, kol langelis taps kortelės pločio.",
   "Your device": "Jūsų įrenginys",
   "Install now": "Įdiegti dabar",
   "Language": "Kalba",

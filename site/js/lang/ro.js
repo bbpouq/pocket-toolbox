@@ -46,8 +46,6 @@ export default {
   "Reload": "Reîncarcă",
   "Make a QR code": "Creează un cod QR",
   "Add to your screen as an app": "Adaugă pe ecran ca aplicație",
-  "Set the ruler to true size": "Reglează rigla la mărimea reală",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Pune latura scurtă a unui card bancar pe casetă, de la marginea stângă. Mută glisorul până când caseta este la fel de lată ca și cardul.",
   "Your device": "Dispozitivul tău",
   "Install now": "Instalează acum",
   "Language": "Limbă",

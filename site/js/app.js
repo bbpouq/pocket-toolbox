@@ -1,15 +1,15 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
-import { guessesFor, guessOrder } from './ask/guesses.js';
+import { guessesFor, guessOrder, typed } from './ask/guesses.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
-import { load, save } from './store.js';
+import { forget, load, save } from './store.js';
 import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
-import { openRulerSetup, pixelsPerInch } from './ruler.js';
+import { pixelsPerInch } from './ruler.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
@@ -19,6 +19,8 @@ const main = $('main'), ask = $('ask'), stage = $('stage');
 await useLanguage(load('lang', null) ?? pickLanguage());
 
 setMarks(load('marks', 16));
+// V3.2.1 and V3.2.2 kept a size for the ruler here.
+forget('inch');
 
 /** What is in each tool's fields. Kept while the page is open, never stored. */
 const memory = new Map();
@@ -27,6 +29,7 @@ const inputsOf = (id) => { if (!memory.has(id)) memory.set(id, startInputs(id));
 /** Whatever is on screen decides what pulling the tape does. */
 let pulled = () => {};
 const tape = createTape($('scale'), (value) => pulled(value));
+/** A plain ruler from 0, in inches and centimeters. It is there while the box is empty, and for text that isn't an amount. */
 const restingTape = { value: 0, resting: true, inch: pixelsPerInch, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
@@ -63,8 +66,7 @@ function showHome() {
     favorites.length > 0 && section(words.favorites, 'mine part', toolLinks(favorites)),
     recent.length > 0 && section(words.recent, 'mine part', toolLinks(recent.slice(0, 4))),
     h('div', { class: 'groups' }, others.map(([id, name]) => section(name, 'part', toolLinks(inCategory(id))))),
-    h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
-      h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
+    !install.installed && h('p', { class: 'foot' }, h('a', { href: '#install' }, icon('download'), t(words.install))),
   ].filter(Boolean));
 }
 
@@ -112,6 +114,14 @@ function renderAnswer(a, i, under = null) {
     under ? null : what);
 }
 
+/** Pulling the tape writes the amount into the box. It is clear which unit was meant, so nothing else is suggested. */
+const pullFrom = (amount) => (value) => {
+  const { tool, inputs: { unit, to }, rewrite } = amount;
+  ask.value = settled = rewrite?.(value) ?? typed(tool, unit, value) + (to ? ` to ${to}` : '');
+  fitAsk();
+  showAnswers(ask.value);
+};
+
 /** Whether "Other readings" was opened. Stays that way while typing, not longer. */
 let readingsOpen = false;
 async function showAnswers(text) {
@@ -129,8 +139,10 @@ async function showAnswers(text) {
   guessed.guesses = [...guesses.filter(isSeen), ...others];
   const orMean = !first && others.length > 0 ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })) : null;
   const best = seen[0], tool = best?.tool && getTool(best.tool);
-  tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
-  pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
+  // While the unit is open, the tape goes by the first in the list.
+  const amount = first ? guesses[0] : tool?.units ? best : null;
+  tape.show(amount ? tapeFor(getTool(amount.tool), amount.inputs) : restingTape, first && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  pulled = pullFrom(amount);
 
   main.replaceChildren(...[
     // With units on offer the question isn't finished, so there is nothing to complain about yet.
@@ -364,7 +376,7 @@ function drawOffline() {
   if (hadFocus) $('panel').querySelector('button').focus();
 }
 $('status').addEventListener('click', () => { $('panel').showModal(); offline.check(); });
-for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) => { if (e.target === $(id)) $(id).close(); });
+$('panel').addEventListener('click', (e) => { if (e.target === $('panel')) $('panel').close(); });
 
 /* Page */
 /**

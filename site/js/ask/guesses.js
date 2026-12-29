@@ -15,6 +15,9 @@ const UNITS = [
 /** The order for this visit: units picked often come first. counts is { unit: times picked }. */
 export const guessOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
 
+/** An amount as someone would type it: 96 °F, not 96 f, wherever the symbol can be read back. */
+export const typed = (tool, unit, value) => `${value} ${namesOf(tool, unit).some((name) => name.toLowerCase() === symbolOf(unit).toLowerCase()) ? symbolOf(unit) : unit}`;
+
 // ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet and "c" nothing cubic. Nobody typing "u" or "c" is after US gallons or cc.
 const canBecome = ({ tool, unit }, typed) => !(typed === 'c' && symbolOf(unit).includes('³')) && namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
 /** One letter could still turn into many units, unless it is a capital, as in 95 F. */
@@ -22,7 +25,7 @@ const isOpen = (typed) => /^[a-z°]$/.test(typed);
 const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
 
 /**
- * What to offer for some text: { lead, guesses: [{ unit, text, shown }] }. text is the question a guess stands for, shown its answer.
+ * What to offer for some text: { lead, guesses: [{ tool, unit, inputs, text, shown }] }. text is the question a guess stands for, shown its answer.
  * lead means these are the likeliest answers, ahead of any other reading: a bare number, or a fraction with a unit just started.
  * None when the text is clear already, or isn't an amount.
  */
@@ -51,7 +54,7 @@ export function guessesFor(input, order) {
     // A temperature below absolute zero has no answer, so it isn't offered.
     try { [first] = tool.run(inputs); } catch (e) { if (e.text) continue; throw e; }
     const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
-    guesses.push({ unit: from, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
+    guesses.push({ tool: id, unit: from, inputs, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
   }
   return { lead: bare || fraction, guesses };
 }
