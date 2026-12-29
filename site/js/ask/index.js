@@ -1,7 +1,7 @@
 // The box on the home page: one question in, what to show out.
-import { L, parseNumber, present } from '../tools/kit.js';
+import { L, NUMBER_SOURCE, parseNumber, plainDigits, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
-import { counted, readQuantity } from '../tools/units.js';
+import { counted, findUnits, readQuantity, symbolOf, targetsOf } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
@@ -9,13 +9,13 @@ import { readClock } from './clock.js';
 import { addLengths } from './lengths.js';
 import { readPrice } from './price.js';
 import { readSize } from './size.js';
-import { readTip, readCooking, isMoney } from './everyday.js';
-import { readMoney, readPriceInto, targetsFor } from './money.js';
-import { exchange, hasRates, money } from '../tools/currency.js';
+import { readTip, readCooking } from './everyday.js';
+import { readMoney, readPriceInto, targetsFor, unlistedCurrency } from './money.js';
+import { corrections } from './typos.js';
+import { exchange, hasRate, hasRates, money, noRateFor } from '../tools/currency.js';
 
 export const notices = {
   unknown: L('Didn’t understand that.', '没看懂。'),
-  money: L('No exchange rate for that currency.', '没有这种货币的汇率。'),
   noRates: L('Connect once to get exchange rates.', '联网一次即可获取汇率。'),
   currency: L('The currency stays the same. No exchange rate is used.', '货币不变，没有换算汇率。'),
 };
@@ -41,23 +41,30 @@ function dropLabel(text) {
   return text;
 }
 
+/** The pairs we have rates for, and the currencies they take. With none left, a notice that says which rate is missing. */
+function withRates(asked) {
+  const codes = [...new Set(asked.flatMap(({ from, to }) => [from, to]))], wanted = asked.filter(({ from, to }) => hasRate(from) && hasRate(to));
+  if (!hasRates()) return { codes, notice: notices.noRates };
+  return wanted.length ? { wanted, codes: codes.filter(hasRate) } : { codes, notice: noRateFor(codes.find((code) => !hasRate(code))) };
+}
 /** An answer that turns on an exchange rate, or, where the question could mean several things, the choices. codes are the currencies involved. */
-async function exchangeMoney({ value, pairs }, lastTarget, chinese) {
-  const targets = pairs.flatMap(({ from, to }) => (to ? [{ from, to }] : targetsFor(from, lastTarget).map((x) => ({ from, to: x }))));
+async function exchangeMoney({ value, pairs, open }, lastTarget, chinese) {
+  const targets = pairs.flatMap(({ from, to }) => (to ? [{ from, to }] : targetsFor(from, lastTarget, open).map((x) => ({ from, to: x }))));
   // ¥100 with nowhere to go could be yuan or yen: one line for each, not one for every currency.
-  const wanted = pairs.length > 1 && !pairs[0].to ? pairs.map(({ from }) => ({ from, to: targetsFor(from, lastTarget)[0] })) : targets;
-  const codes = [...new Set(wanted.flatMap(({ from, to }) => [from, to]))];
-  if (!hasRates()) return { notice: notices.noRates, codes };
+  const asked = pairs.length > 1 && !pairs[0].to ? pairs.map(({ from }) => ({ from, to: targetsFor(from, lastTarget)[0] })) : targets;
+  const { wanted, codes, notice } = withRates(asked);
+  if (notice) return { notice, codes };
   if (wanted.length === 1) return { answers: [await fromTool({ tool: 'currency', inputs: { value, unit: wanted[0].from, to: wanted[0].to } }, chinese)], codes };
   const amount = parseNumber(value);
   return { codes, choices: wanted.map(({ from, to }) => ({ tool: 'currency', inputs: { value, unit: from, to }, to, text: `${value} ${from} to ${to}`, name: `${value} ${from}`, shown: `= ${money(exchange(amount, from, to), to)} ${to}` })) };
 }
 function exchangePrice(prices) {
-  const [{ from, to, label, worth }] = prices, codes = [...new Set(prices.flatMap((p) => [p.from, p.to]))];
+  const [{ from, to, label, worth }] = prices;
   if (from === to) return [{ rows: [{ label, shown: worth() }], note: notices.currency }];
-  if (!hasRates()) return { notice: notices.noRates, codes };
-  if (prices.length === 1) return { answers: [{ rows: [{ label, shown: worth() }] }], codes };
-  return { codes, choices: prices.map((p) => ({ text: `${p.text} to ${p.into}`, name: p.text, shown: `= ${p.worth()} ${p.into}` })) };
+  const { wanted, codes, notice } = withRates(prices);
+  if (notice) return { notice, codes };
+  if (wanted.length === 1) return { answers: [{ rows: [{ label: wanted[0].label, shown: wanted[0].worth() }] }], codes };
+  return { codes, choices: wanted.map((p) => ({ text: `${p.text} to ${p.into}`, name: p.text, shown: `= ${p.worth()} ${p.into}` })) };
 }
 
 async function understand(text, now, chinese, lastTarget) {
@@ -76,7 +83,8 @@ async function understand(text, now, chinese, lastTarget) {
   if (priceInto) return exchangePrice(priceInto);
   const amount = readMoney(s);
   if (amount) return exchangeMoney(amount, lastTarget, chinese);
-  if (isMoney(s)) return { notice: notices.money };
+  const unlisted = unlistedCurrency(s);
+  if (unlisted) return { notice: noRateFor(unlisted) };
 
   const size = readSize(text);
   if (size) {
@@ -122,6 +130,41 @@ async function understand(text, now, chinese, lastTarget) {
   return answers.filter(Boolean);
 }
 
+/** "10 ft to" with nothing after it: the units people usually turn it into, each with its answer. */
+function listTargets(text) {
+  const amount = text.match(/^(.*\S)\s+to$/i)?.[1], first = amount && suggest(amount)[0], tool = first && getTool(first.tool);
+  if (!tool?.units || tool.id === 'cooking') return null;
+  const { value, unit } = first.inputs;
+  return targetsOf(tool.id, unit).map((to) => {
+    const inputs = { value, unit, to }, [{ shown }] = tool.run(inputs), symbol = symbolOf(to);
+    // 180 deg to ′ would be read as feet.
+    const written = findUnits(symbol).some((x) => x.tool === tool.id && x.unit === to) ? symbol : to;
+    return { tool: tool.id, inputs, text: `${amount} to ${written}`, name: amount, shown: `= ${shown} ${symbol}` };
+  });
+}
+
+const isNumber = (s) => new RegExp(`^${NUMBER_SOURCE}$`, 'i').test(plainDigits(s));
+/** Nothing at all was found, or a conversion whose target wasn't understood, as in 10 ft to metrs. */
+const isLost = (found, s) => !found || (Array.isArray(found) && (!found.length || (getTool(found[0].tool)?.units && !found[0].inputs.to && /\s(?:to|in|into|as)\s|=|->|→/i.test(s))));
+
+/** The answer for a text, and what it was read as if a unit in it was misspelled. */
+async function answerFor(s, now, chinese, lastTarget) {
+  const read = async (text) => { const choices = listTargets(text); return choices ? { choices } : understand(text, now, chinese, lastTarget); };
+  const found = await read(s);
+  if (!isLost(found, s)) return found;
+  const open = /\s+to$/i.test(s) ? ' to' : '', texts = corrections(open ? s.replace(/\s+to$/i, '') : s).map((x) => x + open);
+  if (texts.length === 1) {
+    const better = await read(texts[0]);
+    return Array.isArray(better) ? { answers: better, corrected: texts[0] } : { ...better, corrected: texts[0] };
+  }
+  // Equally close to several units: each with its answer, and nobody picks but the user.
+  const choices = texts.slice(0, 4).map((x) => x.replace(/ to$/, '')).flatMap((text) => {
+    const [{ tool, inputs }] = suggest(text);
+    try { const [first] = getTool(tool).run(inputs); return [{ tool, inputs: { ...inputs, to: first.id }, text, name: text, shown: `= ${first.shown} ${symbolOf(first.id)}` }]; } catch (e) { if (e.text) return []; throw e; }
+  });
+  return choices.length ? { choices, unsure: true } : found;
+}
+
 /**
  * Answers whatever was typed or pasted. nameOf gives a tool's name in the language on screen; chinese adds 斤 and 亩 to the units
  * offered beside an answer. lastTarget is the currency picked last. Resolves to:
@@ -130,21 +173,24 @@ async function understand(text, now, chinese, lastTarget) {
  *   notice    why there is no answer, in place of one; open is then the tool that shows more, if any
  *   tools     tools the text names, or comes close to naming
  *   codes     the currencies whose exchange rate went into it, or would have
- *   choices   for money that could go several ways: [{ text, name, shown, tool?, inputs?, to? }]. text is the full question a choice stands for
+ *   choices   for a question that could go several ways, or stops at "to": [{ text, name, shown, tool?, inputs?, to? }]. text is the full question a choice stands for, to the currency to remember
+ *   unsure    the choices are units that a misspelled one is equally close to
+ *   corrected what the text was read as, when a unit in it was misspelled
  *   encoders  tools that will take any text at all, for text that wasn't understood
  */
 export async function ask(text, { now = Date.now(), nameOf, chinese = false, lastTarget } = {}) {
   const s = text.trim(), empty = { answers: [], tools: [], encoders: [] };
   if (!s) return empty;
-  const named = searchTools(s, nameOf);
+  // A number alone names no tool, though 100 is in “L/100 km”.
+  const named = isNumber(s) ? [] : searchTools(s, nameOf);
   let found;
-  try { found = await understand(s, now, chinese, lastTarget); } catch (e) {
+  try { found = await answerFor(s, now, chinese, lastTarget); } catch (e) {
     if (!e.text) throw e;
     found = { notice: e.text };
   }
   if (Array.isArray(found) && found.length) return { ...empty, answers: found, tools: named };
-  if (found?.codes) return { ...empty, ...found, tools: named };
-  if (found?.notice) return { ...empty, notice: found.notice, open: found.open, tools: named };
+  if (found?.codes || found?.choices || found?.answers?.length) return { ...empty, ...found, tools: named };
+  if (found?.notice) return { ...empty, notice: found.notice, open: found.open, corrected: found.corrected, tools: named };
   const encoders = suggest(s).filter((x) => x.generic);
-  return named.length ? { ...empty, tools: named, encoders } : { ...empty, notice: notices.unknown, tools: similarTools(s, nameOf), encoders };
+  return named.length ? { ...empty, tools: named, encoders } : { ...empty, notice: notices.unknown, tools: isNumber(s) ? [] : similarTools(s, nameOf), encoders };
 }

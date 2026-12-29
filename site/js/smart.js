@@ -68,8 +68,8 @@ export function searchTools(query, nameOf) {
   return words.map((w) => [score(w), w.tool]).filter(([n]) => n).sort((a, b) => b[0] - a[0]).map(([, tool]) => tool);
 }
 
-/** How many letters must change to turn one word into another, up to a limit of 2. */
-function distance(a, b) {
+/** How many letters must change to turn one word into another, up to a limit of 2. Two letters that traded places count as one. */
+export function distance(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 3;
   let row = Array.from({ length: b.length + 1 }, (_, i) => i), before = [];
   for (let i = 1; i <= a.length; i++) {

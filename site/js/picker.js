@@ -4,11 +4,11 @@ import { h, icon } from './dom.js';
 
 const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 /** More than this many options get a search box. */
-const MANY = 30, GAP = 6, EDGE = 12, TALLEST = 480;
+const MANY = 25, GAP = 6, EDGE = 12, TALLEST = 480;
 let count = 0;
 
 /**
- * options: [{ v, text, mark? }]; mark is a short form shown beside the name, such as a unit's symbol. onPick(v) runs when another one is
+ * options: [{ v, text, mark?, also?, apart? }]; mark is a short form shown beside the name, such as a unit's symbol, also is more to search by, and apart puts a line above. onPick(v) runs when another one is
  * chosen. Returns { el, value }; setting value changes what is shown, without onPick.
  */
 export function createPicker({ id, label, options, value, onPick }) {
@@ -25,8 +25,8 @@ export function createPicker({ id, label, options, value, onPick }) {
   if (label) list.setAttribute('aria-label', label);
 
   function draw(query = '') {
-    shown = options.filter((o) => plain(`${o.text} ${o.mark ?? ''} ${o.v}`).includes(plain(query.trim())));
-    list.replaceChildren(...shown.map((o, i) => h('li', { id: `${listId}-${i}`, role: 'option', 'aria-selected': String(o === current), onclick: () => choose(o), onpointermove: () => { if (active !== i) mark(i, false); } },
+    shown = options.filter((o) => plain(`${o.text} ${o.mark ?? ''} ${o.v} ${o.also ?? ''}`).includes(plain(query.trim())));
+    list.replaceChildren(...shown.map((o, i) => h('li', { id: `${listId}-${i}`, role: 'option', class: o.apart && !query.trim() && i ? 'apart' : '', 'aria-selected': String(o === current), onclick: () => choose(o), onpointermove: () => { if (active !== i) mark(i, false); } },
       h('span', { dir: 'auto' }, o.text), o.mark && o.mark !== o.text && h('span', { class: 'mark', dir: 'ltr' }, o.mark))));
   }
   function mark(i, scroll = true) {

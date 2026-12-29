@@ -36,9 +36,9 @@ jobs:
         if: github.event_name != 'push'
         run: node scripts/fetch-rates.js site/rates.json ${{ inputs.force && '--force' || '' }}
       # A new version of the app shouldn't wait for the rates, so here a failure is only a warning.
-      - name: Get the first exchange rates
+      - name: Get exchange rates for currencies that have none yet
         if: github.event_name == 'push'
-        run: test -s site/rates.json || node scripts/fetch-rates.js site/rates.json || echo "::warning::No exchange rates yet. Run this workflow by hand to try again."
+        run: node scripts/fetch-rates.js site/rates.json --if-missing || echo "::warning::Not every currency has a rate yet. Run this workflow by hand to try again."
       - name: Keep the exchange rates on the rates branch
         env:
           GIT_AUTHOR_NAME: github-actions[bot]

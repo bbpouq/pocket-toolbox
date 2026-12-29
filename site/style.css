@@ -146,6 +146,7 @@ p.tip { padding-block: 12px; }
 .refresh:hover { color: var(--ink); text-decoration: underline; }
 .refresh[aria-disabled="true"] { opacity: .5; }
 .rate .notice + .refresh { grid-column: 1; grid-row: auto; margin-top: 12px; justify-self: start; }
+.corrected { margin-bottom: 14px; color: var(--quiet); overflow-wrap: anywhere; }
 .offers.money b { font-size: clamp(32px, 4.6vw, 54px); }
 .named { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; }
 .named .what { margin: 0; }
@@ -189,10 +190,13 @@ p.tip { padding-block: 12px; }
 .picker-panel li { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 46px; padding: 6px 12px; border-radius: 4px; cursor: pointer; }
 .picker-panel li.active { background: #3b3a33; }
 .picker-panel li[aria-selected="true"] { background: var(--tape); color: var(--print); font-weight: 700; }
+.picker-panel li.apart { position: relative; margin-top: 13px; }
+.picker-panel li.apart::before { content: ""; position: absolute; inset: -7px 0 auto; border-top: 1px solid #4b4a42; }
 .picker-panel .mark { flex: none; color: #b3b1a7; font-weight: 500; }
 .picker-panel li[aria-selected="true"] .mark { color: inherit; }
 .finder { flex: none; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-bottom: 1px solid #4b4a42; }
 .finder .icon { width: 20px; height: 20px; color: #b3b1a7; }
+.picker-panel .find::-webkit-search-cancel-button { filter: grayscale(1) brightness(2.2); }
 .picker-panel .finder .find:not([type="radio"], [type="color"]) { flex: 1; appearance: none; min-height: 50px; padding: 0; background: none; border: 0; outline: 0; font-size: 20px; }
 .picker-panel { box-shadow: 0 0 0 1px light-dark(transparent, #4b4a42); }
 
@@ -225,6 +229,7 @@ p.tip { padding-block: 12px; }
 .others .label { color: var(--quiet); }
 .others button:hover .label { color: var(--ink); text-decoration: underline; }
 main > .field { margin-bottom: 28px; }
+.apart > .others { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--rule); }
 .more { margin-top: 12px; }
 .more summary { width: fit-content; min-height: 44px; padding-block: 9px; color: var(--quiet); cursor: pointer; }
 .more summary:hover { color: var(--ink); }

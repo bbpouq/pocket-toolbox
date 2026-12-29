@@ -59,7 +59,8 @@ export const languages = {
 const TAGS = { zh: 'zh-CN', 'zh-tw': 'zh-TW', no: 'nb', tl: 'fil', sr: 'sr-Latn' };
 const RIGHT_TO_LEFT = new Set(['ar', 'he', 'ur', 'fa']);
 
-let code = 'en', words = {};
+let code = 'en', words = {}, currencies;
+const WITHOUT_CURRENCIES = new Set(['ne', 'mk', 'sq', 'az', 'mn', 'ka']);
 export const currentLanguage = () => code;
 export const languageTag = () => TAGS[code] ?? code;
 
@@ -68,6 +69,7 @@ export async function useLanguage(wanted) {
   const next = Object.hasOwn(languages, wanted) ? wanted : 'en';
   try {
     words = ['en', 'zh'].includes(next) ? {} : (await import(`./lang/${next}.js`)).default;
+    if (WITHOUT_CURRENCIES.has(next)) currencies ??= (await import('./currency-names.js')).default;
     code = next;
   } catch { [code, words] = ['en', {}]; }
   document.documentElement.lang = languageTag();
@@ -95,6 +97,7 @@ function unitName(unit) {
 }
 
 function currencyName(currency) {
+  if (WITHOUT_CURRENCIES.has(code) && currencies?.[code][currency]) return currencies[code][currency];
   if (!Intl.DisplayNames?.supportedLocalesOf(languageTag()).length) return null;
   const name = new Intl.DisplayNames(languageTag(), { type: 'currency' }).of(currency);
   return name === currency ? null : capital(name);

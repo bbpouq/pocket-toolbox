@@ -12,12 +12,14 @@ const ask = async (text) => { await page.fill('#ask', text); await page.locator(
 
 /** The day so many days ago, as rates.json writes it. */
 const today = (ago = 0) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
-const ratesOf = (date, change = {}) => JSON.stringify({ base: 'USD', date, rates: { USD: 1, EUR: 0.93573, GBP: 0.78237, JPY: 162.29, CNY: 6.683, TWD: 33.053, HKD: 7.8437, KRW: 1337.49, CAD: 1.4355, AUD: 1.537, ...change } });
+const ratesOf = (date, change = {}) => JSON.stringify({ base: 'USD', date, rates: { USD: 1, EUR: 0.93573, GBP: 0.78237, JPY: 162.29, CNY: 6.683, TWD: 33.053, HKD: 7.8437, KRW: 1337.49, CAD: 1.4355, AUD: 1.537, CHF: 0.86481, MXN: 19.919, THB: 34.045, VND: 25986, SGD: 1.3004, INR: 93.14, MYR: 4.1626, IDR: 18434, PHP: 64.32, NZD: 1.8582, SEK: 10.5139, NOK: 9.9541, DKK: 6.9961, PLN: 4.1487, CZK: 22.928, HUF: 342.54, TRY: 51.621, AED: 3.6725, ZAR: 17.8023, BRL: 5.6614, ILS: 3.3172, ...change } });
 const shortDay = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC', ...(day.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) }).replaceAll(' ', '\u00a0');
 /** Picks an option of a drop-down list by its place in the tool. */
 const pick = async (on, id, value) => {
   await on.locator(`#${id}`).click();
   await on.locator('.picker-panel li').first().waitFor();
+  const money = on.locator('.picker-panel li', { has: on.locator('.mark', { hasText: new RegExp(`^${value}$`) }) });
+  if (/^[A-Z]{3}$/.test(value)) { await money.click(); return; }
   const at = await on.evaluate(async ([key, v]) => { const { getTool } = await import('./js/tools/index.js'), tool = getTool(location.hash.slice(1).split('?')[0]); const list = key === 'f-to' && tool.targets ? tool.targets : tool.units ?? tool.fields.find((f) => `f-${f.id}` === key).options; return list.findIndex((o) => o.v === v); }, [id, value]);
   await on.locator('.picker-panel li').nth(at).click();
 };
@@ -50,13 +52,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 42 tools are saved on this device: 96 of 96 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 42 tools are saved on this device: 99 of 99 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 95 of 96 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 98 of 99 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('96 of 96 files', { exact: false }).waitFor();
+  await panel.getByText('99 of 99 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -80,8 +82,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('96 of 96 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 96$/.test(s)));
+  await visit.getByRole('dialog').getByText('99 of 99 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 99$/.test(s)));
   await fresh.close();
 });
 
@@ -218,7 +220,7 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await visit.locator('.encoders a', { hasText: 'Base64' }).click();
   await visit.locator('pre', { hasText: 'aGVsbG8=' }).waitFor();
   await visit.getByRole('button', { name: 'All tools' }).click();
-  await type('100 inr to usd', 'No exchange rate for that currency.');
+  await type('100 rub to usd', 'No exchange rate for RUB.');
   await type('{"a":1,}', 'Extra comma at character 7.');
   assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
   await phone.close();
@@ -1138,7 +1140,7 @@ withRates('the currency page picks, swaps and pulls like any other converter', a
   await answer('16229');
   assert.deepEqual(await visit.locator('#scale .unit').allTextContents(), ['USD', 'JPY']);
   await line.getByText(`Rate from ${shortDay(today())}`).waitFor();
-  assert.equal(await visit.locator('.others li').count(), 8);
+  assert.equal(await visit.locator('.others li').count(), 29);
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('100.00');
   assert.deepEqual([await unitOf(visit, 'f-unit'), await unitOf(visit, 'f-to'), await visit.inputValue('#f-value')], ['JPY', 'USD', '16229']);
@@ -1155,6 +1157,108 @@ withRates('the currency page picks, swaps and pulls like any other converter', a
   await visit.locator('.answers').getByText('16229', { exact: true }).waitFor();
 });
 
+withRates('the currency page: usual and recent ones first, the rest by name, and a list to search', async ({ visit, saved, haveRates }) => {
+  await visit.goto(`${site.url}#currency`);
+  await saved();
+  await haveRates();
+  await visit.locator('.apart .others li').first().waitFor();
+  const labels = (list) => visit.locator(`${list} .label`).allTextContents();
+  assert.deepEqual(await labels('main > .others'), ['British Pound', 'Japanese Yen', 'Chinese Yuan']);
+  const rest = await labels('.apart .others');
+  assert.equal(rest.length, 26);
+  assert.deepEqual(rest, [...rest].sort((a, b) => a.localeCompare(b, 'en')));
+  for (const [text, code] of [['泰铢', 'THB'], ['dong', 'VND'], ['zł', 'PLN'], ['swiss', 'CHF']]) {
+    await visit.locator('#f-to').click();
+    await visit.keyboard.type(text);
+    await visit.keyboard.press('Enter');
+    assert.equal(await unitOf(visit, 'f-to'), code, text);
+  }
+  assert.equal(await visit.locator('.answer').textContent(), '86.48');
+  // Nothing moves while the page is open. Next time they are at the top.
+  assert.equal((await labels('main > .others')).length, 4);
+  await visit.reload();
+  await visit.locator('.apart .others li').first().waitFor();
+  await visit.locator('#f-unit').click();
+  assert.deepEqual((await visit.locator('.picker-panel .mark').allTextContents()).slice(0, 9), ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'CHF', 'PLN', 'VND', 'THB']);
+  assert.deepEqual(await visit.evaluate(() => JSON.parse(localStorage.getItem('pocket-toolbox:currencies'))), ['CHF', 'PLN', 'VND', 'THB']);
+});
+
+withRates('a currency without a rate is named, on the home page and on its own, and a new table brings it', async ({ visit, saved, headline, haveRates, line }) => {
+  site.setRates(ratesOf(today(1), { VND: undefined }));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  for (const text of ['100 usd to vnd', '100 vnd to usd']) {
+    await visit.fill('#ask', text);
+    await visit.locator('.notice', { hasText: 'No exchange rate for VND.' }).waitFor();
+    assert.equal(await visit.locator('.answers, .rate').count(), 0);
+  }
+  await visit.fill('#ask', '100 usd to xyz');
+  await visit.locator('.notice', { hasText: 'No exchange rate for XYZ.' }).waitFor();
+  await visit.goto(`${site.url}#currency`);
+  await pick(visit, 'f-to', 'VND');
+  await visit.locator('.error', { hasText: 'No exchange rate for VND.' }).waitFor();
+  site.setRates(ratesOf(today()));
+  await line.getByRole('button', { name: 'Refresh rates' }).click();
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '2598600');
+  await visit.goBack();
+  await visit.fill('#ask', '100 usd to thb');
+  await headline('3404.50');
+});
+
+withRates('rates dated tomorrow say today, connected or not', async ({ fresh, visit, line, saved, headline, haveRates }) => {
+  site.setRates(ratesOf(today(-1)));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '100 usd to thb');
+  await headline('3404.50');
+  assert.equal(await line.locator('.day').innerText(), 'Rate from today');
+  await fresh.setOffline(true);
+  await visit.waitForFunction(() => document.querySelector('.rate .day').textContent === 'You’re offline. Rate from today');
+});
+
+withRates('an upgraded copy that goes offline keeps the rates it had', async ({ fresh, visit, saved, headline }) => {
+  site.setRates(null);
+  await visit.addInitScript((table) => localStorage.setItem('pocket-toolbox:rates', table), JSON.stringify({ table: { base: 'USD', date: today(1), rates: { USD: 1, EUR: 0.93573, GBP: 0.78237, JPY: 162.29, CNY: 6.683, TWD: 33.053, HKD: 7.8437, KRW: 1337.49, CAD: 1.4355, AUD: 1.537 } }, checked: 0 }));
+  await visit.goto(site.url);
+  await saved();
+  await fresh.setOffline(true);
+  await visit.reload();
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  await visit.fill('#ask', '100 usd to thb');
+  await visit.locator('.notice', { hasText: 'No exchange rate for THB.' }).waitFor();
+});
+
+withRates('numbers alone, misspelled units and an open “to”', async ({ visit, offers, saved, headline }) => {
+  await visit.goto(site.url);
+  await saved();
+  await visit.fill('#ask', '100');
+  await offers.nth(3).waitFor();
+  assert.equal(await visit.locator('main').getByText(/Fuel economy|Data size/).count(), 0);
+  assert.equal(await visit.getByRole('heading', { name: 'Tools' }).count(), 0);
+  for (const [text, right, shown] of [['32 farenheit', '32 fahrenheit', '0'], ['5 killograms', '5 kilograms', '11.02']]) {
+    await visit.fill('#ask', text);
+    await headline(shown);
+    assert.equal(await visit.locator('.corrected').innerText(), `Showing results for ${right}`);
+    assert.ok((await visit.locator('.corrected').boundingBox()).y < (await visit.locator('.headline').first().boundingBox()).y);
+  }
+  await visit.fill('#ask', '7 tonns');
+  await visit.locator('.or-mean').waitFor();
+  assert.deepEqual(await words(offers), ['7 tonnes = 7.72 US t', '7 tons = 6.35 t']);
+  assert.equal(await visit.locator('.answers, .corrected').count(), 0);
+  await offers.first().click();
+  await headline('7.72');
+  await visit.fill('#ask', '10 ft to');
+  await visit.waitForFunction(() => document.querySelectorAll('.offers button').length === 4);
+  assert.deepEqual(await words(offers), ['10 ft = 3.05 m', '10 ft = 304.8 cm', '10 ft = 120 in', '10 ft = 3.33 yd']);
+  await visit.keyboard.press('Enter');
+  assert.equal(await visit.inputValue('#ask'), '10 ft to m');
+  await headline('3.05');
+  assert.equal(await visit.locator('.corrected').count(), 0);
+});
+
 withRates('money fits on small screens in every direction', async ({ visit, saved, haveRates }) => {
   await visit.setViewportSize({ width: 320, height: 700 });
   await visit.goto(site.url);
@@ -1162,7 +1266,7 @@ withRates('money fits on small screens in every direction', async ({ visit, save
   await haveRates();
   for (const code of ['en', 'ar', 'de', 'ru', 'ta', 'am', 'zh'].filter((c) => c !== 'ta')) {
     await visit.evaluate((c) => localStorage.setItem('pocket-toolbox:lang', JSON.stringify(c)), code);
-    for (const [path, text] of [['', '100 usd to cny'], ['', '100 usd'], ['', '¥7.8/L to $/gal'], ['#currency', null]]) {
+    for (const [path, text] of [['', '100 usd to cny'], ['', '100 usd'], ['', '¥7.8/L to $/gal'], ['', '100 usd to idr'], ['#currency', null]]) {
       await visit.goto('about:blank');
       await visit.goto(site.url + path);
       if (text) await visit.fill('#ask', text);
