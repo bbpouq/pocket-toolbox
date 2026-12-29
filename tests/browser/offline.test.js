@@ -386,6 +386,19 @@ test('every tool is in view on the home page, in named parts that line up', asyn
     assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), width);
     // Columns: the same left edges for the cards, the units and every part.
     const edges = (selector) => visit.locator(selector).evaluateAll((all) => [...new Set(all.map((el) => Math.round(el.getBoundingClientRect().left)))].sort((a, b) => a - b));
+    // The symbols of the other tools are smaller and lighter than those of the units, pictures included.
+    const symbol = (selector) => visit.locator(selector).first().evaluate((el) => { const s = getComputedStyle(el); return `${s.fontSize} ${s.fontWeight}`; }), size = width > 760 ? 23 : 21;
+    assert.deepEqual([await symbol('.units .links b'), await symbol('.groups b')], ['27px 700', `${size}px 500`]);
+    const tall = (selector) => visit.locator(selector).evaluate((el) => el.getBoundingClientRect().height);
+    assert.ok(Math.abs(await tall('.groups .qr-mark') - 28 * size / 27) < 1);
+    assert.ok(Math.abs(await tall('.groups .dots i:first-child') - 24 * size / 27) < 1);
+    if (width === 390) assert.equal((await visit.locator('.groups a[href="#timezone"]').boundingBox()).height, 60);
+    if (width === 1280) {
+      const gap = await visit.locator('.units a[href="#density"]').evaluate((el) => el.lastChild.getBoundingClientRect().left - el.querySelector('b').getBoundingClientRect().right);
+      assert.ok(gap >= 20, `${gap}px between g/cm³ and its name`);
+      const offsets = await visit.locator('.units .links a, .groups a').evaluateAll((all) => [...new Set(all.map((el) => Math.round(el.lastChild.getBoundingClientRect().left - el.getBoundingClientRect().left)))]);
+      assert.equal(offsets.length, 1);
+    }
     const cards = await edges('.lead li'), names = await edges('.part h2'), links = await edges('.groups li');
     if (width > 760) { assert.deepEqual(await edges('.units .links li'), cards); assert.deepEqual([...names, ...links], cards); } else { assert.equal(names[0], cards[0]); assert.equal(links.length, 2); }
   }
@@ -582,7 +595,14 @@ test('an unclear unit gets an answer, and under it the other things it could mea
   assert.deepEqual(await type('32 m', 3), ['32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);
   // Pounds are not offered twice, and neither is what the answers already say.
   assert.deepEqual(await type('32 l', 1), ['32 lb = 14.51 kg']);
-  assert.deepEqual(await type('32 c', 2), ['32 cm = 12.6 in', '32 ft³ = 0.906 m³']);
+  assert.deepEqual(await type('32 c', 1), ['32 cm = 12.6 in']);
+  // Straight below the main result, ahead of its other forms and of the second answer.
+  for (const [text, many, next] of [['32 m', 3, '.also'], ['32 c', 1, '.answer-item:nth-child(2)']]) {
+    await type(text, many);
+    const box = (selector) => visit.locator(selector).first().boundingBox(), [main, list, rest] = [await box('.headline'), await box('.or-mean'), await box(next)];
+    assert.ok(list.y >= main.y + main.height && list.y - main.y - main.height <= 40, text);
+    assert.ok(rest.y >= list.y + list.height, text);
+  }
   for (const text of ['32', '32 ft', '32 i', '3/8']) assert.deepEqual(await type(text, 0), [], text);
 
   await type('32 f', 2);

@@ -96,6 +96,8 @@ test('a bare number is offered in the likeliest units', () => {
 test('a unit that was only started is offered in full, and a clear one isn’t', () => {
   assert.deepEqual(guesses('32 f'), ['32 °F = 0 °C', '32 ft = 9.75 m', '32 fl oz = 946.35 mL']);
   assert.deepEqual(guesses('32f'), guesses('32 f'));
+  assert.deepEqual(guesses('32 c'), ['32 °C = 89.6 °F', '32 cm = 12.6 in', '32 cup = 7570.82 mL']);
+  assert.ok(guesses('32 cu').includes('32 ft³ = 0.906 m³'));
   assert.deepEqual(guesses('32 fl'), ['32 fl oz = 946.35 mL']);
   assert.deepEqual(guesses('32 sq'), ['32 ft² = 2.97 m²', '32 m² = 344.45 ft²']);
   assert.deepEqual(guesses('32 m'), ['32 m = 104.99 ft', '32 mi = 51.5 km', '32 mm ≈ 1 1/4 in', '32 mL = 1.08 fl oz']);

@@ -97,15 +97,19 @@ const copyable = (row, cls = '') => {
 /** Opens a tool with its fields already filled in. */
 const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });
 
-function renderAnswer(a, i) {
+/** under goes straight below the main result, ahead of its other forms. */
+function renderAnswer(a, i, under = null) {
   const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
   const headline = lead.kind === 'svg' ? h('span', { class: 'value' }, t(words.makeQr)) : copyable(lead, 'headline');
+  // With a list in between, the tool's name would look like it belongs to the list, so it moves up beside the result.
+  const what = a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null;
   return h('li', { class: `answer-item${codes && t(lead.shown).length > 24 ? ' long' : ''}` },
-    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : headline,
+    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : under ? h('div', { class: 'named' }, headline, what) : headline,
     a.note ? h('p', { class: 'note', dir: 'auto' }, t(a.note)) : null,
+    under,
     i === 0 && lead.exact ? h('details', { class: 'precise' }, h('summary', {}, t(words.exact)), copyable({ shown: lead.exact })) : null,
     i === 0 && !a.together && others.length ? h('div', { class: 'also' }, others.map((row) => copyable(row))) : null,
-    a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null);
+    under ? null : what);
 }
 
 /** Whether "Other readings" was opened. Stays that way while typing, not longer. */
@@ -123,6 +127,7 @@ async function showAnswers(text) {
   // Under an answer come the other things it could have been. Enter settles on the answer itself where it can, or else on the first of them.
   const isSeen = (g) => seen.some((a) => a.inputs?.unit === g.unit), others = guesses.filter((g) => !isSeen(g));
   guessed.guesses = [...guesses.filter(isSeen), ...others];
+  const orMean = !first && others.length > 0 ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })) : null;
   const best = seen[0], tool = best?.tool && getTool(best.tool);
   tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
   pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
@@ -132,9 +137,8 @@ async function showAnswers(text) {
     notice && !guesses.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
     first && guessList(guesses, { 'aria-label': t(words.suggested) }),
-    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map(renderAnswer)),
-    !first && others.length > 0 && h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })),
-    folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map(renderAnswer))),
+    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map((a, i) => renderAnswer(a, i, i === 0 ? orMean : null))),
+    folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map((a, i) => renderAnswer(a, i)))),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
     encoders.length > 0 && !guesses.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
   ].filter(Boolean));
