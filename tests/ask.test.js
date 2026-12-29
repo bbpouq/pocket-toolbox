@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ask } from '../site/js/ask/index.js';
 import { getTool, runTool } from '../site/js/tools/index.js';
-import { guessesFor, guessOrder } from '../site/js/ask/guesses.js';
+import { guessesFor, guessOrder, typed } from '../site/js/ask/guesses.js';
 import { byImportance, setMarks } from '../site/js/tools/units.js';
 const eq = assert.equal;
 const zh = (x) => (x && typeof x === 'object' ? (x.zh ?? '').replace(/\{(\d)\}/g, (_, i) => x.args[i]) : x);
@@ -87,6 +87,18 @@ test('sizes multiplied together give an area or a volume', async () => {
   assert.deepEqual((await ask('12 x 10 ft')).answers[0].inputs, { value: '120', unit: 'ft2' });
 });
 const guesses = (text, counts = {}) => guessesFor(text, guessOrder(counts)).guesses.map((p) => `${p.text} ${p.shown}`);
+test('an amount pulled from the tape reads back as the same unit', async () => {
+  const missed = [];
+  for (const id of ['temperature', 'length', 'weight', 'area', 'volume', 'speed', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'fuel']) for (const { v } of getTool(id).units) {
+    const text = typed(id, v, 7), [a] = (await ask(text)).answers;
+    // Foot-pounds alone are read as torque. As energy they only come with a unit to go to.
+    if (a?.inputs?.unit !== v && v !== 'ftlb') missed.push(text);
+  }
+  assert.deepEqual(missed, []);
+  eq(typed('temperature', 'f', 96), '96 °F');
+  eq(typed('area', 'ft2', 121), '121 ft²');
+});
+
 test('a bare number is offered in the likeliest units', () => {
   assert.deepEqual(guesses('32'), ['32 °F = 0 °C', '32 in = 812.8 mm', '32 lb = 14.51 kg', '32 ft = 9.75 m']);
   for (const text of ['1,200', '1.5', '٣٢', '2024', ' 7 ']) eq(guesses(text).length, 4, text);

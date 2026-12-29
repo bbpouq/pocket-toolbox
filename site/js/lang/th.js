@@ -46,8 +46,6 @@ export default {
   "Reload": "โหลดใหม่",
   "Make a QR code": "สร้างคิวอาร์โค้ด",
   "Add to your screen as an app": "เพิ่มไปยังหน้าจอเป็นแอป",
-  "Set the ruler to true size": "ปรับไม้บรรทัดให้เท่าขนาดจริง",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "วางด้านสั้นของบัตรธนาคารทาบกับกรอบ เริ่มจากขอบซ้าย เลื่อนแถบจนกรอบกว้างเท่าบัตร",
   "Your device": "อุปกรณ์ของคุณ",
   "Install now": "ติดตั้งเลย",
   "Language": "ภาษา",

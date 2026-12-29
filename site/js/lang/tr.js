@@ -46,8 +46,6 @@ export default {
   "Reload": "Yenile",
   "Make a QR code": "QR kodu oluştur",
   "Add to your screen as an app": "Ekrana uygulama olarak ekle",
-  "Set the ruler to true size": "Cetveli gerçek boyuta ayarla",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Banka kartının kısa kenarını sol kenardan başlayarak kutuya yaslayın. Kutu kartla aynı genişliğe gelene kadar kaydırıcıyı oynatın.",
   "Your device": "Cihazın",
   "Install now": "Şimdi yükle",
   "Language": "Dil",

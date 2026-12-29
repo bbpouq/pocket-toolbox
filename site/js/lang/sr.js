@@ -46,8 +46,6 @@ export default {
   "Reload": "Osveži",
   "Make a QR code": "Napravi QR kod",
   "Add to your screen as an app": "Dodaj na ekran kao aplikaciju",
-  "Set the ruler to true size": "Podesi lenjir na stvarnu veličinu",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Prislonite kraću stranu platne kartice uz okvir, od leve ivice. Pomerajte klizač dok okvir ne bude širok kao kartica.",
   "Your device": "Tvoj uređaj",
   "Install now": "Instaliraj sada",
   "Language": "Jezik",

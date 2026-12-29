@@ -46,8 +46,6 @@ export default {
   "Reload": "بارگذاری مجدد",
   "Make a QR code": "ساخت کد QR",
   "Add to your screen as an app": "افزودن به صفحه به‌عنوان برنامه",
-  "Set the ruler to true size": "تنظیم خط‌کش به اندازهٔ واقعی",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "ضلع کوتاه کارت بانکی را از لبهٔ چپ روی کادر بگذارید. لغزنده را حرکت دهید تا پهنای کادر هم‌اندازهٔ کارت شود.",
   "Your device": "دستگاه شما",
   "Install now": "اکنون نصب کنید",
   "Language": "زبان",

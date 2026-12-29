@@ -46,8 +46,6 @@ export default {
   "Reload": "Genindlæs",
   "Make a QR code": "Lav en QR-kode",
   "Add to your screen as an app": "Føj til skærmen som app",
-  "Set the ruler to true size": "Indstil linealen til rigtig størrelse",
-  "Hold the short side of a bank card against the box, starting at the left edge. Move the slider until the box is just as wide as the card.": "Hold den korte side af et betalingskort mod feltet fra venstre kant. Flyt skyderen, til feltet er lige så bredt som kortet.",
   "Your device": "Din enhed",
   "Install now": "Installer nu",
   "Language": "Sprog",
