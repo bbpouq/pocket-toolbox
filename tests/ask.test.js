@@ -192,11 +192,11 @@ test('prices per unit swap the unit, never the currency', async () => {
     ['$250/sq ft', '$2690.98 /平方米'], ['$100/m²', '$9.29 /平方英尺'], ['$0.05/lb', '$0.11 /千克'], ['$0.02/lb', '$0.0441 /千克'], ['3.50/gal', '没看懂。'], ['$5/hour', '没看懂。'],
   ]) eq(await both(text), expected, text);
   eq(zh((await ask('$3.50/gal')).answers[0].note), '货币不变，没有换算汇率。');
-  await table([['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['30 mi/gal', '升/百公里 7.84']]);
+  await table([['100 usd to cny', '联网一次即可获取汇率。'], ['$100', '联网一次即可获取汇率。'], ['30 mi/gal', '升/百公里 7.84']]);
 });
 test('sums in Chinese words', () => table([
   ['二加二', '4'], ['三乘以五等于多少', '15'], ['一百除以四', '25'], ['十减二十', '-10'], ['三乘五', '15'], ['二加三乘四', '14'], ['2加3', '5'], ['一点五加半', '2'], ['555减1234', '-679'], ['一除以零', '不能除以 0。'],
-  ['三除六', '没看懂。'], ['100加元', '本应用离线运行，无法查询汇率。'], ['一百加元', '本应用离线运行，无法查询汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],
+  ['三除六', '没看懂。'], ['100加元', '联网一次即可获取汇率。'], ['一百加元', '联网一次即可获取汇率。'], ['加州', '没看懂。'], ['二加', '没看懂。'], ['今天天气', '没看懂。'], ['两加仑', '升 7.57'],
 ]));
 test('加州 is still a place', async () => {
   const [a] = (await ask('加州现在几点', { now: WINTER })).answers;
@@ -212,7 +212,7 @@ test('a word before the amount is dropped when it fits the unit', async () => {
   assert.deepEqual((await ask('气温20')).answers, []);
 });
 test('R5 admits what it doesn’t understand, and money', async () => {
-  await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['$100', '本应用离线运行，无法查询汇率。'], ['100美元', '本应用离线运行，无法查询汇率。'], ['100 pounds to usd', '本应用离线运行，无法查询汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
+  await table([['hello', '没看懂。'], ['206-555-1234', '没看懂。'], ['100 usd to cny', '联网一次即可获取汇率。'], ['$100', '联网一次即可获取汇率。'], ['100美元', '联网一次即可获取汇率。'], ['100 pounds to usd', '联网一次即可获取汇率。'], ['3pm Atlantis in Beijing', '没看懂。'], ['5 kg + 3 lb', '没看懂。']]);
   const r = await ask('hello');
   assert.deepEqual(r.answers, []);
   assert.ok(r.encoders.map((e) => e.tool).includes('base64') && r.encoders.map((e) => e.tool).includes('hash'));
@@ -275,7 +275,7 @@ test('what 2.0 understood still works', () => table([
 ]));
 test('3.1: what 3.0 already got right', () => table([
   ['(3+4)*2/7', '2'], ['1/0', '不能除以 0。'], ['3×（4+5）', '27'], ['$64 小费 15%', '小费 9.60，总额 73.60'], ['2 cups flour', '克 240'], ['两杯面粉', '克 240'], ['2杯酱油', '毫升 473.18'], ['3pm Seattle in Beijing', '次日 07:00'],
-  ['一斤半', '千克 0.75'], ['150 lb', '千克 68.04'], ['1 g to oz', '盎司 0.0353'], ['{"a":1,}', '第 7 个字符是多余的逗号。'], ['100 usd to cny', '本应用离线运行，无法查询汇率。'], ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['hello', '没看懂。'],
+  ['一斤半', '千克 0.75'], ['150 lb', '千克 68.04'], ['1 g to oz', '盎司 0.0353'], ['{"a":1,}', '第 7 个字符是多余的逗号。'], ['100 usd to cny', '联网一次即可获取汇率。'], ['2024-12-25', '本地时间（America/Los_Angeles） 2024-12-25 00:00:00'], ['hello', '没看懂。'],
 ]));
 test('naming a tool finds it', async () => { for (const [text, id] of [['hash', 'hash'], ['二维码', 'qr'], ['password', 'password'], ['tip', 'percent'], ['time', 'timezone']]) { const r = await ask(text); eq(r.notice, undefined, text); eq(r.tools[0].id, id); } });
 test('nothing crashes, whatever is typed', async () => {

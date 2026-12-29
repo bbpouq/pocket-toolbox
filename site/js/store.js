@@ -1,4 +1,4 @@
-// The only things kept on the device: language, favorites, recent tools, which suggested units were picked, how often, when, and for numbers of about what size (never the number itself), whether the offline tip was closed, and the marks on the ruler.
+// The only things kept on the device: language, favorites, recent tools, which suggested units were picked, how often, when, and for numbers of about what size (never the number itself), whether the offline tip was closed, the marks on the ruler, the exchange rates, and the currency picked last.
 // What people type is never stored. The prefix keeps clear of other sites on the same github.io address.
 const PREFIX = 'pocket-toolbox:';
 export function load(key, fallback) {

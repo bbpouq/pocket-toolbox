@@ -16,7 +16,7 @@ const UNITS = [
 export const guessOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
 
 /** An amount as someone would type it: 96 °F, not 96 f, wherever the symbol can be read back. */
-export const typed = (tool, unit, value) => `${value} ${namesOf(tool, unit).some((name) => name.toLowerCase() === symbolOf(unit).toLowerCase()) ? symbolOf(unit) : unit}`;
+export const typed = (tool, unit, value) => `${value} ${tool === 'currency' ? unit : namesOf(tool, unit).some((name) => name.toLowerCase() === symbolOf(unit).toLowerCase()) ? symbolOf(unit) : unit}`;
 
 // ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet and "c" nothing cubic. Nobody typing "u" or "c" is after US gallons or cc.
 const canBecome = ({ tool, unit }, typed) => !(typed === 'c' && symbolOf(unit).includes('³')) && namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));

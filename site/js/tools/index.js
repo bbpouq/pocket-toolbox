@@ -1,4 +1,5 @@
 import { unitTools, cooking } from './units.js';
+import { currency } from './currency.js';
 import { timeTools } from './time.js';
 import { numberTools } from './numbers.js';
 import { encodeTools, cipherTools } from './encode.js';
@@ -6,7 +7,7 @@ import { secureTools } from './secure.js';
 import { textTools } from './text.js';
 import { qr } from './qr.js';
 
-export const tools = [...unitTools, cooking, ...timeTools, ...numberTools, ...encodeTools, ...secureTools, ...textTools, qr, ...cipherTools];
+export const tools = [...unitTools, currency, cooking, ...timeTools, ...numberTools, ...encodeTools, ...secureTools, ...textTools, qr, ...cipherTools];
 
 const byId = new Map(tools.map((tool) => [tool.id, tool]));
 export const getTool = (id) => byId.get(id);

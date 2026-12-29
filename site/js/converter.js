@@ -2,6 +2,7 @@
 import { $, h, icon, iconButton, copy } from './dom.js';
 import { currentLanguage, t } from './language.js';
 import { words } from './i18n.js';
+import { createPicker } from './picker.js';
 import { runTool } from './tools/index.js';
 import { formatNumber, L } from './tools/kit.js';
 import { byImportance, counted, setMarks, symbolOf } from './tools/units.js';
@@ -12,11 +13,12 @@ export const tapeFor = (tool, inputs) => {
   return { value: tool.read(inputs.value), scale: tool.scale({ ...inputs, to }), symbols: [symbolOf(inputs.unit), symbolOf(to)] };
 };
 
+/** extras: title, note and controls(update) go around the converter; below stands under the result; picked(unit) hears what was chosen to convert to, and changed() runs after each answer. */
 export function showConverter(tool, inputs, { main, tape, extras }) {
   if (!inputs.to || inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
   const amount = h('input', { id: 'f-value', class: 'big', type: 'text', dir: 'ltr', value: inputs.value, 'aria-label': t(L('Amount', '数值')), autocomplete: 'off', spellcheck: false, oninput: (e) => { inputs.value = e.target.value; update(); } });
   const answer = h('button', { type: 'button', class: 'big answer', dir: 'ltr', title: t(words.copy), onclick: () => copy(result) });
-  const pick = (id, key, units) => h('span', { class: 'pick' }, h('select', { id, 'aria-label': t(L('Unit', '单位')), onchange: (e) => choose(key, e.target.value) }, units.map((u) => h('option', { value: u.v }, t(u.label)))));
+  const pick = (id, key, units) => createPicker({ id, label: t(L('Unit', '单位')), value: inputs[key], onPick: (unit) => choose(key, unit), options: units.map((u) => ({ v: u.v, text: t(u.label), mark: symbolOf(u.v) })) });
   const from = pick('f-unit', 'unit', tool.units), to = pick('f-to', 'to', tool.targets ?? tool.units);
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
   const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
@@ -32,6 +34,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     // Fractions can only be converted to, so they give way to plain inches on the other side.
     if (inputs[other] === unit) inputs[other] = inputs[key] === 'ftin' ? 'in' : inputs[key];
     inputs[key] = unit;
+    if (key === 'to') extras.picked?.(unit);
     if (inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
     update();
   }
@@ -51,8 +54,8 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     let outputs = [], error = '';
     try { outputs = await runTool(tool.id, inputs); } catch (e) { error = t(e.text ?? words.broken); if (!e.text) console.error(e); }
     if (mine !== run) return;
-    from.firstChild.value = inputs.unit;
-    to.firstChild.value = inputs.to;
+    from.value = inputs.unit;
+    to.value = inputs.to;
     result = outputs[0]?.shown ?? outputs[0]?.value ?? '';
     full = outputs[0]?.exact ?? result;
     exact.textContent = full;
@@ -71,14 +74,15 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     rest.replaceChildren(...sorted.more.map(item));
     more.hidden = !sorted.more.length;
     tape.show(result ? tapeFor(tool, inputs) : null);
+    extras.changed?.();
   }
 
   $('stage').replaceChildren(...[
     extras.title,
-    h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to, exact))),
+    h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from.el), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to.el, exact))),
     message,
   ]);
-  main.replaceChildren(...[off, marks, ...extras.controls(update), others, more, extras.note].filter(Boolean));
+  main.replaceChildren(...[off, marks, ...extras.controls(update), extras.below, others, more, extras.note].filter(Boolean));
   update();
-  return { drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
+  return { update, drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
 }

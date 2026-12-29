@@ -94,9 +94,20 @@ function unitName(unit) {
   return capital(parts.filter((p) => p.type === 'unit').map((p) => p.value).join(' ').trim());
 }
 
+function currencyName(currency) {
+  if (!Intl.DisplayNames?.supportedLocalesOf(languageTag()).length) return null;
+  const name = new Intl.DisplayNames(languageTag(), { type: 'currency' }).of(currency);
+  return name === currency ? null : capital(name);
+}
+/** Dec 28, or Dec 28, 2026 in another year. It stays on one line. */
+export function dayName(day, now = Date.now()) {
+  const date = new Date(`${day}T00:00:00Z`), sameYear = date.getUTCFullYear() === new Date(now).getFullYear();
+  return date.toLocaleDateString(languageTag(), { month: 'short', day: 'numeric', timeZone: 'UTC', ...(!sameYear && { year: 'numeric' }) }).replaceAll(' ', '\u00a0');
+}
+
 /**
  * Text in the current language. Takes a plain string, or L(en, zh) with any of:
- * args (fills {0}, {1}…), unit (a name the browser knows, such as 'kilogram'), weekday (a UTC time),
+ * args (fills {0}, {1}…), unit (a name the browser knows, such as 'kilogram'), currency (such as 'USD'), weekday (a UTC time),
  * count: 1 with one (the English singular) and symbol (for languages whose singular we don't have).
  */
 export function t(text) {
@@ -104,6 +115,7 @@ export function t(text) {
   if (code === 'en' && text.count === 1) return text.one;
   if (code === 'en' || code === 'zh') return fill(text[code], text.args);
   if (text.weekday !== undefined) return capital(new Date(text.weekday).toLocaleDateString(languageTag(), { weekday: 'long', timeZone: 'UTC' }));
+  if (text.currency) return currencyName(text.currency) ?? text.en;
   if (text.unit) try { return unitName(text.unit); } catch { /* Not known here: use the English name. */ }
   if (text.count === 1 && code !== 'zh-tw') return words[text.en] ? text.symbol : text.one;
   return fill(words[text.en] ?? (code === 'zh-tw' ? text.zh : text.en), text.args);

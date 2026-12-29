@@ -1,5 +1,5 @@
 // The box on the home page: one question in, what to show out.
-import { L, present } from '../tools/kit.js';
+import { L, parseNumber, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
 import { counted, readQuantity } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
@@ -10,10 +10,13 @@ import { addLengths } from './lengths.js';
 import { readPrice } from './price.js';
 import { readSize } from './size.js';
 import { readTip, readCooking, isMoney } from './everyday.js';
+import { readMoney, readPriceInto, targetsFor } from './money.js';
+import { exchange, hasRates, money } from '../tools/currency.js';
 
 export const notices = {
   unknown: L('Didn’t understand that.', '没看懂。'),
-  money: L('This app works offline, so it can’t look up exchange rates.', '本应用离线运行，无法查询汇率。'),
+  money: L('No exchange rate for that currency.', '没有这种货币的汇率。'),
+  noRates: L('Connect once to get exchange rates.', '联网一次即可获取汇率。'),
   currency: L('The currency stays the same. No exchange rate is used.', '货币不变，没有换算汇率。'),
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
@@ -38,7 +41,26 @@ function dropLabel(text) {
   return text;
 }
 
-async function understand(text, now, chinese) {
+/** An answer that turns on an exchange rate, or, where the question could mean several things, the choices. codes are the currencies involved. */
+async function exchangeMoney({ value, pairs }, lastTarget, chinese) {
+  const targets = pairs.flatMap(({ from, to }) => (to ? [{ from, to }] : targetsFor(from, lastTarget).map((x) => ({ from, to: x }))));
+  // ¥100 with nowhere to go could be yuan or yen: one line for each, not one for every currency.
+  const wanted = pairs.length > 1 && !pairs[0].to ? pairs.map(({ from }) => ({ from, to: targetsFor(from, lastTarget)[0] })) : targets;
+  const codes = [...new Set(wanted.flatMap(({ from, to }) => [from, to]))];
+  if (!hasRates()) return { notice: notices.noRates, codes };
+  if (wanted.length === 1) return { answers: [await fromTool({ tool: 'currency', inputs: { value, unit: wanted[0].from, to: wanted[0].to } }, chinese)], codes };
+  const amount = parseNumber(value);
+  return { codes, choices: wanted.map(({ from, to }) => ({ tool: 'currency', inputs: { value, unit: from, to }, to, text: `${value} ${from} to ${to}`, name: `${value} ${from}`, shown: `= ${money(exchange(amount, from, to), to)} ${to}` })) };
+}
+function exchangePrice(prices) {
+  const [{ from, to, label, worth }] = prices, codes = [...new Set(prices.flatMap((p) => [p.from, p.to]))];
+  if (from === to) return [{ rows: [{ label, shown: worth() }], note: notices.currency }];
+  if (!hasRates()) return { notice: notices.noRates, codes };
+  if (prices.length === 1) return { answers: [{ rows: [{ label, shown: worth() }] }], codes };
+  return { codes, choices: prices.map((p) => ({ text: `${p.text} to ${p.into}`, name: p.text, shown: `= ${p.worth()} ${p.into}` })) };
+}
+
+async function understand(text, now, chinese, lastTarget) {
   const bare = dropLabel(text), s = chineseSum(bare) ?? digitsFirst(bare);
 
   const tips = readTip(s);
@@ -50,6 +72,10 @@ async function understand(text, now, chinese) {
   }
   const price = readPrice(s);
   if (price) return [{ rows: [{ label: L(...price.label), shown: price.shown }], note: notices.currency }];
+  const priceInto = readPriceInto(s);
+  if (priceInto) return exchangePrice(priceInto);
+  const amount = readMoney(s);
+  if (amount) return exchangeMoney(amount, lastTarget, chinese);
   if (isMoney(s)) return { notice: notices.money };
 
   const size = readSize(text);
@@ -98,23 +124,26 @@ async function understand(text, now, chinese) {
 
 /**
  * Answers whatever was typed or pasted. nameOf gives a tool's name in the language on screen; chinese adds 斤 and 亩 to the units
- * offered beside an answer. Resolves to:
+ * offered beside an answer. lastTarget is the currency picked last. Resolves to:
  *   answers   [{ tool?, inputs?, rows: [{ label?, shown, exact?, kind? }], together?, detail?, note?, rewrite? }], likeliest first.
  *             note is a sentence about it, such as how far a fraction was rounded. rows[0] is the headline; together means every row is part of it. exact is there when shown was rounded.
  *   notice    why there is no answer, in place of one; open is then the tool that shows more, if any
  *   tools     tools the text names, or comes close to naming
+ *   codes     the currencies whose exchange rate went into it, or would have
+ *   choices   for money that could go several ways: [{ text, name, shown, tool?, inputs?, to? }]. text is the full question a choice stands for
  *   encoders  tools that will take any text at all, for text that wasn't understood
  */
-export async function ask(text, { now = Date.now(), nameOf, chinese = false } = {}) {
+export async function ask(text, { now = Date.now(), nameOf, chinese = false, lastTarget } = {}) {
   const s = text.trim(), empty = { answers: [], tools: [], encoders: [] };
   if (!s) return empty;
   const named = searchTools(s, nameOf);
   let found;
-  try { found = await understand(s, now, chinese); } catch (e) {
+  try { found = await understand(s, now, chinese, lastTarget); } catch (e) {
     if (!e.text) throw e;
     found = { notice: e.text };
   }
   if (Array.isArray(found) && found.length) return { ...empty, answers: found, tools: named };
+  if (found?.codes) return { ...empty, ...found, tools: named };
   if (found?.notice) return { ...empty, notice: found.notice, open: found.open, tools: named };
   const encoders = suggest(s).filter((x) => x.generic);
   return named.length ? { ...empty, tools: named, encoders } : { ...empty, notice: notices.unknown, tools: similarTools(s, nameOf), encoders };

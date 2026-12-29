@@ -2,9 +2,16 @@ name: Test and deploy
 on:
   push:
     branches: [main]
+  # After the European Central Bank and most others have set the day's rates, and while it is the same day in Europe and America.
+  schedule:
+    - cron: '17 16 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: Accept exchange rates that moved more than 15%
+        type: boolean
 permissions:
-  contents: read
+  contents: write # for the rates branch
   pages: write
   id-token: write
 concurrency:
@@ -21,10 +28,27 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - name: Stamp the version, so installed copies notice the update
+      - name: Take the last good exchange rates from the rates branch
         run: |
-          sed -i "s/VERSION = 'dev'/VERSION = '${GITHUB_SHA}'/" site/sw.js
-          grep -q "$GITHUB_SHA" site/sw.js
+          if git fetch --depth=1 origin rates; then git show FETCH_HEAD:rates.json > site/rates.json; else echo "None yet."; fi
+      # A failure ends the daily run here: nothing is deployed, and the site keeps the rates it has.
+      - name: Get the day's exchange rates
+        if: github.event_name != 'push'
+        run: node scripts/fetch-rates.js site/rates.json ${{ inputs.force && '--force' || '' }}
+      # A new version of the app shouldn't wait for the rates, so here a failure is only a warning.
+      - name: Get the first exchange rates
+        if: github.event_name == 'push'
+        run: test -s site/rates.json || node scripts/fetch-rates.js site/rates.json || echo "::warning::No exchange rates yet. Run this workflow by hand to try again."
+      - name: Keep the exchange rates on the rates branch
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: sh scripts/keep-rates.sh
+      # From the app's files without the rates, so installed copies notice an update only when the app changed.
+      - name: Stamp the version
+        run: node scripts/stamp-version.js
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
