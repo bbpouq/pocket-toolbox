@@ -1,4 +1,4 @@
-// Quick answers under the box, for a number that has no unit yet: 32 could be °F, inches, pounds or feet.
+// What a number without a clear unit could mean: 32 could be °F, inches, pounds or feet.
 import { NUMBER_SOURCE, parseNumber, plainDigits } from '../tools/kit.js';
 import { getTool } from '../tools/index.js';
 import { namesOf, symbolOf } from '../tools/units.js';
@@ -13,21 +13,21 @@ const UNITS = [
 ].map(([tool, unit]) => ({ tool, unit }));
 
 /** The order for this visit: units picked often come first. counts is { unit: times picked }. */
-export const pillOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
+export const guessOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
 
-// ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet. Nobody typing "u" or "c" is after US gallons or cc.
-const canBecome = ({ tool, unit }, typed) => namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
+// ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet and "c" nothing cubic. Nobody typing "u" or "c" is after US gallons or cc.
+const canBecome = ({ tool, unit }, typed) => !(typed === 'c' && symbolOf(unit).includes('³')) && namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
 /** One letter could still turn into many units, unless it is a capital, as in 95 F. */
 const isOpen = (typed) => /^[a-z°]$/.test(typed);
 const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
 
 /**
- * What to offer for some text: { lead, pills: [{ unit, text, shown }] }. text is the question a pill stands for, shown its answer.
+ * What to offer for some text: { lead, guesses: [{ unit, text, shown }] }. text is the question a guess stands for, shown its answer.
  * lead means these are the likeliest answers, ahead of any other reading: a bare number, or a fraction with a unit just started.
- * No pills when the text is clear already, or isn't an amount.
+ * None when the text is clear already, or isn't an amount.
  */
-export function pillsFor(input, order) {
-  const none = { lead: false, pills: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
+export function guessesFor(input, order) {
+  const none = { lead: false, guesses: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
   if (!m) return none;
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
   // Longer numbers are dates, phone numbers and ids. 100/4 is a sum, but 3/8 is more likely a size.
@@ -42,18 +42,18 @@ export function pillsFor(input, order) {
     fits = order.filter((x) => canBecome(x, typed.toLowerCase()) && !(fraction && x.tool === 'temperature'));
     if (exact && fits.length < 2) return none;
   }
-  const pills = [];
+  const guesses = [];
   for (const { tool: id, unit: from } of fits) {
-    if (pills.length === MOST) break;
+    if (guesses.length === MOST) break;
     const tool = getTool(id), inputs = { value: number, unit: from };
     if (parseNumber(number) < 0 && id !== 'temperature') continue;
     let first;
     // A temperature below absolute zero has no answer, so it isn't offered.
     try { [first] = tool.run(inputs); } catch (e) { if (e.text) continue; throw e; }
     const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
-    pills.push({ unit: from, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
+    guesses.push({ unit: from, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
   }
-  return { lead: bare || fraction, pills };
+  return { lead: bare || fraction, guesses };
 }
 const isSize = (text) => { const [above, below] = text.split('/').map(Number); return above > 0 && above < below && [2, 3, 4, 5, 6, 8, 16, 32, 64].includes(below); };
 const parseNumberOr = (text) => { try { return parseNumber(text); } catch { return Infinity; } };

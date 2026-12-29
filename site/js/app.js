@@ -1,6 +1,6 @@
 import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
-import { pillsFor, pillOrder } from './ask/pills.js';
+import { guessesFor, guessOrder } from './ask/guesses.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
@@ -42,13 +42,6 @@ function offlineTip() {
 /** Safari clears a site's storage after a week without a visit, unless it is on the home screen or in the Dock. */
 const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDevice()) && /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|EdgiOS|Edg|Firefox/.test(navigator.userAgent);
 
-const phone = matchMedia('(max-width: 760px)');
-/** A list that folds away behind its name. Whether it is open is remembered. */
-function foldable(id, name, many, ...content) {
-  const isOpen = () => load('open', []).includes(id);
-  return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
-    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, many)), content);
-}
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
 const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
@@ -56,7 +49,7 @@ const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h
 const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
-  drawPills();
+  guess();
   readingsOpen = false;
   const pick = (key) => load(key, []).map(getTool).filter(Boolean);
   const favorites = pick('favorites'), recent = pick('recent').filter((tool) => !favorites.includes(tool));
@@ -67,26 +60,21 @@ function showHome() {
   main.replaceChildren(...[
     offlineTip(),
     h('section', { class: 'units' }, h('h2', { class: 'unseen' }, t(categories.units)), leadCards(), toolLinks(nextUnits.map(getTool))),
-    favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
-    recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
-    h('div', { class: 'more-tools' }, foldable('more', words.moreTools, tools.length - inCategory('units').length,
-      h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))))),
+    favorites.length > 0 && section(words.favorites, 'mine part', toolLinks(favorites)),
+    recent.length > 0 && section(words.recent, 'mine part', toolLinks(recent.slice(0, 4))),
+    h('div', { class: 'groups' }, others.map(([id, name]) => section(name, 'part', toolLinks(inCategory(id))))),
     h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
       h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
   ].filter(Boolean));
 }
 
-/* Quick answers under the box. Their order is settled when the app opens, so nothing moves while someone is typing. */
-const order = pillOrder(load('picked', {}));
-let offered = { lead: false, pills: [] };
-/** The text of the last pill picked. 32 m could still become 32 mi when typed, but not once it was picked. */
+/* What a number without a clear unit could mean. The order is settled when the app opens, so nothing moves while someone is typing. */
+const order = guessOrder(load('picked', {}));
+let guessed = { lead: false, guesses: [] };
+/** The text of the last guess picked. 32 m could still become 32 mi when typed, but not once it was picked. */
 let settled = '';
-function drawPills() {
-  offered = $('box').hidden || ask.value === settled ? { lead: false, pills: [] } : pillsFor(ask.value, order);
-  $('pills').replaceChildren(...offered.pills.map((pill) => h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, pill.text, ' ', h('b', {}, pill.shown))));
-  $('pills').scrollLeft = 0;
-}
-function pickPill({ unit, text }, byKeyboard) {
+const guess = () => { guessed = $('box').hidden || ask.value === settled ? { lead: false, guesses: [] } : guessesFor(ask.value, order); };
+function pickGuess({ unit, text }, byKeyboard) {
   const picked = load('picked', {});
   save('picked', { ...picked, [unit]: (picked[unit] ?? 0) + 1 });
   ask.value = settled = text;
@@ -96,6 +84,8 @@ function pickPill({ unit, text }, byKeyboard) {
   if (byKeyboard || !touch.matches) ask.focus();
 }
 const touch = matchMedia('(pointer: coarse)');
+
+const guessList = (list, name) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickGuess(g, e.detail === 0) }, h('span', {}, g.text), ' ', h('b', {}, g.shown)))));
 
 let turn = 0;
 /** One number or text that copies itself when tapped. */
@@ -107,41 +97,50 @@ const copyable = (row, cls = '') => {
 /** Opens a tool with its fields already filled in. */
 const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });
 
-function renderAnswer(a, i) {
+/** under goes straight below the main result, ahead of its other forms. */
+function renderAnswer(a, i, under = null) {
   const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
   const headline = lead.kind === 'svg' ? h('span', { class: 'value' }, t(words.makeQr)) : copyable(lead, 'headline');
+  // With a list in between, the tool's name would look like it belongs to the list, so it moves up beside the result.
+  const what = a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null;
   return h('li', { class: `answer-item${codes && t(lead.shown).length > 24 ? ' long' : ''}` },
-    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : headline,
+    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : under ? h('div', { class: 'named' }, headline, what) : headline,
     a.note ? h('p', { class: 'note', dir: 'auto' }, t(a.note)) : null,
+    under,
     i === 0 && lead.exact ? h('details', { class: 'precise' }, h('summary', {}, t(words.exact)), copyable({ shown: lead.exact })) : null,
     i === 0 && !a.together && others.length ? h('div', { class: 'also' }, others.map((row) => copyable(row))) : null,
-    a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null);
+    under ? null : what);
 }
 
 /** Whether "Other readings" was opened. Stays that way while typing, not longer. */
 let readingsOpen = false;
 async function showAnswers(text) {
   const mine = ++turn;
-  drawPills();
-  const { lead, pills } = offered;
+  guess();
+  const { lead, guesses } = guessed;
   const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
   if (mine !== turn) return;
 
-  // Under a bare number the conversions come first, and hexadecimal and the like wait behind a fold. The value of 3/8 stays in view.
-  const seen = lead && pills.length ? answers.filter((a) => !a.tool) : answers, folded = answers.filter((a) => !seen.includes(a));
+  // Under a bare number the conversions come first, then the value of 3/8, and hexadecimal and the like wait behind a fold.
+  const first = guesses.length > 0 && (lead || !answers.length);
+  const seen = first ? answers.filter((a) => !a.tool) : answers, folded = answers.filter((a) => !seen.includes(a));
+  // Under an answer come the other things it could have been. Enter settles on the answer itself where it can, or else on the first of them.
+  const isSeen = (g) => seen.some((a) => a.inputs?.unit === g.unit), others = guesses.filter((g) => !isSeen(g));
+  guessed.guesses = [...guesses.filter(isSeen), ...others];
+  const orMean = !first && others.length > 0 ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })) : null;
   const best = seen[0], tool = best?.tool && getTool(best.tool);
   tape.show(tool?.units ? tapeFor(tool, best.inputs) : restingTape);
   pulled = (value) => { ask.value = best.rewrite?.(value) ?? `${value} ${best.inputs.unit}${best.inputs.to ? ` to ${best.inputs.to}` : ''}`; fitAsk(); showAnswers(ask.value); };
 
   main.replaceChildren(...[
     // With units on offer the question isn't finished, so there is nothing to complain about yet.
-    notice && !pills.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
+    notice && !guesses.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
-    seen.length > 0 && h('ul', { class: 'answers' }, seen.map(renderAnswer)),
-    pills.length > 0 && (lead || !seen.length) && h('ul', { class: 'offers' }, pills.map((pill) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickPill(pill, e.detail === 0) }, h('span', {}, pill.text), ' ', h('b', {}, pill.shown))))),
-    folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map(renderAnswer))),
+    first && guessList(guesses, { 'aria-label': t(words.suggested) }),
+    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map((a, i) => renderAnswer(a, i, i === 0 ? orMean : null))),
+    folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map((a, i) => renderAnswer(a, i)))),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
-    encoders.length > 0 && !pills.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
+    encoders.length > 0 && !guesses.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),
   ].filter(Boolean));
 }
 
@@ -370,25 +369,25 @@ for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) =
 /* Page */
 /**
  * What each visit to the home page looked like when it was left: { query, y, start }. In memory only, because it holds what was typed.
- * start is where the folded tools began, when one of them was opened, so that a longer list of recent tools above them doesn't shift the place people return to.
+ * start is where the groups of tools began, when one of those tools was opened, so that a longer list of recent tools above them doesn't shift the place people return to.
  */
 const visits = new Map();
 history.scrollRestoration = 'manual';
 let visit = null, count = 0;
-const foldStart = () => main.querySelector('.more-tools')?.offsetTop ?? 0;
+const groupsStart = () => main.querySelector('.groups')?.offsetTop ?? 0;
 
 /** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
 async function arrive() {
   const fromHome = visit !== null && !document.body.classList.contains('in-tool');
   const next = getTool(location.hash.slice(1));
-  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: next && next.category !== 'units' && foldStart() < scrollY + innerHeight ? foldStart() : 0 });
+  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: next && next.category !== 'units' && groupsStart() < scrollY + innerHeight ? groupsStart() : 0 });
   // A new step in the browser's history has no state yet. fromHome says that going back from it leads home, not off the site.
   if (!history.state?.visit) history.replaceState({ visit: `${performance.timeOrigin}-${++count}`, fromHome }, '');
   const here = visit = history.state.visit;
   const { query = '', y = 0, start = 0 } = location.hash.length > 1 ? {} : visits.get(here) ?? {};
   ask.value = query;
   await show();
-  if (here === visit) scrollTo(0, y + (y && start ? foldStart() - start : 0));
+  if (here === visit) scrollTo(0, y + (y && start ? groupsStart() - start : 0));
 }
 /** An empty home page, ready to type in. Stays inside the tap that asked for it, or iPhones won't open the keyboard. */
 function startAfresh() {
@@ -403,7 +402,7 @@ function show() {
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
-  $('box').hidden = $('pills').hidden = Boolean(title);
+  $('box').hidden = Boolean(title);
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
@@ -414,7 +413,6 @@ function show() {
 function drawWords() {
   $('brand-name').textContent = t(words.brand);
   ask.setAttribute('aria-label', t(words.ask));
-  $('pills').setAttribute('aria-label', t(words.pills));
   $('clear').title = t(words.clear);
   $('clear').setAttribute('aria-label', t(words.clear));
   showExamples();
@@ -430,8 +428,8 @@ $('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) {
     // On a phone, Go is too easy to press before looking: a unit has to be tapped.
-    if (!offered.pills.length) main.querySelector('.answers a, .links a')?.click();
-    else if (!touch.matches) pickPill(offered.pills[0], true);
+    if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
+    else if (!touch.matches) pickGuess(guessed.guesses[0], true);
   }
   if (e.key === 'Escape') clearAsk();
 });
@@ -443,7 +441,6 @@ addEventListener('keydown', (e) => {
 });
 $('brand').addEventListener('click', (e) => { e.preventDefault(); visits.clear(); startAfresh(); });
 addEventListener('hashchange', arrive);
-phone.addEventListener('change', () => { if (!$('box').hidden && !ask.value.trim()) showHome(); });
 
 drawWords();
 arrive();
