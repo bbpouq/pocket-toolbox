@@ -33,6 +33,11 @@ export function pick(picks, unit, value, now) {
   return next;
 }
 
+/** V3.2 counted picks by unit alone: { unit: times }. They carry over as if made today. */
+export const fromCounts = (counts, now = Date.now()) => Object.fromEntries(Object.entries(counts).map(([unit, n]) => [unit, [n, n, today(now)]]));
+/** { unit: times picked }, for numbers of any size. */
+export const timesPicked = (picks) => Object.fromEntries(Object.entries(picks).filter(([key]) => !key.includes(' ')).map(([unit, [n]]) => [unit, n]));
+
 /** The units, likeliest first. Equal points keep the order they came in. */
 export const rank = (units, value, picks = {}, now = Date.now()) => units
   .map((x) => ({ x, points: odds(x.unit, value) + learned(picks, x.unit, value, now) }))

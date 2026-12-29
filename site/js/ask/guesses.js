@@ -25,9 +25,9 @@ const isOpen = (typed) => /^[a-z°]$/.test(typed);
 const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
 
 /**
- * What to offer for some text: { lead, guesses: [{ tool, unit, inputs, text, shown }] }. text is the question a guess stands for, shown its answer.
+ * What to offer for some text: { lead, scored, guesses: [{ tool, unit, inputs, text, shown }] }. text is the question a guess stands for, shown its answer.
  * lead means these are the likeliest answers, ahead of any other reading: a bare number, or a fraction with a unit just started.
- * None when the text is clear already, or isn't an amount. ranked(order, value) puts the units in order for a bare number; anything
+ * scored means the order came from ranked. None when the text is clear already, or isn't an amount. ranked(order, value) puts the units in order for a bare number; anything
  * else, such as a fraction or a unit just started, goes by the order itself.
  */
 export function guessesFor(input, order, ranked = () => order) {
@@ -57,7 +57,7 @@ export function guessesFor(input, order, ranked = () => order) {
     const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
     guesses.push({ tool: id, unit: from, inputs, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
   }
-  return { lead: bare || fraction, guesses };
+  return { lead: bare || fraction, scored: bare && !fraction, guesses };
 }
 const isSize = (text) => { const [above, below] = text.split('/').map(Number); return above > 0 && above < below && [2, 3, 4, 5, 6, 8, 16, 32, 64].includes(below); };
 const parseNumberOr = (text) => { try { return parseNumber(text); } catch { return Infinity; } };

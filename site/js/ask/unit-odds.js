@@ -10,8 +10,8 @@ export const OUTSIDE = -1;
 
 export const ODDS = {
   f: { common: 3.5, why: 'Weather, ovens and fevers: the most common conversion for people in or visiting the US', ranges: [
-    [30, 96.9, 3, 'weather and rooms'], [97, 106, 4.5, 'body temperature'], [300, 500, 4, 'ovens and fryers'], [0, 29.9, 1.5, 'winter weather'], [-40, -1, 2.5, 'deep frost'],
-  ], exact: [[[212], 6, 'water boils'], [[32], 4, 'water freezes'], [[165, 145], 3.5, 'safe temperatures for poultry and meat']] },
+    [30, 96.9, 3, 'weather and rooms'], [97, 106, 4.5, 'body temperature'], [0, 29.9, 1.5, 'winter weather'], [-40, -1, 2.5, 'deep frost'],
+  ], exact: [[[300, 325, 350, 375, 400, 425, 450, 475, 500], 4, 'ovens, which go up in steps of 25'], [[212], 6, 'water boils'], [[32], 4, 'water freezes'], [[165, 145], 3.5, 'safe temperatures for poultry and meat']] },
   c: { common: 2, why: 'The other half of every temperature question, mostly from outside the US', ranges: [
     [35.5, 39.9, 5, 'body temperature'], [15, 30, 2, 'weather and rooms'], [-25, -10, 4.5, 'freezers'], [160, 230, 1.5, 'ovens'],
   ], exact: [[[100], 4, 'water boils']] },
@@ -22,7 +22,7 @@ export const ODDS = {
     [4, 9.9, 2, 'people, doors and ceilings'], [10, 100, 1.5, 'rooms and yards'], [4000, 60000, 4, 'mountains and planes'],
   ], exact: [[[5280], 6, 'a mile']] },
   lb: { common: 3, why: 'Body weight, gyms and groceries', ranges: [
-    [90, 280, 4, 'body weight and barbells'], [1, 89.9, 2, 'groceries, luggage and parcels'], [281, 600, 1.5, 'heavy lifts and furniture'],
+    [100, 280, 4, 'body weight and barbells'], [1, 99.9, 2, 'groceries, luggage and parcels'], [281, 600, 1.5, 'heavy lifts and furniture'],
   ] },
   kg: { common: 2, why: 'Body weight and luggage, mostly from outside the US', ranges: [
     [40, 120, 2.5, 'body weight'], [1, 39.9, 1.5, 'groceries and parcels'],
