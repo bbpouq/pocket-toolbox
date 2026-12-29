@@ -9,6 +9,7 @@ import { createOffline } from './offline.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
+import { pixelsPerInch } from './ruler.js';
 import { glyph, leading } from './glyphs.js';
 import { showConverter, tapeFor } from './converter.js';
 import { setMarks } from './tools/units.js';
@@ -28,8 +29,8 @@ const inputsOf = (id) => { if (!memory.has(id)) memory.set(id, startInputs(id));
 /** Whatever is on screen decides what pulling the tape does. */
 let pulled = () => {};
 const tape = createTape($('scale'), (value) => pulled(value));
-/** For text that isn't an amount: plain tape, with nothing to point at. */
-const restingTape = { value: 0, resting: true, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
+/** A plain ruler from 0, in inches and centimeters. It is there while the box is empty, and for text that isn't an amount. */
+const restingTape = { value: 0, resting: true, inch: pixelsPerInch, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
 /* Home */
 /** Told once the app is first saved, until it is closed. While offline, a line saying all is well. */
@@ -58,7 +59,7 @@ function showHome() {
   const section = (title, cls, ...content) => h('section', { class: cls }, h('h2', {}, t(title)), content);
   const inCategory = (id) => tools.filter((tool) => tool.category === id);
   const others = Object.entries(categories).filter(([id]) => id !== 'units');
-  playExamples();
+  tape.show(restingTape);
   main.replaceChildren(...[
     offlineTip(),
     h('section', { class: 'units' }, h('h2', { class: 'unseen' }, t(categories.units)), leadCards(), toolLinks(nextUnits.map(getTool))),
@@ -117,7 +118,6 @@ function renderAnswer(a, i, under = null) {
 const pullFrom = (amount) => (value) => {
   const { tool, inputs: { unit, to }, rewrite } = amount;
   ask.value = settled = rewrite?.(value) ?? typed(tool, unit, value) + (to ? ` to ${to}` : '');
-  stopExamples();
   fitAsk();
   showAnswers(ask.value);
 };
@@ -141,7 +141,7 @@ async function showAnswers(text) {
   const best = seen[0], tool = best?.tool && getTool(best.tool);
   // While the unit is open, the tape goes by the first in the list.
   const amount = first ? guesses[0] : tool?.units ? best : null;
-  tape.show(amount ? tapeFor(getTool(amount.tool), amount.inputs) : restingTape);
+  tape.show(amount ? tapeFor(getTool(amount.tool), amount.inputs) : restingTape, first && !matchMedia('(prefers-reduced-motion: reduce)').matches);
   pulled = pullFrom(amount);
 
   main.replaceChildren(...[
@@ -166,27 +166,22 @@ const fitAsk = () => {
 };
 document.fonts.ready.then(() => fitAsk());
 
-/* While the box is empty it runs once through a few things to try, and the tape shows what they come to. */
-const examples = await Promise.all(words.examples.map(async (text) => ({ text, amount: (await answer(text)).answers[0] })));
-let exampleTimer = null, playing = false;
-function showExample({ text, amount }, smooth) {
-  ask.placeholder = text;
-  fitAsk();
-  tape.show(tapeFor(getTool(amount.tool), amount.inputs), smooth);
-  pulled = pullFrom(amount);
-}
-function playExamples() {
-  if (playing) return;
-  playing = true;
+/* While the box is empty it runs once through a few things to try. */
+let exampleTimer;
+function showExamples() {
+  clearInterval(exampleTimer);
+  const list = words.examples;
   let i = 0;
-  showExample(examples[0], false);
+  ask.placeholder = list[0];
+  fitAsk();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   exampleTimer = setInterval(() => {
-    showExample(examples[++i % examples.length], true);
-    if (i === examples.length) clearInterval(exampleTimer);
+    if (ask.value || $('box').hidden) return;
+    ask.placeholder = list[++i % list.length];
+    fitAsk();
+    if (i === list.length) clearInterval(exampleTimer);
   }, 3500);
 }
-function stopExamples() { clearInterval(exampleTimer); playing = false; }
 
 /* Tools */
 function control(field, inputs, changed) {
@@ -413,13 +408,13 @@ function startAfresh() {
 
 function show() {
   turn++;
+  pulled = () => {};
   const tool = getTool(location.hash.slice(1)), guide = location.hash === '#install';
   const title = guide ? words.install : tool?.name;
   document.body.classList.toggle('in-tool', Boolean(title));
   $('heading').textContent = t(title ?? words.brand);
   document.title = title ? `${t(title)} | ${t(words.brand)}` : t(words.brand);
   $('box').hidden = Boolean(title);
-  if (title || ask.value.trim()) { stopExamples(); pulled = () => {}; }
   if (guide) return showGuide();
   if (tool) return showTool(tool);
   stage.replaceChildren();
@@ -432,6 +427,7 @@ function drawWords() {
   ask.setAttribute('aria-label', t(words.ask));
   $('clear').title = t(words.clear);
   $('clear').setAttribute('aria-label', t(words.clear));
+  showExamples();
   languageMenu.draw();
   drawOffline();
 }

@@ -1,7 +1,7 @@
 // The measuring tape: two units printed on one strip, with a red line at the current amount.
 import { formatNumber } from './tools/kit.js';
 
-const MAJOR = 92, GLIDE = 700;
+const MAJOR = 92, GLIDE = 450;
 
 /** The nearest 1, 2 or 5 times a power of ten, and how many small marks it divides into. */
 function nice(size) {
@@ -42,12 +42,12 @@ export function createTape(svg, onDrag) {
     return `<path d="${marks}"/>${labels}`;
   }
   /** Everything printed on the strip for one state: its marks and numbers, without the red line. */
-  function strip(state, width) {
+  function strip(state, width, step) {
     const { value, scale, resting } = state;
-    const main = drag?.main ?? (resting ? { step: 1, parts: 8 } : nice(Math.max(Math.abs(value), 1e-6) / 10));
-    if (value === 0 && !drag && !resting) Object.assign(main, { step: 1, parts: 10 });
+    const main = drag?.main ?? step ?? (resting ? { step: 1, parts: 8 } : nice(Math.max(Math.abs(value), 1e-6) / 10));
+    if (value === 0 && !drag && !step && !resting) Object.assign(main, { step: 1, parts: 10 });
     state.main = main;
-    const perUnit = (resting ? 96 : MAJOR) / main.step, middle = resting ? 0 : width / 2, line = resting ? null : middle;
+    const perUnit = (resting ? state.inch() : MAJOR) / main.step, middle = resting ? 0 : width / 2, line = resting ? null : middle;
     state.perUnit = perUnit;
     const place = (x) => middle + (x - value) * perUnit;
     const amount = (x) => Math.max(value + (x - middle) / perUnit, scale.min);
@@ -74,24 +74,39 @@ export function createTape(svg, onDrag) {
     const width = measure();
     svg.innerHTML = strip(state, width) + (state.resting ? '' : redLine(width)) + names(state, width);
   }
-  /** Pulls the tape along from one state to the next, as if both were printed on one long strip. The red line stays put. */
-  function glide(from) {
-    const width = measure();
+  /** Runs frame(how far, 0 to 1) until it is there, then draws the state itself. */
+  function animate(frame) {
     let start = null;
-    svg.innerHTML = `<g>${strip(from, width)}</g><g>${strip(state, width)}</g>${redLine(width)}<g>${names(from, width)}</g>`;
-    const [old, fresh] = svg.querySelectorAll('g'), label = svg.lastElementChild;
-    let renamed = false;
     const step = (now) => {
       start ??= now;
-      const p = Math.min((now - start) / GLIDE, 1), gone = width * (p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2);
+      const p = Math.min((now - start) / GLIDE, 1);
       if (p === 1) return draw();
-      old.setAttribute('transform', `translate(${-gone})`);
-      fresh.setAttribute('transform', `translate(${width - gone})`);
-      if (!renamed && p >= 0.5) { renamed = true; label.innerHTML = names(state, width); }
+      frame(1 - (1 - p) ** 3);
       gliding = requestAnimationFrame(step);
     };
-    fresh.setAttribute('transform', `translate(${width})`);
+    frame(0);
     gliding = requestAnimationFrame(step);
+  }
+  /** Moves the tape along to the state from another one, while the red line stays put. */
+  function glide(from) {
+    const width = measure();
+    if (from.symbols.join() === state.symbols.join() && !from.resting) {
+      // The same units: the numbers run past, from no further than one screen away.
+      strip(state, width);
+      const { main, perUnit, value } = state, away = Math.min(Math.max(from.value - value, -width / perUnit), width / perUnit);
+      return animate((p) => {
+        const at = Math.max(value + away * (1 - p), state.scale.min);
+        svg.innerHTML = strip({ ...state, value: at }, width, { ...main }) + redLine(width) + names(state, width);
+      });
+    }
+    // Other units: both stretches, as if they were printed on one long tape.
+    const old = strip(from, width), fresh = strip(state, width);
+    svg.innerHTML = `<g>${old}</g><g>${fresh}</g>${redLine(width)}${names(state, width)}`;
+    const [out, into] = svg.querySelectorAll('g');
+    return animate((p) => {
+      out.setAttribute('transform', `translate(${-width * p})`);
+      into.setAttribute('transform', `translate(${width * (1 - p)})`);
+    });
   }
 
   svg.addEventListener('pointerdown', (e) => {
@@ -111,7 +126,8 @@ export function createTape(svg, onDrag) {
 
   return {
     /**
-     * state: { value, scale, symbols: [top, bottom], resting? }, or null to put the tape away. A resting tape starts at 0 and points at nothing.
+     * state: { value, scale, symbols: [top, bottom], resting?, inch? }, or null to put the tape away.
+     * A resting tape starts at 0 and points at nothing. inch() gives the pixels in an inch on it.
      * smooth: pull it there from where it was.
      */
     show(next, smooth = false) {
@@ -119,7 +135,7 @@ export function createTape(svg, onDrag) {
       state = next;
       svg.toggleAttribute('hidden', !next);
       svg.classList.toggle('pull', Boolean(next && !next.resting));
-      if (smooth && from && next && !from.resting && !next.resting && !drag) { cancelAnimationFrame(gliding); glide(from); } else draw();
+      if (smooth && from && next && !next.resting && !drag) { cancelAnimationFrame(gliding); glide(from); } else draw();
     },
   };
 }

@@ -37,13 +37,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 41 tools are saved on this device: 89 of 89 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 41 tools are saved on this device: 90 of 90 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 88 of 89 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 89 of 90 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('89 of 89 files', { exact: false }).waitFor();
+  await panel.getByText('90 of 90 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -67,8 +67,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('89 of 89 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 89$/.test(s)));
+  await visit.getByRole('dialog').getByText('90 of 90 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 90$/.test(s)));
   await fresh.close();
 });
 
@@ -460,7 +460,6 @@ test('the home page is about units, in an order that never changes', async () =>
   await fresh.close();
 });
 
-const EXAMPLES = [['12 in to cm', 'in', 'cm'], ['95 F', '°F', '°C'], ['23 kg', 'kg', 'lb'], ['7 ft 5 3/8 in', 'ft', 'mm']];
 /** Where the red line points on the upper and the lower edge, read off the printed numbers. */
 const readTape = (visit) => visit.evaluate(() => {
   const svg = document.getElementById('scale'), middle = svg.viewBox.baseVal.width / 2, height = svg.viewBox.baseVal.height;
@@ -476,119 +475,106 @@ const readTape = (visit) => visit.evaluate(() => {
 });
 const near = (got, wanted, off = 0.01) => assert.ok(Math.abs(got - wanted) <= Math.abs(wanted) * off, `${got}, not ${wanted}`);
 
-test('the examples take turns, the same in every language, and the tape points at what they come to', async () => {
+/** The plain ruler: inches over centimeters from 0 at the left edge, and no red line. */
+const isRuler = async (visit) => {
+  const { units, numbers, line, pull } = await visit.evaluate(() => {
+    const svg = document.getElementById('scale'), low = svg.viewBox.baseVal.height / 2;
+    const texts = [...svg.querySelectorAll('text:not(.unit)')].map((el) => [el.textContent, el.getBBox().x, Number(el.getAttribute('y')) < low]);
+    return { units: [...svg.querySelectorAll('.unit')].map((el) => el.textContent), numbers: [true, false].map((top) => texts.filter((t) => t[2] === top)), line: svg.querySelectorAll('.line').length, pull: svg.classList.contains('pull') };
+  });
+  assert.deepEqual([units, line, pull], [['in', 'cm'], 0, false]);
+  for (const edge of numbers) { assert.equal(edge[0][0], '0'); assert.ok(edge[0][1] < 10); }
+};
+
+test('the examples in the box take turns, the same in every language, over a ruler that stays as it is', async () => {
   for (const locale of ['en-US', 'zh-CN', 'ar']) {
     const fresh = await browser.newContext({ locale, viewport: { width: 390, height: 844 } });
-    const visit = await fresh.newPage(), failures = [];
-    visit.on('pageerror', (e) => failures.push(String(e)));
+    const visit = await fresh.newPage();
     await visit.clock.install();
     await visit.goto(site.url);
     await visit.locator('.lead').waitFor();
-    const amounts = [[12, 30.48], [95, 35], [23, 50.71], [7.4479, 2270.13]];
-    // Once through, and back to the first.
+    await isRuler(visit);
+    const seen = [], before = await visit.locator('#scale').innerHTML();
     for (let i = 0; i < 6; i++) {
-      const [text, ...units] = EXAMPLES[i > 4 ? 0 : i % 4], [top, bottom] = amounts[i > 4 ? 0 : i % 4];
-      assert.equal(await visit.locator('#ask').getAttribute('placeholder'), text);
-      const tape = await readTape(visit);
-      assert.deepEqual([tape.units, tape.line, tape.moving], [units, 1, false]);
-      near(tape.top, top);
-      near(tape.bottom, bottom);
-      if (i < 4) {
-        // On its way: both stretches of tape, and the red line where it always is.
-        const moving = () => visit.locator('#scale g').count();
-        for (let n = 0; n < 40 && !await moving(); n++) await visit.clock.runFor(100);
-        assert.deepEqual(await visit.evaluate(() => [document.querySelectorAll('#scale g').length, document.querySelector('#scale .line').getAttribute('d').split(' ')[0]]), [3, 'M195']);
-        await visit.clock.runFor(800);
-      } else await visit.clock.runFor(5000);
+      seen.push(await visit.locator('#ask').getAttribute('placeholder'));
+      assert.equal(await visit.locator('#scale').innerHTML(), before);
+      await visit.clock.runFor(3500);
     }
-    assert.deepEqual(failures, []);
+    assert.deepEqual(seen, ['12 in to cm', '95 F', '23 kg', '7 ft 5 3/8 in', '12 in to cm', '12 in to cm']);
     await fresh.close();
   }
 });
 
-test('with less motion asked for, the first example stays', async () => {
-  const fresh = await browser.newContext({ locale: 'en-US', reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
-  const visit = await fresh.newPage();
-  await visit.clock.install();
-  await visit.goto(site.url);
-  await visit.locator('.lead').waitFor();
-  const before = await visit.locator('#scale').innerHTML();
-  await visit.clock.runFor(20000);
-  assert.equal(await visit.locator('#scale').innerHTML(), before);
-  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[0][0]);
-  near((await readTape(visit)).bottom, 30.48);
-  await fresh.close();
+test('the ruler goes by the kind of device, and says nothing about it', async () => {
+  for (const [userAgent, viewport, deviceScaleFactor, expected] of [[IPHONE, { width: 390, height: 844 }, 3, 153], [IPHONE, { width: 375, height: 667 }, 2, 163], [ANDROID, { width: 412, height: 915 }, 2.6, 155]]) {
+    const phone = await browser.newContext({ locale: 'en-US', userAgent, viewport, screen: viewport, deviceScaleFactor });
+    const visit = await phone.newPage();
+    // Left behind by the setup in V3.2.1.
+    await visit.addInitScript(() => localStorage.setItem('pocket-toolbox:inch', '240'));
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    const inch = await visit.evaluate(() => { const x = (n) => [...document.querySelectorAll('#scale text')].find((el) => el.textContent === n).getBBox().x; return x('1') - x('0'); });
+    assert.ok(Math.abs(inch - expected) < 1.5, `${inch} for ${expected}`);
+    assert.equal(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:inch')), null);
+    assert.doesNotMatch(await visit.locator('body').innerText(), /ruler|true size|actual size|bank card/i);
+    assert.equal(await visit.locator('dialog').count(), 2);
+    await phone.close();
+  }
 });
 
-test('the tape follows what is typed, and pulling it from an example fills in the box', async () => {
-  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
-  const visit = await fresh.newPage(), failures = [];
-  visit.on('pageerror', (e) => failures.push(String(e)));
-  // Left behind by the ruler of V3.2.1.
-  await visit.addInitScript(() => localStorage.setItem('pocket-toolbox:inch', '240'));
-  await visit.clock.install();
-  await visit.goto(site.url);
-  await visit.locator('.lead').waitFor();
-  assert.equal(await visit.evaluate(() => localStorage.getItem('pocket-toolbox:inch')), null);
-  assert.equal(await visit.getByText('Set the ruler', { exact: false }).count(), 0);
-  const pull = async (by) => {
+test('a bare number pulls the tape to the first in the list, and an empty box brings the ruler back', async () => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const fresh = await browser.newContext({ locale: 'en-US', reducedMotion, viewport: { width: 390, height: 844 } });
+    const visit = await fresh.newPage(), failures = [];
+    visit.on('pageerror', (e) => failures.push(String(e)));
+    await visit.goto(site.url);
+    await visit.locator('.lead').waitFor();
+    // Counts how often the tape is redrawn on its way to one answer.
+    await visit.evaluate(() => { window.steps = 0; new MutationObserver((all) => { window.steps += all.length; }).observe(document.getElementById('scale'), { childList: true, subtree: true, attributes: true, attributeFilter: ['transform'] }); });
+    const type = async (text, units, top, glides) => {
+      await visit.evaluate(() => { window.steps = 0; });
+      await visit.fill('#ask', text);
+      await visit.waitForFunction((u) => [...document.querySelectorAll('#scale .unit')].map((el) => el.textContent).join() === u, units);
+      await visit.waitForTimeout(650);
+      const tape = await readTape(visit), steps = await visit.evaluate(() => window.steps);
+      assert.deepEqual([tape.line, tape.moving], [1, false], text);
+      near(tape.top, top);
+      if (glides && reducedMotion === 'no-preference') assert.ok(steps > 4, `${text}: ${steps}`); else assert.ok(steps <= 2, `${text}: ${steps}`);
+    };
+    await type('3', '°F,°C', 3, true);
+    await type('32', '°F,°C', 32, true);
+    await type('3/8', 'in,mm', 0.375, true);
+    await type('7 i', 'in,mm', 7, true);
+    // A whole unit goes there at once, as before.
+    await type('150 lb', 'lb,kg', 150, false);
+    await type('12 in to cm', 'in,cm', 12, false);
+    // Typing on while the tape moves ends in the right place.
+    await visit.locator('#ask').fill('');
+    await visit.locator('#ask').pressSequentially('32', { delay: 60 });
+    await visit.waitForTimeout(650);
+    near((await readTape(visit)).top, 32);
+    // Pulling settles the unit.
     const box = await visit.locator('#scale').boundingBox();
     await visit.mouse.move(box.x + 250, box.y + 60);
     await visit.mouse.down();
-    await visit.mouse.move(box.x + 250 + by, box.y + 60, { steps: 6 });
+    await visit.mouse.move(box.x + 150, box.y + 60, { steps: 6 });
     await visit.mouse.up();
-  };
-  const typed = async (text, units, top) => {
-    await visit.fill('#ask', text);
-    await visit.waitForFunction((u) => [...document.querySelectorAll('#scale .unit')].map((el) => el.textContent).join() === u, units);
-    if (top !== undefined) near((await readTape(visit)).top, top);
-  };
-  // A bare number goes by the first in the list, and so does a unit just begun.
-  await typed('32', '°F,°C', 32);
-  await typed('3/8', 'in,mm', 0.375);
-  await typed('7 i', 'in,mm', 7);
-  await typed('150 lb', 'lb,kg', 150);
-  // Nothing to point at.
-  for (const text of ['hello', '2+2', '{"a":1}']) { await typed(text, 'in,cm'); assert.equal(await visit.locator('#scale .line').count(), 0); }
-  // While something is typed the examples keep still.
-  await typed('32', '°F,°C', 32);
-  const still = await visit.locator('#scale').innerHTML();
-  await visit.clock.runFor(9000);
-  assert.equal(await visit.locator('#scale').innerHTML(), still);
-  // Pulling settles the unit.
-  await pull(-100);
-  assert.match(await visit.inputValue('#ask'), /^\d+(\.\d+)? °F$/);
-  await visit.locator('.answers .headline').first().waitFor();
-  assert.equal(await visit.locator('.offers').count(), 0);
-  // Emptied, the box starts over with the first example.
-  await visit.locator('#clear').click();
-  await visit.locator('.lead').waitFor();
-  assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[0][0]);
-  near((await readTape(visit)).bottom, 30.48);
-  for (const [i, pattern] of [/^\d+(\.\d+)? in to cm$/, /^\d+(\.\d+)? °F$/, /^\d+(\.\d+)? kg$/, /^\d+(\.\d+)? ft to mm$/].entries()) {
-    await visit.keyboard.press('Escape');
-    await visit.locator('.lead').waitFor();
-    for (let n = 0; n < i; n++) { await visit.clock.runFor(3500); await visit.clock.runFor(n + 1 === i && i === 2 ? 300 : 1000); }
-    assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[i][0]);
-    const before = i === 2 ? 23 : (await readTape(visit)).top;
-    await pull(-120);
+    assert.match(await visit.inputValue('#ask'), /^\d+(\.\d+)? °F$/);
     await visit.locator('.answers .headline').first().waitFor();
-    const text = await visit.inputValue('#ask');
-    assert.match(text, pattern);
-    assert.ok(parseFloat(text) > before, `${text} after ${before}`);
-    near((await readTape(visit)).top, parseFloat(text));
     assert.equal(await visit.locator('.offers').count(), 0);
-    await visit.locator('#ask').focus();
+    await visit.locator('#clear').click();
+    await visit.locator('.lead').waitFor();
+    await isRuler(visit);
+    // Emptied while the tape is on its way.
+    await visit.fill('#ask', '32');
+    await visit.waitForTimeout(80);
+    await visit.keyboard.press('Escape');
+    await visit.waitForTimeout(650);
+    await isRuler(visit);
+    for (const text of ['hello', '2+2']) { await visit.fill('#ask', text); await visit.waitForTimeout(80); await isRuler(visit); }
+    assert.deepEqual(failures, []);
+    await fresh.close();
   }
-  // From a tool and back, the examples go on.
-  await visit.keyboard.press('Escape');
-  await visit.locator('.lead a').first().click();
-  await visit.locator('.answer').waitFor();
-  await visit.goBack();
-  await visit.locator('.lead').waitFor();
-  near((await readTape(visit)).bottom, 30.48);
-  assert.deepEqual(failures, []);
-  await fresh.close();
 });
 
 test('a bare number shows its conversions large, and a tap or Enter fills in the unit', async () => {
