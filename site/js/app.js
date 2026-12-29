@@ -5,12 +5,12 @@ import { fromCounts, pick, rank, timesPicked } from './ask/rank.js';
 import { parseNumber } from './tools/kit.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
-import { currentLanguage, dayName, pickLanguage, useLanguage, t } from './language.js';
+import { currentLanguage, languageTag, dayName, pickLanguage, useLanguage, t } from './language.js';
 import { forget, load, save } from './store.js';
 import { createOffline } from './offline.js';
 import { createPicker } from './picker.js';
-import { createRates, dayOf, isOld } from './rates.js';
-import { setRates } from './tools/currency.js';
+import { createRates, dayOf, isAhead, isOld } from './rates.js';
+import { arrange, findableAs, setRates } from './tools/currency.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
@@ -57,10 +57,12 @@ async function refreshRates() {
 /** What stands under an exchanged amount: the day of its rate, what to make of it, and a way to look for a newer one. */
 function drawRateLine(line, codes) {
   const { table, busy, failed } = rates, day = table && dayOf(table, codes), online = navigator.onLine;
+  // Where the bank is, tomorrow may have begun. Nobody should read a date that hasn't come yet.
+  const from = !table ? null : isAhead(day) ? (online ? words.rateToday : words.offlineRateToday) : (online ? words.rateFrom : words.offlineRate)(dayName(day));
   const hadFocus = line.contains(document.activeElement);
   const button = h('button', { type: 'button', class: 'refresh', 'aria-disabled': String(busy), onclick: () => { if (!rates.busy) refreshRates(); } }, icon('again'), t(words.refreshRates));
   line.replaceChildren(...(table ? [
-    h('p', { class: 'day', dir: 'auto' }, t(online ? words.rateFrom(dayName(day)) : words.offlineRate(dayName(day)))),
+    h('p', { class: 'day', dir: 'auto' }, t(from)),
     isOld(day) && h('p', { class: 'old', dir: 'auto' }, t(words.oldRate)),
     h('p', { dir: 'auto' }, t(words.reference)), online && button,
   ] : [
@@ -151,9 +153,14 @@ function pickGuess({ unit, text, inputs }, byKeyboard) {
   // The button is gone now. On a phone the keyboard stays away, so that the answer can be seen.
   if (byKeyboard || !touch.matches) ask.focus();
 }
-/** Settles which currency was meant. */
-function pickMoney({ text, to }, byKeyboard) {
+/** The currencies picked lately, the last one first. Only their codes are kept, never an amount or anything typed. */
+function noteCurrencies(...codes) {
+  save('currencies', [...new Set([...codes, ...load('currencies', [])])].slice(0, 5));
+}
+/** Settles which currency or unit was meant. */
+function pickChoice({ text, to, tool, inputs }, byKeyboard) {
   if (to) save('currency', to);
+  if (tool === 'currency') noteCurrencies(inputs.to, inputs.unit);
   ask.value = settled = text;
   fitAsk();
   show();
@@ -196,22 +203,40 @@ const pullFrom = (amount) => (value) => {
   showAnswers(ask.value);
 };
 
-/** An answer that turns on exchange rates, or the choices when the question could mean several things. */
+/** What a misspelled question was read as. The number and unit keep their order in languages written from right to left. */
+const correction = (text) => text && h('p', { class: 'corrected', role: 'status', dir: 'auto' }, t(words.corrected(document.documentElement.dir === 'rtl' ? `\u2068${text}\u2069` : text)));
+
+/** The answers to choose from when a question stops at "to", or when a misspelled unit could be several. */
 let choosing = [];
-function showMoney({ answers, choices, codes }) {
-  const amount = answers?.[0]?.tool ? answers[0] : choices[0]?.tool ? choices[0] : null;
+function showChoices({ choices, unsure, corrected, tools: named }) {
+  const [first] = choices;
+  choosing = choices;
+  tape.show(tapeFor(getTool(first.tool), first.inputs));
+  pulled = pullFrom(first);
+  const list = guessList(choices, unsure ? { 'aria-labelledby': 'or-mean' } : { class: 'offers money', 'aria-label': t(words.suggested) }, pickChoice);
+  main.replaceChildren(...[
+    correction(corrected),
+    unsure ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), list) : list,
+    named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
+  ].filter(Boolean));
+}
+/** An answer that turns on exchange rates, or the choices when the question could mean several things. */
+function showMoney({ answers, choices, codes, notice }) {
+  const amount = answers[0]?.tool ? answers[0] : choices[0]?.tool ? choices[0] : null;
   choosing = choices;
   tape.show(amount ? tapeFor(getTool('currency'), amount.inputs) : restingTape);
   pulled = pullFrom(amount);
   main.replaceChildren(...[
-    choices.length > 0 && guessList(choices, { class: 'offers money', 'aria-label': t(getTool('currency').name) }, pickMoney),
-    answers?.length > 0 && h('ul', { class: 'answers' }, answers.map((a, i) => renderAnswer(a, i))),
-    drawRateLine(h('div', { class: 'rate' }), codes),
+    choices.length > 0 && guessList(choices, { class: 'offers money', 'aria-label': t(getTool('currency').name) }, pickChoice),
+    notice && rates.table && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
+    answers.length > 0 && h('ul', { class: 'answers' }, answers.map((a, i) => renderAnswer(a, i))),
+    // Without a rate for this currency there is no day to give.
+    !(notice && rates.table) && drawRateLine(h('div', { class: 'rate' }), codes),
   ].filter(Boolean));
   const line = main.querySelector('.rate');
   // Only the numbers and this line change, so the page doesn't move.
-  redrawMoney = () => { if (line.contains(document.activeElement)) refocus = true; showAnswers(ask.value); };
-  if (refocus) { refocus = false; line.querySelector('.refresh')?.focus({ preventScroll: true }); }
+  redrawMoney = () => { if (line?.contains(document.activeElement)) refocus = true; showAnswers(ask.value); };
+  if (refocus) { refocus = false; line?.querySelector('.refresh')?.focus({ preventScroll: true }); }
   rates.keepFresh();
 }
 let refocus = false;
@@ -222,10 +247,11 @@ async function showAnswers(text) {
   const mine = ++turn;
   guess();
   const { lead, guesses } = guessed;
-  const { answers, notice, open, tools: named, encoders, codes, choices = [] } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh'), lastTarget: load('currency', undefined) });
+  const { answers, notice, open, tools: named, encoders, codes, choices = [], unsure, corrected } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh'), lastTarget: load('currency', undefined) });
   if (mine !== turn) return;
-  if (codes) { showMoney({ answers, choices, codes }); return; }
+  if (codes) { showMoney({ answers, choices, codes, notice }); return; }
   redrawMoney = null;
+  if (choices.length) { showChoices({ choices, unsure, corrected, tools: named }); return; }
 
   // Under a bare number the conversions come first, then the value of 3/8, and hexadecimal and the like wait behind a fold.
   const first = guesses.length > 0 && (lead || !answers.length);
@@ -241,6 +267,7 @@ async function showAnswers(text) {
   pulled = pullFrom(amount);
 
   main.replaceChildren(...[
+    correction(corrected),
     // With units on offer the question isn't finished, so there is nothing to complain about yet.
     notice && !guesses.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
@@ -375,7 +402,9 @@ function showTool(tool) {
     const controls = (update) => tool.fields.filter((f) => !['value', 'unit'].includes(f.id)).map((f) => control(f, inputs, update));
     const isMoney = tool.id === 'currency', line = h('div', { class: 'rate' }), codes = () => [inputs.unit, inputs.to];
     if (isMoney && !inputs.to) inputs.to = [load('currency', null), tool.pairOf(inputs.unit)].find((code) => code && code !== inputs.unit);
-    const converter = showConverter(tool, inputs, { main, tape, extras: { title, note, controls, ...(isMoney && { below: line, picked: (code) => save('currency', code), changed: () => drawRateLine(line, codes()) }) } });
+    // The order is settled when the page opens, so that nothing moves while it is in use.
+    const money = isMoney && { below: line, order: arrange(load('currencies', []), t, languageTag()), findableAs, picked: (key, code) => { if (key === 'to') save('currency', code); noteCurrencies(code); }, changed: () => drawRateLine(line, codes()) };
+    const converter = showConverter(tool, inputs, { main, tape, extras: { title, note, controls, ...money } });
     pulled = converter.drag;
     if (isMoney) {
       redrawMoney = converter.update;
@@ -554,7 +583,7 @@ $('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) {
     // On a phone, Go is too easy to press before looking: a unit has to be tapped.
-    if (choosing.length) { if (!touch.matches) pickMoney(choosing[0], true); } else if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
+    if (choosing.length) { if (!touch.matches) pickChoice(choosing[0], true); } else if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
     else if (!touch.matches) pickGuess(guessed.guesses[0], true);
   }
   if (e.key === 'Escape') clearAsk();

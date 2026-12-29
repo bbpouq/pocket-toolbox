@@ -1,4 +1,4 @@
-// Tips, cooking measures and money.
+// Tips and cooking measures.
 import { NUMBER_SOURCE, parseNumber, plainDigits } from '../tools/kit.js';
 
 const N = NUMBER_SOURCE;
@@ -36,7 +36,3 @@ export function readCooking(text) {
   const isName = /^(?!to\b|in\b|into\b|as\b|and\b|转|换|到|等于|是|多少)\p{L}[\p{L}’'-]*(?: \p{L}[\p{L}’'-]*){0,2}$/u.test(name);
   return isName && ['cup', 'tbsp', 'tsp'].includes(unit) ? { value: m[1], unit, name } : null;
 }
-
-const MONEY = '(?:[$＄€£¥￥₩₹₽]|usd|cny|rmb|eur|gbp|jpy|krw|hkd|twd|cad|aud|inr|chf|sgd|dollars?|bucks|euros?|yuan|yen|美元|美金|美刀|人民币|人民幣|欧元|日元|英镑|港币|港元|台币|韩元|加元|澳元|元|块钱|块)';
-const MONEY_QUESTION = new RegExp(`^(?:${MONEY}\\s*${N}|${N}\\s*${MONEY})(?:\\s*(?:to|in|into|=|→|换成|换|兑换成|兑换|兑|转成|转|等于多少|是多少|等于|是|到)?\\s*(?:多少)?\\s*${MONEY})?$|^${N}\\s*\\S+\\s+(?:to|in|into)\\s+${MONEY}$`, 'i');
-export const isMoney = (text) => MONEY_QUESTION.test(plainDigits(text).trim());

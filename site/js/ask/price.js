@@ -6,7 +6,7 @@ import { findUnits } from '../tools/units.js';
 /** What each unit is swapped for. */
 const SWAPS = { gal: 'l', ukgal: 'l', l: 'gal', lb: 'kg', kg: 'lb', ft2: 'm2', m2: 'ft2' };
 const LABELS = { gal: ['/US gal', '/美制加仑'], l: ['/L', '/升'], lb: ['/lb', '/磅'], kg: ['/kg', '/千克'], ft2: ['/ft²', '/平方英尺'], m2: ['/m²', '/平方米'] };
-const SIGN = String.raw`(?:US|CA|C|A|HK|NT|R)?[$＄€£¥￥₩₹₽₫฿₺₴₪]`, NAME = String.raw`(?:usd|cny|rmb|eur|gbp|jpy|krw|hkd|twd|cad|aud|inr|chf|sgd|dollars?|euros?|yuan|yen|美元|美金|人民币|欧元|日元|英镑|港币|加元|澳元|块钱|块|元)`;
+const SIGN = String.raw`(?:US|CA|C|A|HK|NT|NZ|SG?|MX|R)?[$＄€£¥￥₩₹₽₫฿₺₴₪₱]`, NAME = String.raw`(?:usd|cny|rmb|eur|gbp|jpy|krw|hkd|twd|cad|aud|inr|chf|sgd|mxn|thb|vnd|myr|idr|php|nzd|sek|nok|dkk|pln|czk|huf|try|aed|zar|brl|ils|kr|zł|kč|rm|rp|baht|pesos?|rupees?|dollars?|euros?|yuan|yen|美元|美金|人民币|欧元|日元|英镑|港币|加元|澳元|块钱|块|元)`;
 const PRICE = new RegExp(`^(${SIGN}|${NAME})?\\s*(${NUMBER_SOURCE})\\s*(${SIGN}|${NAME})?\\s*(?:/|／|\\bper\\b|\\ban?\\b|每|一)\\s*(.+)$`, 'i');
 
 /** "$3.50/gal" as { shown: "$0.92", label: ["/L", "/升"], exact? }, or null. */

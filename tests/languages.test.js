@@ -55,3 +55,12 @@ test('digits from other scripts', async () => {
   const [s] = suggest('۱۵۰ lb'); eq(s.tool, 'weight'); eq(await main(s.tool, s.inputs), '68.03886');
   const [d] = suggest('1,5 kg'); eq(await main(d.tool, d.inputs), '3.306934');
 });
+test('every currency has a name in the languages that Chrome has none for', async () => {
+  const { CODES } = await import('../site/js/rates.js'), names = (await import('../site/js/currency-names.js')).default, { currency } = await import('../site/js/tools/currency.js');
+  for (const [code, list] of Object.entries(names)) {
+    assert.deepEqual(Object.keys(list).sort(), [...CODES].sort(), code);
+    await useLanguage(code);
+    eq(t(currency.units.find((u) => u.v === 'THB').label), list.THB);
+  }
+  await useLanguage('en');
+});

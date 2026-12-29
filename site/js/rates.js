@@ -3,7 +3,10 @@
 
 /** To move the rates elsewhere, change the address, how often to look, and connect-src in index.html if it is another site. */
 export const SOURCE = { url: new URL('../rates.json', import.meta.url).href, every: 60 * 60e3 };
-export const CODES = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'TWD', 'HKD', 'KRW', 'CAD', 'AUD'];
+/** Without any of these a table is no good. */
+export const CORE = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'TWD', 'HKD', 'KRW', 'CAD', 'AUD'];
+/** These came later or may be missing for a day: a table without them still works for the rest. */
+export const CODES = [...CORE, 'CHF', 'MXN', 'THB', 'VND', 'SGD', 'INR', 'MYR', 'IDR', 'PHP', 'NZD', 'SEK', 'NOK', 'DKK', 'PLN', 'CZK', 'HUF', 'TRY', 'AED', 'ZAR', 'BRL', 'ILS'];
 const DAY = 864e5, RETRY = 60e3, PATIENCE = 15e3;
 
 /**
@@ -14,14 +17,17 @@ const DAY = 864e5, RETRY = 60e3, PATIENCE = 15e3;
 export function readTable(data) {
   const isDay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s));
   if (!data || data.base !== 'USD' || !isDay(data.date) || typeof data.rates !== 'object' || !data.rates) return null;
-  if (!CODES.every((code) => Number.isFinite(data.rates[code]) && data.rates[code] > 0) || data.rates.USD !== 1) return null;
-  const dates = Object.fromEntries(Object.entries(data.dates ?? {}).filter(([code, day]) => CODES.includes(code) && isDay(day)));
-  return { base: 'USD', date: data.date, rates: Object.fromEntries(CODES.map((code) => [code, data.rates[code]])), ...(Object.keys(dates).length && { dates }) };
+  const there = CODES.filter((code) => code in data.rates);
+  if (!CORE.every((code) => there.includes(code)) || !there.every((code) => Number.isFinite(data.rates[code]) && data.rates[code] > 0) || data.rates.USD !== 1) return null;
+  const dates = Object.fromEntries(Object.entries(data.dates ?? {}).filter(([code, day]) => there.includes(code) && isDay(day)));
+  return { base: 'USD', date: data.date, rates: Object.fromEntries(there.map((code) => [code, data.rates[code]])), ...(Object.keys(dates).length && { dates }) };
 }
 
 /** The day of the oldest rate that went into an answer. */
 export const dayOf = (table, codes = []) => codes.filter((code) => code !== table.base).map((code) => table.dates?.[code] ?? table.date).sort()[0] ?? table.date;
 export const isOld = (day, now = Date.now()) => now - Date.parse(day) > 4 * DAY;
+/** Whether a day hasn't begun yet where the user is. The banks of Asia and Europe are ahead of America. */
+export const isAhead = (day, now = new Date()) => day > [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
 
 /**
  * Keeps the table. load(key) and save(key, value) reach this device's storage, get is fetch, isOnline says whether to bother.

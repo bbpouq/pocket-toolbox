@@ -280,7 +280,6 @@ export const unitTools = measures.map(converter);
 
 /** Splits the outputs under a converter's headline into the four to show and the rest, in the order everyday() prefers. */
 export function byImportance(tool, outputs, inputs, chinese) {
-  if (tool.inOrder) return { main: tool.inOrder(outputs), more: [] };
   const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = usualUnits(tool.id, inputs, outputs[0] ?? {});
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;
@@ -292,10 +291,25 @@ export function byImportance(tool, outputs, inputs, chinese) {
   return { main: ranked.slice(0, 4), more: ranked.slice(4) };
 }
 
+/** Whom a length is usually for depends on its size, so these are picked by hand. */
+const TARGETS = { ft: ['m', 'cm', 'in', 'yd'], in: ['cm', 'mm', 'ft', 'm'], yd: ['m', 'ft', 'in', 'cm'], mi: ['km', 'm', 'ft', 'yd'], m: ['ft', 'in', 'cm', 'yd'], cm: ['in', 'ft', 'mm', 'm'], mm: ['in', 'cm', 'ft', 'm'], km: ['mi', 'm', 'ft', 'yd'], nmi: ['km', 'mi', 'm', 'ft'], li: ['km', 'mi', 'm', 'ft'] };
+/** The units people turn this one into, the most common first, at most four. */
+export function targetsOf(tool, unit) {
+  const { units } = measures.find((m) => m.id === tool), pair = units.find((x) => x.id === unit).pair;
+  if (tool === 'length') return TARGETS[unit];
+  const usual = usualUnits(tool, { unit }, { id: pair }).filter((id) => !CHINESE.has(id));
+  return [...new Set([pair, ...usual, ...units.map((x) => x.id)])].filter((id) => id !== unit && !CHINESE.has(id)).slice(0, 4);
+}
+
 /** Everything a unit is called, in English and Chinese. */
 export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units.find((x) => x.id === unit).aliases;
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
+/** Every English name that is written out in words, with its plural. Not symbols such as psi and mbar: letters don't go missing from those. */
+export const unitNames = () => [...new Set(aliasIndex.filter(({ alias, unit }) => alias !== unit && alias !== 'mbar' && /^[a-z]{3,}(?:[ -][a-z]+)*$/i.test(alias) && /[a-z]{4}|^bar$/i.test(alias)).flatMap(({ alias: s }) => {
+  const name = /^[A-Z][a-z]/.test(s) ? s.toLowerCase() : s;
+  return /[a-z]{3,}[a-rt-z]$/.test(name) && findUnits(`${name}s`).length ? [name, `${name}s`] : [name];
+}))];
 export function findUnits(word) {
   const exact = aliasIndex.filter((a) => a.alias === word);
   // MB and Mb differ only by case, so an exact match settles data sizes.

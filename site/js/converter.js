@@ -13,15 +13,16 @@ export const tapeFor = (tool, inputs) => {
   return { value: tool.read(inputs.value), scale: tool.scale({ ...inputs, to }), symbols: [symbolOf(inputs.unit), symbolOf(to)] };
 };
 
-/** extras: title, note and controls(update) go around the converter; below stands under the result; picked(unit) hears what was chosen to convert to, and changed() runs after each answer. */
+/** extras: title, note and controls(update) go around the converter; below stands under the result; picked(key, unit) hears what was chosen, key being 'unit' or 'to'; changed() runs after each answer. order: { first, rest } sets the order of the units, all of them on the page, and findableAs(unit) what else they can be searched by. */
 export function showConverter(tool, inputs, { main, tape, extras }) {
   if (!inputs.to || inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
   const amount = h('input', { id: 'f-value', class: 'big', type: 'text', dir: 'ltr', value: inputs.value, 'aria-label': t(L('Amount', '数值')), autocomplete: 'off', spellcheck: false, oninput: (e) => { inputs.value = e.target.value; update(); } });
   const answer = h('button', { type: 'button', class: 'big answer', dir: 'ltr', title: t(words.copy), onclick: () => copy(result) });
-  const pick = (id, key, units) => createPicker({ id, label: t(L('Unit', '单位')), value: inputs[key], onPick: (unit) => choose(key, unit), options: units.map((u) => ({ v: u.v, text: t(u.label), mark: symbolOf(u.v) })) });
+  const { order } = extras, inOrder = (list, idOf) => (order ? [...order.first, ...order.rest].map((id) => list.find((x) => idOf(x) === id)).filter(Boolean) : list);
+  const pick = (id, key, units) => createPicker({ id, label: t(L('Unit', '单位')), value: inputs[key], onPick: (unit) => choose(key, unit), options: inOrder(units, (u) => u.v).map((u) => ({ v: u.v, text: t(u.label), mark: symbolOf(u.v), also: extras.findableAs?.(u.v), apart: u.v === order?.rest[0] })) });
   const from = pick('f-unit', 'unit', tool.units), to = pick('f-to', 'to', tool.targets ?? tool.units);
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
-  const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
+  const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = order ? h('div', { class: 'apart' }, rest) : h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
   const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(exact.textContent) });
   const off = h('p', { class: 'off', role: 'status', dir: 'auto' });
   const marks = h('div', { class: 'field marks', role: 'radiogroup', 'aria-label': t(words.marks) }, h('span', { class: 'label' }, t(words.marks)), h('div', { class: 'segments' }, [8, 16, 32].map((n) => h('label', {},
@@ -34,7 +35,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     // Fractions can only be converted to, so they give way to plain inches on the other side.
     if (inputs[other] === unit) inputs[other] = inputs[key] === 'ftin' ? 'in' : inputs[key];
     inputs[key] = unit;
-    if (key === 'to') extras.picked?.(unit);
+    extras.picked?.(key, unit);
     if (inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
     update();
   }
@@ -69,7 +70,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     fit(answer, result);
     const item = (o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
       h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(counted(o.label, o.shown ?? o.value)))));
-    const sorted = byImportance(tool, outputs, inputs, currentLanguage().startsWith('zh'));
+    const listed = inOrder(outputs.slice(1), (o) => o.id), sorted = order ? { main: listed.filter((o) => order.first.includes(o.id)), more: listed.filter((o) => order.rest.includes(o.id)) } : byImportance(tool, outputs, inputs, currentLanguage().startsWith('zh'));
     others.replaceChildren(...sorted.main.map(item));
     rest.replaceChildren(...sorted.more.map(item));
     more.hidden = !sorted.more.length;
