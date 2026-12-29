@@ -42,13 +42,6 @@ function offlineTip() {
 /** Safari clears a site's storage after a week without a visit, unless it is on the home screen or in the Dock. */
 const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDevice()) && /Safari/.test(navigator.userAgent) && !/Chrom|CriOS|FxiOS|EdgiOS|Edg|Firefox/.test(navigator.userAgent);
 
-const phone = matchMedia('(max-width: 760px)');
-/** On phones, a list that folds away behind its name. Whether it is open is remembered. */
-function foldable(id, name, many, ...content) {
-  const isOpen = () => load('open', []).includes(id);
-  return h('details', { class: 'fold', open: isOpen(), ontoggle: (e) => { if (e.target.open !== isOpen()) save('open', e.target.open ? [...load('open', []), id] : load('open', []).filter((x) => x !== id)); } },
-    h('summary', {}, h('h2', {}, t(name)), h('span', { class: 'many' }, many)), content);
-}
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
 const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
@@ -67,9 +60,9 @@ function showHome() {
   main.replaceChildren(...[
     offlineTip(),
     h('section', { class: 'units' }, h('h2', { class: 'unseen' }, t(categories.units)), leadCards(), toolLinks(nextUnits.map(getTool))),
-    favorites.length > 0 && section(words.favorites, 'mine', toolLinks(favorites)),
-    recent.length > 0 && section(words.recent, 'mine', toolLinks(recent.slice(0, 4))),
-    h('div', { class: 'groups' }, others.map(([id, name]) => (phone.matches ? foldable(id, name, inCategory(id).length, toolLinks(inCategory(id))) : section(name, '', toolLinks(inCategory(id)))))),
+    favorites.length > 0 && section(words.favorites, 'mine part', toolLinks(favorites)),
+    recent.length > 0 && section(words.recent, 'mine part', toolLinks(recent.slice(0, 4))),
+    h('div', { class: 'groups' }, others.map(([id, name]) => section(name, 'part', toolLinks(inCategory(id))))),
     h('div', { class: 'foot' }, !install.installed && h('a', { href: '#install' }, icon('download'), t(words.install)),
       h('button', { type: 'button', id: 'set-ruler', onclick: () => openRulerSetup(() => tape.show(restingTape)) }, icon('measure'), t(words.ruler))),
   ].filter(Boolean));
@@ -372,25 +365,25 @@ for (const id of ['panel', 'ruler-setup']) $(id).addEventListener('click', (e) =
 /* Page */
 /**
  * What each visit to the home page looked like when it was left: { query, y, start }. In memory only, because it holds what was typed.
- * start is where the folded tools began, when one of them was opened, so that a longer list of recent tools above them doesn't shift the place people return to.
+ * start is where the groups of tools began, when one of those tools was opened, so that a longer list of recent tools above them doesn't shift the place people return to.
  */
 const visits = new Map();
 history.scrollRestoration = 'manual';
 let visit = null, count = 0;
-const foldStart = () => main.querySelector('.groups')?.offsetTop ?? 0;
+const groupsStart = () => main.querySelector('.groups')?.offsetTop ?? 0;
 
 /** Runs on every move between pages, before the new one is drawn: notes how home was left, or puts it back. */
 async function arrive() {
   const fromHome = visit !== null && !document.body.classList.contains('in-tool');
   const next = getTool(location.hash.slice(1));
-  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: next && next.category !== 'units' && foldStart() < scrollY + innerHeight ? foldStart() : 0 });
+  if (fromHome) visits.set(visit, { query: ask.value, y: scrollY, start: next && next.category !== 'units' && groupsStart() < scrollY + innerHeight ? groupsStart() : 0 });
   // A new step in the browser's history has no state yet. fromHome says that going back from it leads home, not off the site.
   if (!history.state?.visit) history.replaceState({ visit: `${performance.timeOrigin}-${++count}`, fromHome }, '');
   const here = visit = history.state.visit;
   const { query = '', y = 0, start = 0 } = location.hash.length > 1 ? {} : visits.get(here) ?? {};
   ask.value = query;
   await show();
-  if (here === visit) scrollTo(0, y + (y && start ? foldStart() - start : 0));
+  if (here === visit) scrollTo(0, y + (y && start ? groupsStart() - start : 0));
 }
 /** An empty home page, ready to type in. Stays inside the tap that asked for it, or iPhones won't open the keyboard. */
 function startAfresh() {
@@ -444,7 +437,6 @@ addEventListener('keydown', (e) => {
 });
 $('brand').addEventListener('click', (e) => { e.preventDefault(); visits.clear(); startAfresh(); });
 addEventListener('hashchange', arrive);
-phone.addEventListener('change', () => { if (!$('box').hidden && !ask.value.trim()) showHome(); });
 
 drawWords();
 arrive();

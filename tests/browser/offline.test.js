@@ -277,7 +277,6 @@ test('going back to the home page puts everything where it was', async () => {
   const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
   const visit = await fresh.newPage();
   await visit.goto(site.url);
-  await visit.getByText('Ciphers', { exact: true }).click();
   const morse = visit.locator('.groups a[href="#morse"]'), top = () => morse.evaluate((el) => el.getBoundingClientRect().top);
   for (const back of [() => visit.goBack(), () => visit.getByRole('button', { name: 'All tools' }).click()]) {
     // The tip moves the page when it comes in, and Playwright scrolls by itself to click something that moves.
@@ -372,25 +371,26 @@ test('a new question can start from any tool', async () => {
   await fresh.close();
 });
 
-test('on a phone the groups of tools fold, and stay as they were left', async () => {
-  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 } });
+test('every tool is in view on the home page, in named parts that line up', async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 1280, height: 900 } });
   const visit = await fresh.newPage();
   await visit.goto(site.url);
-  await visit.locator('.fold').first().waitFor();
-  assert.equal(await visit.locator('.fold[open]').count(), 0);
-  assert.ok(await visit.evaluate(() => document.documentElement.scrollHeight) <= 1800);
-  // One tap opens a group. There is no fold around the folds.
-  assert.equal(await visit.locator('.fold .fold').count(), 0);
-  assert.equal(await visit.locator('.fold summary').first().innerText(), 'Time and dates\n4');
-  await visit.locator('.fold summary').first().focus();
-  await visit.keyboard.press('Enter');
-  await visit.locator('.groups').getByRole('link', { name: 'Time zones' }).waitFor();
-  await visit.reload();
-  await visit.locator('.groups').getByRole('link', { name: 'Time zones' }).waitFor();
-  assert.equal(await visit.locator('.fold[open]').count(), 1);
-  await visit.setViewportSize({ width: 1280, height: 800 });
-  await visit.getByRole('link', { name: 'Morse code' }).waitFor();
-  assert.equal(await visit.locator('.fold').count(), 0);
+  const part = (name) => visit.locator('.part', { has: visit.getByRole('heading', { name, exact: true }) });
+  for (const width of [1280, 820, 390, 320]) {
+    await visit.setViewportSize({ width, height: 900 });
+    await visit.locator('.lead').waitFor();
+    assert.equal(await visit.locator('main details').count(), 0);
+    assert.deepEqual(await visit.locator('.groups h2').allInnerTexts(), ['Time and dates', 'Numbers and colors', 'Encode and decode', 'Hashes and generators', 'Text and data', 'Ciphers']);
+    assert.equal(await visit.locator('.groups a').count(), 25);
+    for (const link of await visit.locator('.groups a').all()) { assert.ok(await link.isVisible()); assert.ok((await link.boundingBox()).height >= 44); }
+    assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), width);
+    // Columns: the same left edges for the cards, the units and every part.
+    const edges = (selector) => visit.locator(selector).evaluateAll((all) => [...new Set(all.map((el) => Math.round(el.getBoundingClientRect().left)))].sort((a, b) => a - b));
+    const cards = await edges('.lead li'), names = await edges('.part h2'), links = await edges('.groups li');
+    if (width > 760) { assert.deepEqual(await edges('.units .links li'), cards); assert.deepEqual([...names, ...links], cards); } else { assert.equal(names[0], cards[0]); assert.equal(links.length, 2); }
+  }
+  await part('Ciphers').getByRole('link', { name: 'Morse code' }).click();
+  await visit.getByRole('heading', { name: 'Morse code' }).waitFor();
   await fresh.close();
 });
 
@@ -453,7 +453,8 @@ test('the home page is about units, in an order that never changes', async () =>
   // The first screen, even with the tip showing.
   const visible = await visit.locator('.lead a').evaluateAll((all) => all.filter((el) => el.getBoundingClientRect().bottom <= 844).length);
   assert.ok(visible >= 2, `${visible} cards fit`);
-  assert.equal(await visit.locator('main a[href="#base64"]').isVisible(), false);
+  // The other tools are in view, after every unit.
+  assert.ok((await visit.locator('.groups a[href="#base64"]').boundingBox()).y > (await visit.locator('.units a').last().boundingBox()).y);
   for (const width of [320, 390, 768, 1280]) {
     await visit.setViewportSize({ width, height: 844 });
     const over = await visit.evaluate(() => [...document.querySelectorAll('.lead a')].filter((a) => {
@@ -463,7 +464,7 @@ test('the home page is about units, in an order that never changes', async () =>
     assert.deepEqual(over, [], `${width}px`);
   }
   await visit.setViewportSize({ width: 390, height: 844 });
-  assert.deepEqual(await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className)), ['units', 'mine']);
+  assert.deepEqual(await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className)), ['units', 'mine part']);
   await fresh.setOffline(true);
   await visit.reload();
   for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
