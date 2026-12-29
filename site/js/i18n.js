@@ -6,7 +6,7 @@ export const words = {
   readings: L('Other readings', '其他解读'),
   suggested: L('Suggested units', '推荐单位'),
   orMean: L('Or did you mean', '或者你是指'),
-  examples: ['7 ft 5 3/8 in', '95 F', '12 ft x 10 ft', '23 kg'],
+  examples: ['12 in to cm', '95 F', '23 kg', '7 ft 5 3/8 in'],
   saving: (...args) => ({ ...L('Saving {0} of {1}', '正在保存 {0}/{1}'), args }),
   starting: L('Checking', '检查中'),
   saved: L('Saved offline', '已离线保存'),

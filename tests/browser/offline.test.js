@@ -456,11 +456,11 @@ test('the home page is about units, in an order that never changes', async () =>
   assert.deepEqual(await visit.locator('main > section').evaluateAll((all) => all.map((el) => el.className)), ['units', 'mine part']);
   await fresh.setOffline(true);
   await visit.reload();
-  for (const [text, answer] of [['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
+  for (const [text, answer] of [['12 in to cm', '30.48'], ['23 kg', '50.71'], ['12 ft x 10 ft', '120'], ['7 ft 5 3/8 in', '2270.13'], ['2400 mm', '7 ft 10 1/2 in'], ['{"a":1}', 'JSON formatter'], ['SGVsbG8sIHdvcmxk', 'Hello, world']]) { await visit.fill('#ask', text); await shown(answer); }
   await fresh.close();
 });
 
-const EXAMPLES = [['7 ft 5 3/8 in', 'ft', 'mm'], ['95 F', '°F', '°C'], ['12 ft x 10 ft', 'ft²', 'm²'], ['23 kg', 'kg', 'lb']];
+const EXAMPLES = [['12 in to cm', 'in', 'cm'], ['95 F', '°F', '°C'], ['23 kg', 'kg', 'lb'], ['7 ft 5 3/8 in', 'ft', 'mm']];
 /** Where the red line points on the upper and the lower edge, read off the printed numbers. */
 const readTape = (visit) => visit.evaluate(() => {
   const svg = document.getElementById('scale'), middle = svg.viewBox.baseVal.width / 2, height = svg.viewBox.baseVal.height;
@@ -484,7 +484,7 @@ test('the examples take turns, the same in every language, and the tape points a
     await visit.clock.install();
     await visit.goto(site.url);
     await visit.locator('.lead').waitFor();
-    const amounts = [[7.4479, 2270.13], [95, 35], [120, 11.15], [23, 50.71]];
+    const amounts = [[12, 30.48], [95, 35], [23, 50.71], [7.4479, 2270.13]];
     // Once through, and back to the first.
     for (let i = 0; i < 6; i++) {
       const [text, ...units] = EXAMPLES[i > 4 ? 0 : i % 4], [top, bottom] = amounts[i > 4 ? 0 : i % 4];
@@ -516,7 +516,7 @@ test('with less motion asked for, the first example stays', async () => {
   await visit.clock.runFor(20000);
   assert.equal(await visit.locator('#scale').innerHTML(), before);
   assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[0][0]);
-  near((await readTape(visit)).bottom, 2270.13);
+  near((await readTape(visit)).bottom, 30.48);
   await fresh.close();
 });
 
@@ -564,13 +564,13 @@ test('the tape follows what is typed, and pulling it from an example fills in th
   await visit.locator('#clear').click();
   await visit.locator('.lead').waitFor();
   assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[0][0]);
-  near((await readTape(visit)).bottom, 2270.13);
-  for (const [i, pattern] of [/^\d+(\.\d+)? ft to mm$/, /^\d+(\.\d+)? °F$/, /^\d+(\.\d+)? ft²$/, /^\d+(\.\d+)? kg$/].entries()) {
+  near((await readTape(visit)).bottom, 30.48);
+  for (const [i, pattern] of [/^\d+(\.\d+)? in to cm$/, /^\d+(\.\d+)? °F$/, /^\d+(\.\d+)? kg$/, /^\d+(\.\d+)? ft to mm$/].entries()) {
     await visit.keyboard.press('Escape');
     await visit.locator('.lead').waitFor();
     for (let n = 0; n < i; n++) { await visit.clock.runFor(3500); await visit.clock.runFor(n + 1 === i && i === 2 ? 300 : 1000); }
     assert.equal(await visit.locator('#ask').getAttribute('placeholder'), EXAMPLES[i][0]);
-    const before = i === 2 ? 120 : (await readTape(visit)).top;
+    const before = i === 2 ? 23 : (await readTape(visit)).top;
     await pull(-120);
     await visit.locator('.answers .headline').first().waitFor();
     const text = await visit.inputValue('#ask');
@@ -586,7 +586,7 @@ test('the tape follows what is typed, and pulling it from an example fills in th
   await visit.locator('.answer').waitFor();
   await visit.goBack();
   await visit.locator('.lead').waitFor();
-  near((await readTape(visit)).bottom, 2270.13);
+  near((await readTape(visit)).bottom, 30.48);
   assert.deepEqual(failures, []);
   await fresh.close();
 });
