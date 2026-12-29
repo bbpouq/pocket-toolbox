@@ -12,6 +12,7 @@ export const tapeFor = (tool, inputs) => {
   return { value: tool.read(inputs.value), scale: tool.scale({ ...inputs, to }), symbols: [symbolOf(inputs.unit), symbolOf(to)] };
 };
 
+/** extras: title, note and controls(update) go around the converter; below stands under the result; picked(unit) hears what was chosen to convert to, and changed() runs after each answer. */
 export function showConverter(tool, inputs, { main, tape, extras }) {
   if (!inputs.to || inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
   const amount = h('input', { id: 'f-value', class: 'big', type: 'text', dir: 'ltr', value: inputs.value, 'aria-label': t(L('Amount', '数值')), autocomplete: 'off', spellcheck: false, oninput: (e) => { inputs.value = e.target.value; update(); } });
@@ -32,6 +33,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     // Fractions can only be converted to, so they give way to plain inches on the other side.
     if (inputs[other] === unit) inputs[other] = inputs[key] === 'ftin' ? 'in' : inputs[key];
     inputs[key] = unit;
+    if (key === 'to') extras.picked?.(unit);
     if (inputs.to === inputs.unit) inputs.to = tool.pairOf(inputs.unit);
     update();
   }
@@ -71,6 +73,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     rest.replaceChildren(...sorted.more.map(item));
     more.hidden = !sorted.more.length;
     tape.show(result ? tapeFor(tool, inputs) : null);
+    extras.changed?.();
   }
 
   $('stage').replaceChildren(...[
@@ -78,7 +81,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     h('div', { class: 'equation' }, h('div', { class: 'side' }, amount, from), iconButton('swap', words.flip, swap), h('div', { class: 'side' }, answer, h('div', { class: 'under' }, to, exact))),
     message,
   ]);
-  main.replaceChildren(...[off, marks, ...extras.controls(update), others, more, extras.note].filter(Boolean));
+  main.replaceChildren(...[off, marks, ...extras.controls(update), extras.below, others, more, extras.note].filter(Boolean));
   update();
-  return { drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
+  return { update, drag(value) { inputs.value = amount.value = formatNumber(value); update(); } };
 }

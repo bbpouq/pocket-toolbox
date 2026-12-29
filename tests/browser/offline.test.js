@@ -10,10 +10,15 @@ const open = async (path = '') => { await page.goto(site.url + path); };
 const lead = () => page.locator('.answers .value, .outputs .value').first().innerText();
 const ask = async (text) => { await page.fill('#ask', text); await page.locator('.answers').waitFor(); };
 
+/** The day so many days ago, as rates.json writes it. */
+const today = (ago = 0) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
+const ratesOf = (date, change = {}) => JSON.stringify({ base: 'USD', date, rates: { USD: 1, EUR: 0.93573, GBP: 0.78237, JPY: 162.29, CNY: 6.683, TWD: 33.053, HKD: 7.8437, KRW: 1337.49, CAD: 1.4355, AUD: 1.537, ...change } });
+const shortDay = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC', ...(day.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) }).replaceAll(' ', '\u00a0');
 const choose = async (on, code) => { await on.locator('#lang').click(); await on.locator(`#languages [data-code="${code}"]`).click(); };
 
 before(async () => {
   site = await serve(0, 'one');
+  site.setRates(ratesOf(today()));
   browser = await chromium.launch();
   context = await browser.newContext({ locale: 'en-US', permissions: ['clipboard-read', 'clipboard-write'], acceptDownloads: true });
   page = await context.newPage();
@@ -37,13 +42,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 41 tools are saved on this device: 92 of 92 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 42 tools are saved on this device: 95 of 95 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 91 of 92 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 94 of 95 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('92 of 92 files', { exact: false }).waitFor();
+  await panel.getByText('95 of 95 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -51,7 +56,7 @@ test('the offline panel reports what is really saved, and repairs a gap', async 
 test('losing and regaining the connection shows', async () => {
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Offline mode' }).click();
-  await page.getByRole('dialog').getByText('You’re offline, and every tool still works.').waitFor();
+  await page.getByRole('dialog').getByText('You’re offline. Everything works except updating exchange rates.').waitFor();
   await page.keyboard.press('Escape');
   await context.setOffline(false);
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
@@ -67,8 +72,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('92 of 92 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 92$/.test(s)));
+  await visit.getByRole('dialog').getByText('95 of 95 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 95$/.test(s)));
   await fresh.close();
 });
 
@@ -179,7 +184,7 @@ test('the box answers, copies, and admits what it does not know', async () => {
   await visit.locator('.encoders a', { hasText: 'Base64' }).click();
   await visit.locator('pre', { hasText: 'aGVsbG8=' }).waitFor();
   await visit.getByRole('button', { name: 'All tools' }).click();
-  await type('100 usd to cny', 'This app works offline, so it can’t look up exchange rates.');
+  await type('100 inr to usd', 'No exchange rate for that currency.');
   await type('{"a":1,}', 'Extra comma at character 7.');
   assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 360);
   await phone.close();
@@ -429,7 +434,7 @@ test('the home page is about units, in an order that never changes', async () =>
   await visit.getByText('Saved on this device.', { exact: false }).waitFor();
   for (let i = 0; i < 2; i++) {
     assert.deepEqual(await tools('.lead'), ['length', 'weight', 'temperature', 'area']);
-    assert.deepEqual(await tools('.units .links'), ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking']);
+    assert.deepEqual(await tools('.units .links'), ['volume', 'speed', 'currency', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking']);
     // Using a tool doesn't move it.
     await visit.goto(`${site.url}#angle`);
     await visit.locator('.answer').waitFor();
@@ -919,6 +924,218 @@ test('when the browser can install directly, one button does it', async () => {
   await visit.evaluate(() => dispatchEvent(new Event('appinstalled')));
   await visit.getByText('It’s installed.', { exact: false }).waitFor();
   await direct.close();
+});
+
+/* Money. Each test puts its own rates.json on the site and takes it back at the end. */
+const withRates = (name, run) => test(name, async () => {
+  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
+  const visit = await fresh.newPage(), failures = [];
+  visit.on('pageerror', (e) => failures.push(String(e)));
+  const line = visit.locator('.rate'), offers = visit.locator('.offers button');
+  const saved = () => visit.locator('#status[data-state="saved"]').waitFor();
+  const headline = (text) => visit.locator('.answers').getByText(text, { exact: true }).first().waitFor();
+  const kept = () => visit.evaluate(() => JSON.parse(localStorage.getItem('pocket-toolbox:rates')));
+  const haveRates = () => visit.waitForFunction(() => localStorage.getItem('pocket-toolbox:rates'));
+  try { await run({ fresh, visit, line, offers, saved, headline, kept, haveRates }); assert.deepEqual(failures, []); } finally { site.setRates(ratesOf(today())); await fresh.close(); }
+});
+const words = async (list) => (await list.allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
+
+withRates('connected: money converts at once, with the day of its rate, and nothing typed is sent', async ({ visit, line, offers, saved, headline, haveRates }) => {
+  const asked = [];
+  visit.on('request', (q) => asked.push(q.url()));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  assert.match(await line.innerText(), new RegExp(`^Rate from ${shortDay(today())}\\s+Reference rate\\. Your bank or card may differ\\.\\s+Refresh rates$`));
+  assert.doesNotMatch(await visit.locator('body').innerText(), /\blive\b|real-?time/i);
+  // Alone, it lists the usual currencies until one is picked.
+  await visit.fill('#ask', '100 usd');
+  await offers.nth(3).waitFor();
+  assert.deepEqual(await words(offers), ['100 USD = 93.57 EUR', '100 USD = 78.24 GBP', '100 USD = 16229 JPY', '100 USD = 668.30 CNY']);
+  await offers.nth(2).click();
+  assert.equal(await visit.inputValue('#ask'), '100 USD to JPY');
+  await headline('16229');
+  await visit.fill('#ask', '250 usd');
+  await headline('40573');
+  await visit.fill('#ask', '¥7.8/L to $/gal');
+  await visit.waitForFunction(() => document.querySelectorAll('.offers button').length === 2);
+  assert.deepEqual(await words(offers), ['7.8 CNY/L = 4.42 USD/gal', '7.8 JPY/L = 0.18 USD/gal']);
+  await visit.keyboard.press('Enter');
+  assert.equal(await visit.inputValue('#ask'), '7.8 CNY/L to USD/gal');
+  await headline('4.42');
+  for (const url of asked) assert.ok(url.startsWith(site.url) || url.startsWith('blob:'), url);
+  assert.deepEqual([...new Set(asked.filter((url) => /rates/.test(url) && !url.endsWith('rates.js')))], [`${site.url}rates.json`]);
+  await visit.fill('#ask', '$3.50/gal');
+  await headline('$0.92');
+  await visit.getByText('The currency stays the same.', { exact: false }).waitFor();
+  assert.equal(await line.count(), 0);
+});
+
+withRates('offline: the kept rates answer, also after a reload', async ({ fresh, visit, line, saved, headline, haveRates }) => {
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await fresh.setOffline(true);
+  await visit.reload();
+  await visit.locator('#status[data-state="offline"]').waitFor();
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  assert.match(await line.innerText(), new RegExp(`^You’re offline\\. Rate from ${shortDay(today())}\\s+Reference rate\\. Your bank or card may differ\\.$`));
+  // The line follows the connection, and the answer stays where it is.
+  const place = () => visit.locator('.answers .headline').boundingBox(), before = await place();
+  await fresh.setOffline(false);
+  await visit.waitForFunction(() => document.querySelector('.rate .day').textContent.startsWith('Rate from'));
+  assert.deepEqual(await place(), before);
+});
+
+withRates('never connected to get rates: it says to connect once, and shows them when it did', async ({ fresh, visit, line, saved, headline }) => {
+  site.setRates(null);
+  await visit.goto(site.url);
+  await saved();
+  await fresh.setOffline(true);
+  await visit.reload();
+  for (const text of ['100 usd to cny', '$100', '¥7.8/L to $/gal']) {
+    await visit.fill('#ask', text);
+    await visit.waitForFunction(() => document.querySelector('.rate')?.innerText.trim() === 'Connect once to get exchange rates.');
+    assert.equal(await visit.locator('.answers, .offers').count(), 0);
+  }
+  await visit.fill('#ask', '150 lb');
+  await headline('68.04');
+  await visit.goto(`${site.url}#currency`);
+  await line.getByText('Connect once to get exchange rates.').waitFor();
+  site.setRates(ratesOf(today()));
+  await fresh.setOffline(false);
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '93.57');
+});
+
+withRates('rates older than three days say so', async ({ fresh, visit, line, saved, headline, haveRates }) => {
+  site.setRates(ratesOf(today(6)));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  assert.match(await line.innerText(), new RegExp(`^Rate from ${shortDay(today(6))}\\s+Rate may be out of date\\s`));
+  await fresh.setOffline(true);
+  await visit.waitForFunction(() => document.querySelector('.rate .day').textContent.startsWith('You’re offline.'));
+  assert.match(await line.innerText(), new RegExp(`^You’re offline\\. Rate from ${shortDay(today(6))}\\s+Rate may be out of date\\s`));
+});
+
+withRates('a damaged rates.json and a failed refresh keep the old result and say so', async ({ visit, line, saved, headline, kept, haveRates }) => {
+  site.setRates(ratesOf(today(1)));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  const place = () => visit.locator('.answers .headline').boundingBox(), before = await place();
+  for (const text of ['{"base":"USD","da', '{}', ratesOf(today(), { CNY: 0 }), null]) {
+    site.setRates(text);
+    await line.getByRole('button', { name: 'Refresh rates' }).click();
+    await visit.getByText('Couldn’t get new exchange rates.').waitFor();
+    await headline('668.30');
+    assert.deepEqual([(await kept()).table.date, await place()], [today(1), before]);
+    await visit.evaluate(() => document.getElementById('toast').replaceChildren());
+  }
+  site.setRates(ratesOf(today(), { CNY: 7 }));
+  await line.getByRole('button', { name: 'Refresh rates' }).focus();
+  await visit.keyboard.press('Enter');
+  await headline('700.00');
+  await visit.getByText('You have the newest exchange rates.').waitFor();
+  assert.equal(await line.locator('.day').innerText(), `Rate from ${shortDay(today())}`);
+  // The page was drawn again around the button, which keeps its place and the focus.
+  assert.deepEqual(await place(), before);
+  await visit.waitForFunction(() => document.activeElement?.className === 'refresh');
+});
+
+withRates('after an hour the old result shows first, then the new one, and nothing jumps', async ({ visit, headline, haveRates }) => {
+  site.setRates(ratesOf(today(1)));
+  await visit.clock.install();
+  await visit.goto(site.url);
+  await haveRates();
+  let release;
+  const held = new Promise((ok) => { release = ok; }), asked = [];
+  await visit.route('**/rates.json', async (route) => { asked.push(1); await held; await route.continue(); });
+  await visit.fill('#ask', '100 usd to cny');
+  await headline('668.30');
+  assert.equal(asked.length, 0);
+  await visit.clock.fastForward(61 * 60e3);
+  site.setRates(ratesOf(today(), { CNY: 7 }));
+  await visit.fill('#ask', '200 usd to cny');
+  await headline('1336.60');
+  const place = () => visit.evaluate(() => [...document.querySelectorAll('.headline, .rate, .rate .refresh, #scale')].map((el) => el.getBoundingClientRect().top));
+  const before = await place();
+  await visit.waitForTimeout(100);
+  assert.equal(asked.length, 1);
+  release();
+  await headline('1400.00');
+  assert.deepEqual(await place(), before);
+});
+
+withRates('two days of new rates reach an installed copy without a new version', async ({ visit, saved, headline, kept, haveRates }) => {
+  site.setRates(ratesOf(today(2)));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  for (const [ago, cny, shown] of [[1, 6.8, '680.00'], [0, 6.9, '690.00']]) {
+    site.setRates(ratesOf(today(ago), { CNY: cny }));
+    await visit.reload();
+    await visit.evaluate(async () => (await navigator.serviceWorker.ready).update());
+    await visit.waitForFunction((day) => JSON.parse(localStorage.getItem('pocket-toolbox:rates')).table.date === day, today(ago));
+    await visit.fill('#ask', '100 usd to cny');
+    await headline(shown);
+    await visit.waitForTimeout(500);
+    assert.equal(await visit.getByText('A new version is ready.').count(), 0);
+    assert.equal(await visit.evaluate(async () => Boolean((await navigator.serviceWorker.ready).waiting)), false);
+  }
+  assert.equal((await kept()).table.date, today());
+});
+
+withRates('the currency page picks, swaps and pulls like any other converter', async ({ visit, line, saved, haveRates }) => {
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.locator('.units a[href="#currency"]').click();
+  const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
+  await answer('93.57');
+  await visit.locator('#f-to').selectOption('JPY');
+  await answer('16229');
+  assert.deepEqual(await visit.locator('#scale .unit').allTextContents(), ['USD', 'JPY']);
+  await line.getByText(`Rate from ${shortDay(today())}`).waitFor();
+  assert.equal(await visit.locator('.others li').count(), 8);
+  await visit.getByRole('button', { name: 'Use result as input' }).click();
+  await answer('100.00');
+  assert.deepEqual([await visit.inputValue('#f-unit'), await visit.inputValue('#f-to'), await visit.inputValue('#f-value')], ['JPY', 'USD', '16229']);
+  const box = await visit.locator('#scale').boundingBox();
+  await visit.mouse.move(box.x + 250, box.y + 50);
+  await visit.mouse.down();
+  await visit.mouse.move(box.x + 150, box.y + 50, { steps: 5 });
+  await visit.mouse.up();
+  assert.ok(Number(await visit.inputValue('#f-value')) > 16229);
+  assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 390);
+  // The one picked last is where the box goes too.
+  await visit.goBack();
+  await visit.fill('#ask', '100 usd');
+  await visit.locator('.answers').getByText('16229', { exact: true }).waitFor();
+});
+
+withRates('money fits on small screens in every direction', async ({ visit, saved, haveRates }) => {
+  await visit.setViewportSize({ width: 320, height: 700 });
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  for (const code of ['en', 'ar', 'de', 'ru', 'ta', 'am', 'zh'].filter((c) => c !== 'ta')) {
+    await visit.evaluate((c) => localStorage.setItem('pocket-toolbox:lang', JSON.stringify(c)), code);
+    for (const [path, text] of [['', '100 usd to cny'], ['', '100 usd'], ['', '¥7.8/L to $/gal'], ['#currency', null]]) {
+      await visit.goto('about:blank');
+      await visit.goto(site.url + path);
+      if (text) await visit.fill('#ask', text);
+      await visit.locator('.rate .day').waitFor();
+      assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 320, `${code} ${text}`);
+    }
+  }
 });
 
 test('with the server gone and the network off', async (t) => {

@@ -1,6 +1,6 @@
 # Pocket Toolbox
 
-41 unit converters, encoders, decoders and text tools in one installable web app. It works with no connection, in 49 languages. What you type never leaves the device and is never stored.
+42 unit converters, encoders, decoders and text tools in one installable web app, in 49 languages. It works with no connection; only updating exchange rates needs one. What you type never leaves the device and is never stored.
 
 ## Put it on GitHub Pages
 
@@ -13,7 +13,7 @@
 3. In the repository, open **Settings > Pages** and set **Source** to **GitHub Actions**.
 4. Open the **Actions** tab and run **Test and deploy** once (the first push may have failed because Pages was still off).
 
-The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push to `main` runs the tests and deploys, and installed copies offer the update.
+The address is `https://YOUR-NAME.github.io/pocket-toolbox/`. Every later push to `main` runs the tests and deploys, and installed copies offer the update if the app's files changed.
 
 ## Install it on a phone or computer
 
@@ -41,12 +41,20 @@ The box on the home page is `site/js/ask/`: one function, `ask(text)`, that retu
 
 To add a tool, write an object with `id`, `name`, `category`, `keywords`, `fields` and `run`, and add it to a list in `site/js/tools/`. The page, search and language switch pick it up. A new file must also be listed in `site/sw.js`; a test checks that.
 
+### Exchange rates
+
+The rates are the blended reference rates of [Frankfurter](https://frankfurter.dev), which collects them from central banks. **Test and deploy** also runs every day at 16:17 UTC: `scripts/fetch-rates.js` gets the new rates and checks them, and the site is deployed again with a new `rates.json`. If they can't be fetched, or one is missing or moved more than 15%, the run fails and the site stays as it is. To accept a jump that is real, run the workflow by hand with **Accept exchange rates that moved more than 15%**.
+
+`rates.json` is not on `main`. The last good one is on the `rates` branch, which the workflow makes by itself. The version of the app comes from its files without `rates.json` (`scripts/stamp-version.js`), so new rates never show up as a new version. For a preview with real rates, run `node scripts/fetch-rates.js` first.
+
+`site/js/rates.js` reads the rates and keeps them on the device. It asks for the whole table, never for what someone typed. To serve them from elsewhere, change the address and the interval in `SOURCE` there; if it is another site, also add that site to the Content-Security-Policy in `index.html` as `connect-src 'self' https://…`.
+
 ### Versions
 
-V3.3 orders the conversions of a bare number by how well the number suits each unit; the points are in `site/js/ask/unit-odds.js`, and `node scripts/compare-order.js` compares them with the fixed order. V3.2.3 takes the ruler setup out again, and pulls the tape to the first conversion of a bare number. V3.2.2 drops the row of suggestions under the box and lists what an unclear unit could mean under the answer, and shows every tool on the home page, in parts that line up. V3.2.1 answers bare numbers and fractions, adds torque, flow, density, sums of lengths and unit prices, and sizes the ruler on the home page by the kind of device. V3.2 turns the home page into a unit converter: inch fractions, ruler marks, sizes multiplied, and a tip that shows how to test it offline. V3.1 is a round of fixes on top of V3: going back restores the page, the box has a clear button, answers show a copy icon, groups of tools fold on phones. V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2, V3, V3.1, V3.2, V3.2.1, V3.2.2, V3.2.3 and V3.3 each went in as one merge commit. To take out V3.3 and keep the history (undo the older ones only after that, newest first):
+V3.4 converts money, with exchange rates that are updated daily and kept for use offline. V3.3 orders the conversions of a bare number by how well the number suits each unit; the points are in `site/js/ask/unit-odds.js`, and `node scripts/compare-order.js` compares them with the fixed order. V3.2.3 takes the ruler setup out again, and pulls the tape to the first conversion of a bare number. V3.2.2 drops the row of suggestions under the box and lists what an unclear unit could mean under the answer, and shows every tool on the home page, in parts that line up. V3.2.1 answers bare numbers and fractions, adds torque, flow, density, sums of lengths and unit prices, and sizes the ruler on the home page by the kind of device. V3.2 turns the home page into a unit converter: inch fractions, ruler marks, sizes multiplied, and a tip that shows how to test it offline. V3.1 is a round of fixes on top of V3: going back restores the page, the box has a clear button, answers show a copy icon, groups of tools fold on phones. V3 makes the box on the home page understand everyday questions: sums, tips, cups of flour, times in other cities and Chinese numbers. V2 is the redesign built around a draggable tape; V1 is the design before it. V2, V3, V3.1, V3.2, V3.2.1, V3.2.2, V3.2.3, V3.3 and V3.4 each went in as one merge commit. To take out V3.4 and keep the history (undo the older ones only after that, newest first):
 
 ```sh
-git revert -m 1 $(git log --merges --grep='^V3.3:' --format=%H -1)
+git revert -m 1 $(git log --merges --grep='^V3.4:' --format=%H -1)
 git push
 ```
 

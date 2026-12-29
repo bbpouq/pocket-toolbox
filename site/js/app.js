@@ -5,9 +5,11 @@ import { fromCounts, pick, rank, timesPicked } from './ask/rank.js';
 import { parseNumber } from './tools/kit.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
-import { currentLanguage, pickLanguage, useLanguage, t } from './language.js';
+import { currentLanguage, dayName, pickLanguage, useLanguage, t } from './language.js';
 import { forget, load, save } from './store.js';
 import { createOffline } from './offline.js';
+import { createRates, dayOf, isOld } from './rates.js';
+import { setRates } from './tools/currency.js';
 import { guides, detectDevice, watchInstall } from './install.js';
 import { $, h, icon, iconButton, toast, copy } from './dom.js';
 import { createTape } from './tape.js';
@@ -34,6 +36,39 @@ const tape = createTape($('scale'), (value) => pulled(value));
 /** A plain ruler from 0, in inches and centimeters. It is there while the box is empty, and for text that isn't an amount. */
 const restingTape = { value: 0, resting: true, inch: pixelsPerInch, symbols: ['in', 'cm'], scale: getTool('length').scale({ unit: 'in', to: 'cm' }) };
 
+/* Exchange rates */
+const rates = createRates({ load, save, onChange: () => { setRates(rates.table); showRates(); } });
+setRates(rates.table);
+/** Draws whatever turns on a rate again, once nobody is pressing on it. Set by the page on screen; null when there is nothing. */
+let redrawMoney = null, waitingToDraw = null;
+function showRates() {
+  clearTimeout(waitingToDraw);
+  if (!redrawMoney) return;
+  if (pressing) { waitingToDraw = setTimeout(showRates, PAUSE); return; }
+  redrawMoney();
+}
+async function refreshRates() {
+  const looking = rates.refresh();
+  showRates();
+  const worked = await looking;
+  toast(t(worked ? words.newestRates : words.noNewRates));
+}
+/** What stands under an exchanged amount: the day of its rate, what to make of it, and a way to look for a newer one. */
+function drawRateLine(line, codes) {
+  const { table, busy, failed } = rates, day = table && dayOf(table, codes), online = navigator.onLine;
+  const hadFocus = line.contains(document.activeElement);
+  const button = h('button', { type: 'button', class: 'refresh', 'aria-disabled': String(busy), onclick: () => { if (!rates.busy) refreshRates(); } }, icon('again'), t(words.refreshRates));
+  line.replaceChildren(...(table ? [
+    h('p', { class: 'day', dir: 'auto' }, t(online ? words.rateFrom(dayName(day)) : words.offlineRate(dayName(day)))),
+    isOld(day) && h('p', { class: 'old', dir: 'auto' }, t(words.oldRate)),
+    h('p', { dir: 'auto' }, t(words.reference)), online && button,
+  ] : [
+    h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(!online ? words.connectOnce : failed && !busy ? words.noNewRates : words.gettingRates)), online && button,
+  ]).filter(Boolean));
+  if (hadFocus) button.focus();
+  return line;
+}
+
 /* Home */
 /** Told once the app is first saved, until it is closed. While offline, a line saying all is well. */
 function offlineTip() {
@@ -50,8 +85,8 @@ const needsScreen = () => !install.installed && ['ios', 'mac'].includes(detectDe
 const toolLinks = (list, cls = 'links') => h('ul', { class: cls }, list.map((tool) => h('li', {}, h('a', { href: `#${tool.id}` }, glyph(tool.id), h('span', {}, t(tool.name))))));
 
 const leadCards = () => h('ul', { class: 'lead' }, leading.map(([id, pair]) => h('li', {}, h('a', { href: `#${id}` }, glyph(id, pair), h('span', {}, t(getTool(id).name))))));
-/** The other units, the most wanted first. */
-const nextUnits = ['volume', 'speed', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
+/** The other units, the most wanted first, and money. */
+const nextUnits = ['volume', 'speed', 'currency', 'fuel', 'pressure', 'torque', 'flow', 'density', 'energy', 'power', 'data', 'angle', 'cooking'];
 
 function showHome() {
   guess();
@@ -115,9 +150,17 @@ function pickGuess({ unit, text, inputs }, byKeyboard) {
   // The button is gone now. On a phone the keyboard stays away, so that the answer can be seen.
   if (byKeyboard || !touch.matches) ask.focus();
 }
+/** Settles which currency was meant. */
+function pickMoney({ text, to }, byKeyboard) {
+  if (to) save('currency', to);
+  ask.value = settled = text;
+  fitAsk();
+  show();
+  if (byKeyboard || !touch.matches) ask.focus();
+}
 const touch = matchMedia('(pointer: coarse)');
 
-const guessList = (list, name) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => pickGuess(g, e.detail === 0) }, h('span', {}, g.text), ' ', h('b', {}, g.shown)))));
+const guessList = (list, name, onPick = pickGuess) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => onPick(g, e.detail === 0) }, h('span', {}, g.name ?? g.text), ' ', h('b', {}, g.shown)))));
 
 let turn = 0;
 /** One number or text that copies itself when tapped. */
@@ -152,14 +195,36 @@ const pullFrom = (amount) => (value) => {
   showAnswers(ask.value);
 };
 
+/** An answer that turns on exchange rates, or the choices when the question could mean several things. */
+let choosing = [];
+function showMoney({ answers, choices, codes }) {
+  const amount = answers?.[0]?.tool ? answers[0] : choices[0]?.tool ? choices[0] : null;
+  choosing = choices;
+  tape.show(amount ? tapeFor(getTool('currency'), amount.inputs) : restingTape);
+  pulled = pullFrom(amount);
+  main.replaceChildren(...[
+    choices.length > 0 && guessList(choices, { class: 'offers money', 'aria-label': t(getTool('currency').name) }, pickMoney),
+    answers?.length > 0 && h('ul', { class: 'answers' }, answers.map((a, i) => renderAnswer(a, i))),
+    drawRateLine(h('div', { class: 'rate' }), codes),
+  ].filter(Boolean));
+  const line = main.querySelector('.rate');
+  // Only the numbers and this line change, so the page doesn't move.
+  redrawMoney = () => { if (line.contains(document.activeElement)) refocus = true; showAnswers(ask.value); };
+  if (refocus) { refocus = false; line.querySelector('.refresh')?.focus({ preventScroll: true }); }
+  rates.keepFresh();
+}
+let refocus = false;
+
 /** Whether "Other readings" was opened. Stays that way while typing, not longer. */
 let readingsOpen = false;
 async function showAnswers(text) {
   const mine = ++turn;
   guess();
   const { lead, guesses } = guessed;
-  const { answers, notice, open, tools: named, encoders } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh') });
+  const { answers, notice, open, tools: named, encoders, codes, choices = [] } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh'), lastTarget: load('currency', undefined) });
   if (mine !== turn) return;
+  if (codes) { showMoney({ answers, choices, codes }); return; }
+  redrawMoney = null;
 
   // Under a bare number the conversions come first, then the value of 3/8, and hexadecimal and the like wait behind a fold.
   const first = guesses.length > 0 && (lead || !answers.length);
@@ -308,7 +373,14 @@ function showTool(tool) {
   const note = tool.note ? h('p', { class: 'note', dir: 'auto' }, t(tool.note)) : null;
   if (tool.units) {
     const controls = (update) => tool.fields.filter((f) => !['value', 'unit'].includes(f.id)).map((f) => control(f, inputs, update));
-    pulled = showConverter(tool, inputs, { main, tape, extras: { title, note, controls } }).drag;
+    const isMoney = tool.id === 'currency', line = h('div', { class: 'rate' }), codes = () => [inputs.unit, inputs.to];
+    if (isMoney && !inputs.to) inputs.to = [load('currency', null), tool.pairOf(inputs.unit)].find((code) => code && code !== inputs.unit);
+    const converter = showConverter(tool, inputs, { main, tape, extras: { title, note, controls, ...(isMoney && { below: line, picked: (code) => save('currency', code), changed: () => drawRateLine(line, codes()) }) } });
+    pulled = converter.drag;
+    if (isMoney) {
+      redrawMoney = converter.update;
+      rates.keepFresh();
+    }
     return;
   }
 
@@ -366,8 +438,16 @@ function showGuide() {
 }
 
 /* Offline status */
+let wasOnline = navigator.onLine;
 const offline = createOffline({
-  onChange: () => { drawOffline(); refreshTip(); },
+  onChange: () => {
+    drawOffline();
+    refreshTip();
+    if (offline.status.online === wasOnline) return;
+    wasOnline = offline.status.online;
+    showRates();
+    rates.keepFresh();
+  },
   onUpdate: (accept) => toast(t(words.update), h('button', { type: 'button', onclick: accept }, t(words.reload))),
 });
 
@@ -399,6 +479,7 @@ function drawOffline() {
     total > 0 && h('progress', { max: total, value: saved, 'aria-labelledby': 'panel-title' }),
     connected === 'offline' && h('p', { class: 'strong', dir: 'auto' }, t(words.nowOffline)),
     h('p', { role: 'status', dir: 'auto' }, t(detail)),
+    state === 'saved' && connected !== 'offline' && h('p', { class: 'hint', dir: 'auto' }, t(words.onlyRates)),
     state === 'missing' && h('button', { type: 'button', class: 'go', onclick: offline.repair }, t(words.saveAgain)),
     state === 'saved' && !install.installed && h('p', { class: 'hint', dir: 'auto' }, t(words.keep)),
     !install.installed && h('details', { open: guideOpen }, h('summary', {}, t(words.install)), h('div', { class: 'guide' }, guideParts('panel-device', drawOffline))),
@@ -438,6 +519,8 @@ function startAfresh() {
 
 function show() {
   turn++;
+  redrawMoney = null;
+  choosing = [];
   pulled = () => {};
   const tool = getTool(location.hash.slice(1)), guide = location.hash === '#install';
   const title = guide ? words.install : tool?.name;
@@ -471,7 +554,7 @@ $('clear').addEventListener('click', clearAsk);
 ask.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.isComposing && ask.value.trim()) {
     // On a phone, Go is too easy to press before looking: a unit has to be tapped.
-    if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
+    if (choosing.length) { if (!touch.matches) pickMoney(choosing[0], true); } else if (!guessed.guesses.length) main.querySelector('.answers a, .links a')?.click();
     else if (!touch.matches) pickGuess(guessed.guesses[0], true);
   }
   if (e.key === 'Escape') clearAsk();
@@ -488,3 +571,5 @@ addEventListener('hashchange', arrive);
 drawWords();
 arrive();
 offline.start();
+// One look for new rates on every visit, so that they are here when the connection isn't.
+if (navigator.onLine) rates.refresh();

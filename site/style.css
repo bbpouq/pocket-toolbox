@@ -134,6 +134,19 @@ p.tip { padding-block: 12px; }
 .answer-item:not(:first-child) .together .copyable { display: flex; }
 .offers { display: grid; gap: 4px; }
 .offers + .answers { margin-top: 20px; }
+/* Under an exchanged amount */
+.rate { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: start; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--rule); color: var(--quiet); line-height: 1.4; }
+.rate p { grid-column: 1; }
+.rate .day, .rate .old { color: var(--ink); }
+.rate .old { font-weight: 700; }
+.rate .notice { grid-column: 1 / -1; color: var(--ink); }
+.rate:has(.notice) { margin-top: 0; padding-top: 0; border-top: 0; }
+.rate:not(:has(.refresh)) p { grid-column: 1 / -1; }
+.refresh { grid-column: 2; grid-row: 1 / span 3; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: -10px; padding: 0; background: none; border: 0; color: var(--quiet); }
+.refresh:hover { color: var(--ink); text-decoration: underline; }
+.refresh[aria-disabled="true"] { opacity: .5; }
+.rate .notice + .refresh { grid-column: 1; grid-row: auto; margin-top: 12px; justify-self: start; }
+.offers.money b { font-size: clamp(32px, 4.6vw, 54px); }
 .named { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 20px; }
 .named .what { margin: 0; }
 .or-mean { margin-block: 14px 22px; }

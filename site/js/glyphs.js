@@ -3,7 +3,7 @@ import { h } from './dom.js';
 
 const GLYPHS = {
   weight: ['lb', 'kg'], length: ['ft', 'm'], temperature: ['°F', '°C'], volume: ['gal', 'L'],
-  cooking: 'cup', area: 'ft²', speed: 'mph', fuel: 'mpg', data: 'GB', pressure: 'psi', torque: 'N·m', flow: 'gpm', density: 'g/cm³', energy: 'kcal', power: 'hp', angle: '90°',
+  cooking: 'cup', area: 'ft²', speed: 'mph', currency: ['$', '€'], fuel: 'mpg', data: 'GB', pressure: 'psi', torque: 'N·m', flow: 'gpm', density: 'g/cm³', energy: 'kcal', power: 'hp', angle: '90°',
   timestamp: '1970', timezone: 'UTC', datediff: '1–31', dateadd: '+30', percent: '%', base: '0x', roman: 'XIV',
   base64: 'b64', url: '%20', html: '&lt;', unicode: '\\u', hex: '4F', jwt: 'eyJ', hash: '#', uuid: 'v4', password: '•••',
   json: '{ }', regex: '.*', diff: '+ −', case: 'Aa', count: '1 2 3', morse: '· –', caesar: 'A→N',
