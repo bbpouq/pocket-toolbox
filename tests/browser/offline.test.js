@@ -14,6 +14,14 @@ const ask = async (text) => { await page.fill('#ask', text); await page.locator(
 const today = (ago = 0) => new Date(Date.now() - ago * 864e5).toISOString().slice(0, 10);
 const ratesOf = (date, change = {}) => JSON.stringify({ base: 'USD', date, rates: { USD: 1, EUR: 0.93573, GBP: 0.78237, JPY: 162.29, CNY: 6.683, TWD: 33.053, HKD: 7.8437, KRW: 1337.49, CAD: 1.4355, AUD: 1.537, ...change } });
 const shortDay = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC', ...(day.slice(0, 4) !== String(new Date().getFullYear()) && { year: 'numeric' }) }).replaceAll(' ', '\u00a0');
+/** Picks an option of a drop-down list by its place in the tool. */
+const pick = async (on, id, value) => {
+  await on.locator(`#${id}`).click();
+  await on.locator('.picker-panel li').first().waitFor();
+  const at = await on.evaluate(async ([key, v]) => { const { getTool } = await import('./js/tools/index.js'), tool = getTool(location.hash.slice(1).split('?')[0]); const list = key === 'f-to' && tool.targets ? tool.targets : tool.units ?? tool.fields.find((f) => `f-${f.id}` === key).options; return list.findIndex((o) => o.v === v); }, [id, value]);
+  await on.locator('.picker-panel li').nth(at).click();
+};
+const unitOf = (on, id) => on.locator(`#${id}`).evaluate((el) => el.value);
 const choose = async (on, code) => { await on.locator('#lang').click(); await on.locator(`#languages [data-code="${code}"]`).click(); };
 
 before(async () => {
@@ -42,13 +50,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 42 tools are saved on this device: 95 of 95 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 42 tools are saved on this device: 96 of 96 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 94 of 95 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 95 of 96 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('95 of 95 files', { exact: false }).waitFor();
+  await panel.getByText('96 of 96 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -72,8 +80,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('95 of 95 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 95$/.test(s)));
+  await visit.getByRole('dialog').getByText('96 of 96 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 96$/.test(s)));
   await fresh.close();
 });
 
@@ -140,11 +148,11 @@ test('the tape, the swap button and the list of units all convert', async () => 
   await answer('100');
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('212');
-  assert.equal(await visit.inputValue('#f-unit'), 'c');
+  assert.equal(await unitOf(visit, 'f-unit'), 'c');
   await visit.locator('.others button', { hasText: 'Kelvin' }).click();
   await answer('373.2');
-  await visit.locator('#f-to').selectOption('c');
-  assert.equal(await visit.inputValue('#f-unit'), 'k');
+  await pick(visit, 'f-to', 'c');
+  assert.equal(await unitOf(visit, 'f-unit'), 'k');
   for (const id of ['fuel', 'data', 'cooking', 'angle', 'torque', 'flow', 'density']) for (const value of ['0.001', '1', '99999999', '-5', '0', 'x', '']) {
     await visit.goto(`${site.url}#${id}`);
     await visit.fill('#f-value', value);
@@ -152,6 +160,32 @@ test('the tape, the swap button and the list of units all convert', async () => 
     assert.doesNotMatch(await visit.locator('#scale').innerHTML(), /NaN|Infinity/, `${id} ${value}`);
   }
   await fresh.close();
+});
+
+test('the drop-down lists are the app\'s own and work from the keyboard', async () => {
+  const visit = await context.newPage();
+  await visit.goto(`${site.url}#length`);
+  await visit.locator('#f-unit').waitFor();
+  assert.equal(await visit.locator('select').count(), 0);
+  const panel = visit.locator('.picker-panel'), press = async (...keys) => { await visit.focus('#f-unit'); for (const key of keys) await visit.keyboard.press(key); };
+  await pick(visit, 'f-unit', 'ft');
+  await press('ArrowDown', 'ArrowDown', 'Enter');
+  assert.equal(await unitOf(visit, 'f-unit'), 'cm');
+  await press('k', 'Enter');
+  assert.equal(await unitOf(visit, 'f-unit'), 'km');
+  await press('Enter', 'ArrowDown', 'Escape');
+  assert.deepEqual([await panel.count(), await unitOf(visit, 'f-unit')], [0, 'km']);
+  assert.equal(await visit.evaluate(() => document.activeElement.id), 'f-unit');
+  await visit.locator('#f-unit').click();
+  assert.equal(await visit.getByRole('option', { selected: true }).innerText().then((s) => s.split('\n')[0]), 'Kilometers');
+  await visit.locator('#scale').click({ position: { x: 5, y: 5 } });
+  assert.equal(await panel.count(), 0);
+  await visit.goto(`${site.url}#timezone`);
+  await visit.locator('#f-from').click();
+  await visit.keyboard.type('tokyo');
+  await visit.keyboard.press('Enter');
+  assert.equal(await unitOf(visit, 'f-from'), 'Asia/Tokyo');
+  await visit.close();
 });
 
 test('the box answers, copies, and admits what it does not know', async () => {
@@ -406,19 +440,19 @@ test('the length page shows ruler fractions at the chosen mark, and remembers it
   await visit.getByRole('radio', { name: '1/32 in' }).check();
   await answer('13/32 in');
   await visit.reload();
-  await visit.locator('#f-unit').selectOption('mm');
-  await visit.locator('#f-to').selectOption('ftin');
+  await pick(visit, 'f-unit', 'mm');
+  await pick(visit, 'f-to', 'ftin');
   await visit.fill('#f-value', '10');
   await answer('13/32 in');
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('10.32');
-  assert.deepEqual([await visit.inputValue('#f-value'), await visit.inputValue('#f-unit')], ['13/32', 'in']);
-  await visit.locator('#f-to').selectOption('ftin');
-  await visit.locator('#f-to').selectOption('in');
+  assert.deepEqual([await visit.inputValue('#f-value'), await unitOf(visit, 'f-unit')], ['13/32', 'in']);
+  await pick(visit, 'f-to', 'ftin');
+  await pick(visit, 'f-to', 'in');
   assert.equal(await visit.locator('.marks').isVisible(), false);
   await visit.fill('#f-value', '2400');
-  await visit.locator('#f-unit').selectOption('mm');
-  await visit.locator('#f-to').selectOption('ftin');
+  await pick(visit, 'f-unit', 'mm');
+  await pick(visit, 'f-to', 'ftin');
   await answer('7 ft 10 1/2 in');
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('2400.3');
@@ -1100,14 +1134,14 @@ withRates('the currency page picks, swaps and pulls like any other converter', a
   await visit.locator('.units a[href="#currency"]').click();
   const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
   await answer('93.57');
-  await visit.locator('#f-to').selectOption('JPY');
+  await pick(visit, 'f-to', 'JPY');
   await answer('16229');
   assert.deepEqual(await visit.locator('#scale .unit').allTextContents(), ['USD', 'JPY']);
   await line.getByText(`Rate from ${shortDay(today())}`).waitFor();
   assert.equal(await visit.locator('.others li').count(), 8);
   await visit.getByRole('button', { name: 'Use result as input' }).click();
   await answer('100.00');
-  assert.deepEqual([await visit.inputValue('#f-unit'), await visit.inputValue('#f-to'), await visit.inputValue('#f-value')], ['JPY', 'USD', '16229']);
+  assert.deepEqual([await unitOf(visit, 'f-unit'), await unitOf(visit, 'f-to'), await visit.inputValue('#f-value')], ['JPY', 'USD', '16229']);
   const box = await visit.locator('#scale').boundingBox();
   await visit.mouse.move(box.x + 250, box.y + 50);
   await visit.mouse.down();

@@ -8,6 +8,7 @@ import { words, categories } from './i18n.js';
 import { currentLanguage, dayName, pickLanguage, useLanguage, t } from './language.js';
 import { forget, load, save } from './store.js';
 import { createOffline } from './offline.js';
+import { createPicker } from './picker.js';
 import { createRates, dayOf, isOld } from './rates.js';
 import { setRates } from './tools/currency.js';
 import { guides, detectDevice, watchInstall } from './install.js';
@@ -292,9 +293,8 @@ function control(field, inputs, changed) {
       field.options.map((o) => h('label', {}, h('input', { type: 'radio', name: id, value: o.v, checked: inputs[field.id] === o.v, onchange: () => set(o.v) }), h('span', {}, t(o.label))))));
   }
   if (field.type === 'select') {
-    const select = h('select', { id, onchange: (e) => set(e.target.value) }, field.options.map((o) => h('option', { value: o.v }, t(o.label))));
-    select.value = inputs[field.id];
-    return h('div', { class: 'field' }, label, select);
+    const picker = createPicker({ id, label: t(field.label), value: inputs[field.id], onPick: set, options: field.options.map((o) => ({ v: o.v, text: t(o.label) })) });
+    return h('div', { class: 'field' }, label, picker.el);
   }
   const common = { id, dir: 'auto', value: inputs[field.id], class: field.mono ? 'mono' : '', placeholder: field.placeholder ?? '', spellcheck: false, autocapitalize: 'off', autocomplete: 'off', oninput: (e) => set(e.target.value) };
   const box = field.type === 'area' ? h('textarea', common) : h('input', { ...common, type: ['date', 'datetime-local'].includes(field.type) ? field.type : 'text' });
@@ -560,7 +560,7 @@ ask.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') clearAsk();
 });
 addEventListener('keydown', (e) => {
-  if (e.key !== '/' || e.target.closest('input, textarea, select')) return;
+  if (e.key !== '/' || e.target.closest('input, textarea')) return;
   e.preventDefault();
   if (location.hash.length > 1) startAfresh();
   ask.focus();
