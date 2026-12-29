@@ -15,11 +15,11 @@ const whole = new RegExp(`^${NUMBER_SOURCE}$`, 'i');
 // The zero of each set of digits that phone keyboards in our languages can type.
 const ZEROS = [0x660, 0x6f0, 0x966, 0x9e6, 0xe50, 0xff10];
 const FRACTIONS = { '½': '1/2', '⅓': '1/3', '⅔': '2/3', '¼': '1/4', '¾': '3/4', '⅕': '1/5', '⅖': '2/5', '⅗': '3/5', '⅘': '4/5', '⅙': '1/6', '⅚': '5/6', '⅛': '1/8', '⅜': '3/8', '⅝': '5/8', '⅞': '7/8' };
-/** ١٢٫٥ and १२.५ as 12.5, and 1½ as 1 1/2. */
+/** ١٢٫٥ and १२.५ as 12.5, 1½ as 1 1/2, and 129 925 000 without its thin spaces. An ordinary space stays: it could be between two numbers. */
 export const plainDigits = (text) => String(text).replace(/\p{Nd}/gu, (d) => {
   const c = d.codePointAt(0), zero = ZEROS.find((z) => c >= z && c < z + 10);
   return zero ? String(c - zero) : d;
-}).replace(/٫/g, '.').replace(/٬/g, ',').replace(/(\d?)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, before, c) => `${before && `${before} `}${FRACTIONS[c]}`).replace(/(?<=\d)⁄(?=\d)/g, '/');
+}).replace(/٫/g, '.').replace(/٬/g, ',').replace(/(?<=\d)[\u202f\u2009\u00a0](?=\d{3}(?!\d))/g, '').replace(/(\d?)([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, before, c) => `${before && `${before} `}${FRACTIONS[c]}`).replace(/(?<=\d)⁄(?=\d)/g, '/');
 
 // Whether 1,500 means one and a half (as in German) or fifteen hundred (as in English).
 let decimalComma = false;
@@ -29,6 +29,12 @@ function dropCommas(s) {
   const isDecimal = commas === 1 && !s.includes('.') && (decimalComma || !/,\d{3}(?!\d)/.test(s));
   return isDecimal ? s.replace(',', '.') : s.replace(/,/g, '');
 }
+
+/**
+ * Text with its large numbers easier to read: 129,925,000, from five digits before the point. Only for showing: what is copied, kept or
+ * calculated with stays plain. Where a comma is the decimal sign, 12,345 would read as twelve and a bit, so there it is a narrow space that doesn't break.
+ */
+export const grouped = (text) => String(text).replace(/(?<![\d.,/\p{L}])\d{5,}(?![\d/])/gu, (n) => n.replace(/\B(?=(\d{3})+$)/g, decimalComma ? '\u202f' : ','));
 
 /** Reads 1,234.5, 1,5, 1/2, 1 1/2 and 1e3. */
 export function parseNumber(text) {

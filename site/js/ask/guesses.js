@@ -35,7 +35,9 @@ export function guessesFor(input, order, ranked = () => order) {
   if (!m) return none;
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
   // Longer numbers are dates, phone numbers and ids. 100/4 is a sum, but 3/8 is more likely a size.
-  if (Math.abs(parseNumberOr(number)) >= 1e7 || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || suggest(s)[0]?.tool === 'timestamp'))) return none;
+  // One with separators in it is an amount, however long.
+  const separated = /\d{1,3}(?:[,\u202f\u2009\u00a0٬]\d{3}){2}(?!\d)/.test(s);
+  if ((!separated && Math.abs(parseNumberOr(number)) >= 1e7) || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || suggest(s)[0]?.tool === 'timestamp'))) return none;
 
   // Fractions are measured with rulers and scales. Nobody reads 5 3/8 off a thermometer.
   const fraction = number.includes('/');

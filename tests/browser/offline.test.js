@@ -989,12 +989,12 @@ withRates('connected: money converts at once, with the day of its rate, and noth
   // Alone, it lists the usual currencies until one is picked.
   await visit.fill('#ask', '100 usd');
   await offers.nth(3).waitFor();
-  assert.deepEqual(await words(offers), ['100 USD = 93.57 EUR', '100 USD = 78.24 GBP', '100 USD = 16229 JPY', '100 USD = 668.30 CNY']);
+  assert.deepEqual(await words(offers), ['100 USD = 93.57 EUR', '100 USD = 78.24 GBP', '100 USD = 16,229 JPY', '100 USD = 668.30 CNY']);
   await offers.nth(2).click();
   assert.equal(await visit.inputValue('#ask'), '100 USD to JPY');
-  await headline('16229');
+  await headline('16,229');
   await visit.fill('#ask', '250 usd');
-  await headline('40573');
+  await headline('40,573');
   await visit.fill('#ask', '¥7.8/L to $/gal');
   await visit.waitForFunction(() => document.querySelectorAll('.offers button').length === 2);
   assert.deepEqual(await words(offers), ['7.8 CNY/L = 4.42 USD/gal', '7.8 JPY/L = 0.18 USD/gal']);
@@ -1137,7 +1137,7 @@ withRates('the currency page picks, swaps and pulls like any other converter', a
   const answer = (text) => visit.waitForFunction((x) => document.querySelector('.answer')?.textContent === x, text);
   await answer('93.57');
   await pick(visit, 'f-to', 'JPY');
-  await answer('16229');
+  await answer('16,229');
   assert.deepEqual(await visit.locator('#scale .unit').allTextContents(), ['USD', 'JPY']);
   await line.getByText(`Rate from ${shortDay(today())}`).waitFor();
   assert.equal(await visit.locator('.others li').count(), 29);
@@ -1154,7 +1154,7 @@ withRates('the currency page picks, swaps and pulls like any other converter', a
   // The one picked last is where the box goes too.
   await visit.goBack();
   await visit.fill('#ask', '100 usd');
-  await visit.locator('.answers').getByText('16229', { exact: true }).waitFor();
+  await visit.locator('.answers').getByText('16,229', { exact: true }).waitFor();
 });
 
 withRates('the currency page: usual and recent ones first, the rest by name, and a list to search', async ({ visit, saved, haveRates }) => {
@@ -1200,7 +1200,7 @@ withRates('a currency without a rate is named, on the home page and on its own, 
   await visit.locator('.error', { hasText: 'No exchange rate for VND.' }).waitFor();
   site.setRates(ratesOf(today()));
   await line.getByRole('button', { name: 'Refresh rates' }).click();
-  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '2598600');
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '2,598,600');
   await visit.goBack();
   await visit.fill('#ask', '100 usd to thb');
   await headline('3404.50');
@@ -1276,6 +1276,174 @@ withRates('money fits on small screens in every direction', async ({ visit, save
   }
 });
 
+/** What is wrong on the tape: numbers over each other, or over a long mark. */
+const tapeTrouble = (on) => on.evaluate(() => {
+  const svg = document.getElementById('scale'), high = svg.viewBox.baseVal.height, middle = svg.viewBox.baseVal.width / 2, trouble = [];
+  const numbers = [...svg.querySelectorAll('text:not(.unit)')].map((el) => ({ text: el.textContent, box: el.getBBox() }));
+  const longs = [...svg.querySelectorAll('path:not(.line)')].flatMap((path) => [...path.getAttribute('d').matchAll(/M(-?[\d.]+) (\d+)v(-?\d+)/g)]).filter((m) => Math.abs(m[3]) >= 28).map((m) => ({ x: Number(m[1]), top: m[2] === '0' }));
+  if (numbers.length < 2) trouble.push(`only ${numbers.length} numbers`);
+  for (const [i, { text, box }] of numbers.entries()) {
+    for (const { text: other, box: b } of numbers.slice(i + 1)) if (Math.abs(b.y - box.y) < 13 && box.x < b.x + b.width && b.x < box.x + box.width) trouble.push(`${text} over ${other}`);
+    for (const [, x, y, length] of [...svg.querySelectorAll('path:not(.line)')].flatMap((path) => [...path.getAttribute('d').matchAll(/M(-?[\d.]+) (\d+)v(-?\d+)/g)])) {
+      // The letters themselves: 12 pixels up from the line they stand on.
+      const base = Number([...svg.querySelectorAll('text')].find((el) => el.textContent === text && el.getBBox().x === box.x).getAttribute('y')), end = Number(y) + Number(length);
+      if (Number(x) > box.x && Number(x) < box.x + box.width && (y === '0' ? box.y < high / 2 && end > base - 12 : box.y > high / 2 && end < base)) trouble.push(`a mark touches ${text}`);
+    }
+    for (const { x, top } of longs) if (top === (box.y < high / 2) && x > box.x && x < box.x + box.width) trouble.push(`a mark through ${text}`);
+    if (middle > box.x && middle < box.x + box.width) trouble.push(`the red line over ${text}`);
+  }
+  return trouble;
+});
+
+withRates('large numbers: separators everywhere they are read, none where they are copied or typed', async ({ visit, saved, headline, haveRates, offers }) => {
+  await visit.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  const clipboard = () => visit.evaluate(() => navigator.clipboard.readText());
+  await visit.fill('#ask', '5000 usd to vnd');
+  await headline('129,930,000');
+  await visit.locator('.headline').click();
+  assert.equal(await clipboard(), '129930000');
+  // At 390 pixels the icon goes to the next line with the unit, not alone.
+  await visit.fill('#ask', '100 usd to idr');
+  await headline('1,843,400');
+  const [unit, sign] = await Promise.all(['.unit', '.icon'].map((s) => visit.locator(`.headline ${s}`).boundingBox()));
+  assert.ok(sign.y < unit.y + unit.height && sign.y + sign.height > unit.y);
+  await visit.fill('#ask', '100 km to');
+  await visit.waitForFunction(() => document.querySelectorAll('.offers button').length === 4);
+  assert.deepEqual(await words(offers), ['100 km = 62.14 mi', '100 km = 100,000 m', '100 km = 328,083.99 ft', '100 km = 109,361.33 yd']);
+  await visit.fill('#ask', '100 km to m');
+  await headline('100,000');
+  await visit.fill('#ask', '100 km');
+  await headline('62.14');
+  await visit.locator('.also').getByText('100,000', { exact: true }).waitFor();
+  await visit.fill('#ask', '250000 * 4');
+  await headline('1,000,000');
+  // The converter, its exact value and the other units.
+  await visit.goto(`${site.url}#length`);
+  await visit.fill('#f-value', '1234567');
+  await visit.waitForFunction(() => /^376,/.test(document.querySelector('.answer').textContent));
+  await visit.locator('.answer').click();
+  assert.match(await clipboard(), /^376\d{3}\.\d+$/);
+  const exact = await visit.locator('.exact').innerText();
+  await visit.locator('.exact').click();
+  assert.deepEqual([exact.includes(','), await clipboard()], [true, exact.replace(',', '')]);
+  assert.ok((await visit.locator('.others .value').allTextContents()).some((x) => /^\d{1,3}(,\d{3})+/.test(x)));
+  // Emptying the box takes the results away.
+  await visit.locator('#f-value').fill('');
+  await visit.waitForFunction(() => !document.querySelector('.others li') && !document.querySelector('.answer').textContent);
+  // Nothing is put into the box while someone types, and the cursor stays put.
+  await visit.locator('#f-value').pressSequentially('129925000');
+  await visit.keyboard.press('ArrowLeft');
+  await visit.keyboard.press('ArrowLeft');
+  await visit.keyboard.type('7');
+  assert.deepEqual(await visit.locator('#f-value').evaluate((el) => [el.value, el.selectionStart]), ['1299250700', 8]);
+  for (const text of ['129,925,000', '129\u202f925\u202f000']) {
+    await visit.evaluate((x) => navigator.clipboard.writeText(x), text);
+    await visit.locator('#f-value').fill('');
+    await visit.locator('#f-value').press('ControlOrMeta+v');
+    await visit.waitForFunction(() => document.querySelector('.answer').textContent === '39,601,140');
+    assert.equal(await visit.inputValue('#f-value'), text);
+  }
+});
+
+withRates('timestamps, codes and phone numbers get no separators', async ({ visit, saved }) => {
+  await visit.goto(site.url);
+  await saved();
+  for (const text of ['1700000000', '2065551234', '555-123-4567', '0xDEADBEEF', '#123456', '12345678', 'MMXXVI', '48656c6c6f3132333435']) {
+    await visit.fill('#ask', text);
+    await visit.waitForTimeout(150);
+    for (const el of await visit.locator('.readings summary').all()) await el.click();
+    assert.doesNotMatch(await visit.locator('main').innerText(), /\d[,\u202f]\d{3}(?!\d)/, text);
+  }
+  await visit.goto(`${site.url}#base`);
+  await visit.fill('#f-value', '0xDEADBEEF');
+  await visit.locator('.outputs').getByText('3735928559').first().waitFor();
+  await visit.goto(`${site.url}#timestamp`);
+  await visit.fill('#f-value', '1700000000');
+  await visit.waitForTimeout(150);
+  assert.doesNotMatch(await visit.locator('.outputs').innerText(), /1,700|1\u202f700/);
+});
+
+withRates('languages with a decimal comma get narrow spaces', async ({ visit, saved, headline, haveRates }) => {
+  await visit.addInitScript(() => localStorage.setItem('pocket-toolbox:lang', '"de"'));
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '5000 usd to vnd');
+  await headline('129\u202f930\u202f000');
+  await visit.fill('#ask', '100000 usd to eur');
+  await headline('93\u202f573.00');
+  // What is on screen can be pasted back.
+  await visit.fill('#ask', '93\u202f573.00 eur to usd');
+  await headline('100\u202f000.00');
+});
+
+withRates('large numbers fit on one line at 320 pixels', async ({ visit, saved, haveRates }) => {
+  await visit.setViewportSize({ width: 320, height: 700 });
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  const spill = () => visit.evaluate(() => [...document.querySelectorAll('main .value, main .offers b, .answer, .exact')].filter((el) => {
+    if (!/\d{3}[,\u202f]\d{3}/.test(el.textContent) || !el.getClientRects().length) return false;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const box = range.getBoundingClientRect(), line = parseFloat(getComputedStyle(el).fontSize) * 1.9;
+    return box.right > innerWidth - 10 || box.left < 10 || box.height > line;
+  }).map((el) => el.textContent));
+  for (const code of ['en', 'de', 'ar']) {
+    await visit.evaluate((c) => localStorage.setItem('pocket-toolbox:lang', JSON.stringify(c)), code);
+    await visit.goto('about:blank');
+    await visit.goto(site.url);
+    for (const text of ['5000 usd to vnd', '100 usd to idr', '5000 usd to', '129925000 m to', '129,925,000', '129925000 km to mm', '99999999 kg to g', '8888 * 88888888']) {
+      await visit.fill('#ask', text);
+      await visit.waitForTimeout(120);
+      assert.deepEqual(await spill(), [], `${code} ${text}`);
+      assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 320, `${code} ${text}`);
+    }
+    await visit.goto(`${site.url}#currency`);
+    for (const value of ['5000', '99999999']) {
+      await visit.fill('#f-value', value);
+      await visit.waitForTimeout(120);
+      assert.deepEqual(await spill(), [], `${code} page ${value}`);
+      assert.equal(await visit.evaluate(() => document.documentElement.scrollWidth), 320);
+    }
+  }
+});
+
+withRates('numbers on the tape: short from a million, and never over each other or over a long mark', async ({ visit, saved, haveRates }) => {
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '5000 usd to vnd');
+  await visit.locator('.answers').waitFor();
+  const labels = await visit.locator('#scale text:not(.unit)').allTextContents();
+  assert.ok(labels.includes('130M'), labels.join());
+  assert.ok(labels.every((x) => !/\d{7}/.test(x)), labels.join());
+  const amounts = [...Array.from({ length: 40 }, (_, i) => `${Math.round(1.7 ** i * 100) / 100} usd to vnd`), ...Array.from({ length: 30 }, (_, i) => `${Math.round(2.3 ** i)} vnd to usd`), ...Array.from({ length: 25 }, (_, i) => `${Math.round(3.1 ** i)} m to mm`), '100 usd to idr', '30 mpg', '3 mpg', '120 mpg', '0.02 usd to jpy', '1000000 m to ft', '1234567 kg', '950000 lb to kg', '-40 f'];
+  for (const width of [320, 390, 1280]) {
+    await visit.setViewportSize({ width, height: 800 });
+    for (const text of amounts) {
+      await visit.fill('#ask', text);
+      await visit.waitForTimeout(25);
+      assert.deepEqual(await tapeTrouble(visit), [], `${width} ${text}`);
+    }
+  }
+  // While it is pulled, too.
+  await visit.setViewportSize({ width: 390, height: 800 });
+  await visit.fill('#ask', '5000 usd to vnd');
+  await visit.waitForTimeout(100);
+  const box = await visit.locator('#scale').boundingBox();
+  await visit.mouse.move(box.x + 300, box.y + 60);
+  await visit.mouse.down();
+  for (let x = 300; x > 20; x -= 14) {
+    await visit.mouse.move(box.x + x, box.y + 60);
+    assert.deepEqual(await tapeTrouble(visit), [], `pulled to ${x}`);
+  }
+  await visit.mouse.up();
+});
+
 test('with the server gone and the network off', async (t) => {
   site.server.closeAllConnections();
   await new Promise((done) => site.server.close(done));
@@ -1343,7 +1511,8 @@ test('with the server gone and the network off', async (t) => {
     await open(''); await page.reload();
     await page.evaluate(() => { location.hash = ''; });
     await page.getByRole('heading', { name: '收藏' }).waitFor();
-    const stored = await page.evaluate(() => JSON.stringify(localStorage));
+    // Without the exchange rates: the time they were kept may have any digits in it.
+    const stored = await page.evaluate(() => JSON.stringify({ ...localStorage, 'pocket-toolbox:rates': '' }));
     assert.match(stored, /hash/);
     assert.doesNotMatch(stored, /my secret|example\.com|150/);
   });

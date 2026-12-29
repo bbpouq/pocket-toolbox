@@ -1,5 +1,6 @@
 import { t } from './language.js';
 import { words } from './i18n.js';
+import { grouped } from './tools/kit.js';
 
 export const $ = (id) => document.getElementById(id);
 
@@ -35,6 +36,13 @@ export function icon(name) {
 }
 /** A button that is only an icon, with a name for screen readers and on hover. */
 export const iconButton = (name, text, onclick, more) => h('button', { type: 'button', class: 'tool', title: t(text), 'aria-label': t(text), onclick, ...more }, icon(name));
+
+/** A number to read. With separators in it, it also says how long it is, so that the stylesheet can shrink it to stay on one line. */
+export function largeNumber(text, more, tag = 'span') {
+  const shown = grouped(text), el = h(tag, { class: 'value', ...more }, shown);
+  if (shown !== text) el.style.setProperty('--length', shown.length);
+  return el;
+}
 
 let toastTimer;
 export function toast(message, action) {

@@ -56,8 +56,10 @@ test('a question that ends in “to” lists up to four usual units, each with i
   const list = async (text) => (await ask(text)).choices.map((c) => `${c.name} ${c.shown}`);
   assert.deepEqual(await list('10 ft to'), ['10 ft = 3.05 m', '10 ft = 304.8 cm', '10 ft = 120 in', '10 ft = 3.33 yd']);
   assert.deepEqual(await list('150 lb to '), ['150 lb = 68.04 kg', '150 lb = 2400 oz', '150 lb = 68038.86 g', '150 lb = 10.71 st']);
-  assert.deepEqual(await list('72 f to'), ['72 f = 22.2 °C', '72 f = 295.4 K']);
-  assert.deepEqual([(await ask('10 feeet to')).corrected, (await list('10 feeet to'))[0]], ['10 feet to', '10 feet = 3.05 m']);
+  // The unit is written as its symbol, however it was typed. A height stays as it was.
+  for (const [text, name] of [['32 f to', '32 °F'], ['32 fahrenheit to', '32 °F'], ['10 feet to', '10 ft'], ['60 mph to', '60 mph'], ['100 sq ft to', '100 ft²'], ['50 newton meters to', '50 N·m'], ['5\'11" to', '5\'11"']]) assert.equal((await ask(text)).choices[0].name, name, text);
+  assert.deepEqual(await list('72 f to'), ['72 °F = 22.2 °C', '72 °F = 295.4 K']);
+  assert.deepEqual([(await ask('10 feeet to')).corrected, (await list('10 feeet to'))[0]], ['10 feet to', '10 ft = 3.05 m']);
   assert.equal((await ask('32 people to')).choices, undefined);
   for (const tool of unitTools) for (const { v: unit } of tool.units) {
     const targets = targetsOf(tool.id, unit);

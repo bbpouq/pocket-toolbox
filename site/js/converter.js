@@ -1,10 +1,10 @@
 // A unit converter: an equation, the tape under it, and the same amount in every other unit.
-import { $, h, icon, iconButton, copy } from './dom.js';
+import { $, h, icon, iconButton, copy, largeNumber } from './dom.js';
 import { currentLanguage, t } from './language.js';
 import { words } from './i18n.js';
 import { createPicker } from './picker.js';
 import { runTool } from './tools/index.js';
-import { formatNumber, L } from './tools/kit.js';
+import { formatNumber, grouped, L } from './tools/kit.js';
 import { byImportance, counted, setMarks, symbolOf } from './tools/units.js';
 import { load, save } from './store.js';
 
@@ -23,7 +23,7 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
   const from = pick('f-unit', 'unit', tool.units), to = pick('f-to', 'to', tool.targets ?? tool.units);
   const message = h('p', { role: 'status', dir: 'auto', class: 'error' });
   const others = h('ul', { class: 'others' }), rest = h('ul', { class: 'others' }), more = order ? h('div', { class: 'apart' }, rest) : h('details', { class: 'more' }, h('summary', {}, t(words.more)), rest);
-  const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(exact.textContent) });
+  const exact = h('button', { type: 'button', class: 'exact', dir: 'ltr', title: t(words.copy), 'aria-label': t(words.exact), onclick: () => copy(full) });
   const off = h('p', { class: 'off', role: 'status', dir: 'auto' });
   const marks = h('div', { class: 'field marks', role: 'radiogroup', 'aria-label': t(words.marks) }, h('span', { class: 'label' }, t(words.marks)), h('div', { class: 'segments' }, [8, 16, 32].map((n) => h('label', {},
     h('input', { type: 'radio', name: 'marks', value: n, checked: load('marks', 16) === n, onchange: () => { save('marks', n); setMarks(n); update(); } }), h('span', { dir: 'ltr' }, `1/${n} in`)))));
@@ -59,17 +59,17 @@ export function showConverter(tool, inputs, { main, tape, extras }) {
     to.value = inputs.to;
     result = outputs[0]?.shown ?? outputs[0]?.value ?? '';
     full = outputs[0]?.exact ?? result;
-    exact.textContent = full;
+    exact.textContent = grouped(full);
     exact.hidden = full === result;
     off.textContent = outputs[0]?.off ? t(outputs[0].off) : '';
     marks.hidden = inputs.to !== 'ftin';
     message.textContent = error;
-    answer.replaceChildren(result, ...(result ? [icon('copy')] : []));
+    answer.replaceChildren(grouped(result), ...(result ? [icon('copy')] : []));
     answer.disabled = !result;
     fit(amount, amount.value);
-    fit(answer, result);
+    fit(answer, grouped(result));
     const item = (o) => h('li', {}, h('button', { type: 'button', onclick: () => (o.id ? choose('to', o.id) : copy(o.value)) },
-      h('span', { class: 'value', dir: 'ltr' }, o.shown ?? o.value), h('span', { class: 'label' }, t(counted(o.label, o.shown ?? o.value)))));
+      largeNumber(o.shown ?? o.value, { dir: 'ltr' }), h('span', { class: 'label' }, t(counted(o.label, o.shown ?? o.value)))));
     const listed = inOrder(outputs.slice(1), (o) => o.id), sorted = order ? { main: listed.filter((o) => order.first.includes(o.id)), more: listed.filter((o) => order.rest.includes(o.id)) } : byImportance(tool, outputs, inputs, currentLanguage().startsWith('zh'));
     others.replaceChildren(...sorted.main.map(item));
     rest.replaceChildren(...sorted.more.map(item));
