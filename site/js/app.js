@@ -2,7 +2,7 @@ import { tools, getTool, startInputs, runTool } from './tools/index.js';
 import { ask as answer } from './ask/index.js';
 import { guessesFor, guessOrder, typed } from './ask/guesses.js';
 import { fromCounts, pick, rank, timesPicked } from './ask/rank.js';
-import { parseNumber } from './tools/kit.js';
+import { grouped, parseNumber } from './tools/kit.js';
 import { runSafely } from './runner.js';
 import { words, categories } from './i18n.js';
 import { currentLanguage, languageTag, dayName, pickLanguage, useLanguage, t } from './language.js';
@@ -12,7 +12,7 @@ import { createPicker } from './picker.js';
 import { createRates, dayOf, isAhead, isOld } from './rates.js';
 import { arrange, findableAs, setRates } from './tools/currency.js';
 import { guides, detectDevice, watchInstall } from './install.js';
-import { $, h, icon, iconButton, toast, copy } from './dom.js';
+import { $, h, icon, iconButton, toast, copy, largeNumber } from './dom.js';
 import { createTape } from './tape.js';
 import { pixelsPerInch } from './ruler.js';
 import { glyph, leading } from './glyphs.js';
@@ -168,30 +168,32 @@ function pickChoice({ text, to, tool, inputs }, byKeyboard) {
 }
 const touch = matchMedia('(pointer: coarse)');
 
-const guessList = (list, name, onPick = pickGuess) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => onPick(g, e.detail === 0) }, h('span', {}, g.name ?? g.text), ' ', h('b', {}, g.shown)))));
+const guessList = (list, name, onPick = pickGuess) => h('ul', { class: 'offers', ...name }, list.map((g) => h('li', {}, h('button', { type: 'button', dir: 'ltr', onclick: (e) => onPick(g, e.detail === 0) }, h('span', {}, g.name ?? g.text), ' ', largeNumber(g.shown, { class: '' }, 'b')))));
 
 let turn = 0;
-/** One number or text that copies itself when tapped. */
-const copyable = (row, cls = '') => {
+/** Whether what a tool gives is an amount. Timestamps, codes and digits in other bases are not, and stay as they are. No tool: a sum or a price. */
+const givesAmounts = (id) => !id || Boolean(getTool(id).units) || ['percent', 'datediff'].includes(id);
+/** One number or text that copies itself when tapped, without the separators it is shown with. */
+const copyable = (row, cls = '', amount = false) => {
   const text = t(row.shown);
   return h('button', { type: 'button', class: `copyable ${cls}`, title: t(words.copy), onclick: () => copy(text) },
-    h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'unit' }, t(row.label)) : null, icon('copy'));
+    amount ? largeNumber(text, { dir: 'auto' }) : h('span', { class: 'value', dir: 'auto' }, text.slice(0, 300)), row.label ? h('span', { class: 'tail' }, h('span', { class: 'unit' }, t(row.label)), icon('copy')) : icon('copy'));
 };
 /** Opens a tool with its fields already filled in. */
 const openTool = (id, inputs) => ({ href: `#${id}`, onclick: () => memory.set(id, { ...startInputs(id), ...inputs }) });
 
 /** under goes straight below the main result, ahead of its other forms. */
 function renderAnswer(a, i, under = null) {
-  const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units;
-  const headline = lead.kind === 'svg' ? h('span', { class: 'value' }, t(words.makeQr)) : copyable(lead, 'headline');
+  const [lead, ...others] = a.rows, codes = !a.tool || !getTool(a.tool).units, amount = givesAmounts(a.tool);
+  const headline = lead.kind === 'svg' ? h('span', { class: 'value' }, t(words.makeQr)) : copyable(lead, 'headline', amount);
   // With a list in between, the tool's name would look like it belongs to the list, so it moves up beside the result.
   const what = a.tool ? h('a', { class: 'what', ...openTool(a.tool, a.inputs) }, [...(a.detail ?? []), t(getTool(a.tool).name)].join(', ')) : null;
   return h('li', { class: `answer-item${codes && t(lead.shown).length > 24 ? ' long' : ''}` },
-    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline'))) : under ? h('div', { class: 'named' }, headline, what) : headline,
+    a.together ? h('div', { class: 'together' }, a.rows.map((row) => copyable(row, 'headline', amount))) : under ? h('div', { class: 'named' }, headline, what) : headline,
     a.note ? h('p', { class: 'note', dir: 'auto' }, t(a.note)) : null,
     under,
-    i === 0 && lead.exact ? h('details', { class: 'precise' }, h('summary', {}, t(words.exact)), copyable({ shown: lead.exact })) : null,
-    i === 0 && !a.together && others.length ? h('div', { class: 'also' }, others.map((row) => copyable(row))) : null,
+    i === 0 && lead.exact ? h('details', { class: 'precise' }, h('summary', {}, t(words.exact)), copyable({ shown: lead.exact }, '', amount)) : null,
+    i === 0 && !a.together && others.length ? h('div', { class: 'also' }, others.map((row) => copyable(row, '', amount))) : null,
     under ? null : what);
 }
 
@@ -353,8 +355,8 @@ const marked = ({ value, spans }) => {
 };
 const diffRow = ([sign, line]) => (sign === ' ' ? `  ${line}\n` : h('span', { class: sign === '+' ? 'add' : 'cut' }, `${sign} ${line}`));
 
-function renderOutput(output, i) {
-  const label = t(output.label), value = t(output.value);
+function renderOutput(output, i, tool) {
+  const amount = givesAmounts(tool.id), label = amount ? grouped(t(output.label)) : t(output.label), value = t(output.value);
   const block = (cls, body, ...buttons) => h('div', { class: `block ${cls}` }, h('header', {}, h('span', {}, label), h('div', { class: 'actions' }, buttons)), body);
   const copyButton = iconButton('copy', words.copy, () => copy(value));
   switch (output.kind) {
@@ -372,7 +374,7 @@ function renderOutput(output, i) {
     default: {
       const long = value.length > 26;
       return h('button', { type: 'button', class: `row${i === 0 && !long ? ' first' : ''}${value.length > 10 ? ' wide' : ''}${long ? ' long' : ''}`, title: t(words.copy), onclick: () => copy(value) },
-        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}`, dir: 'auto' }, value), icon('copy'));
+        h('span', { class: 'label' }, label), h('span', { class: `value${output.mono ? ' mono' : ''}`, dir: 'auto' }, amount ? grouped(value) : value), icon('copy'));
     }
   }
 }
@@ -426,7 +428,7 @@ function showTool(tool) {
       if (!e.text) console.error(e);
     }
     if (mine !== run) return;
-    outputs.replaceChildren(...latest.map(renderOutput));
+    outputs.replaceChildren(...latest.map((output, i) => renderOutput(output, i, tool)));
     message.textContent = error;
     if (flip) flip.disabled = !latest.length;
   };

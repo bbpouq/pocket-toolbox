@@ -280,6 +280,7 @@ export const unitTools = measures.map(converter);
 
 /** Splits the outputs under a converter's headline into the four to show and the rest, in the order everyday() prefers. */
 export function byImportance(tool, outputs, inputs, chinese) {
+  if (!outputs.length) return { main: [], more: [] };
   const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = usualUnits(tool.id, inputs, outputs[0] ?? {});
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;

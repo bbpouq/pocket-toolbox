@@ -1,7 +1,7 @@
 // The box on the home page: one question in, what to show out.
 import { L, NUMBER_SOURCE, parseNumber, plainDigits, present } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
-import { counted, findUnits, readQuantity, symbolOf, targetsOf } from '../tools/units.js';
+import { counted, findUnits, parseFeetInches, readQuantity, symbolOf, targetsOf } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
@@ -134,12 +134,12 @@ async function understand(text, now, chinese, lastTarget) {
 function listTargets(text) {
   const amount = text.match(/^(.*\S)\s+to$/i)?.[1], first = amount && suggest(amount)[0], tool = first && getTool(first.tool);
   if (!tool?.units || tool.id === 'cooking') return null;
-  const { value, unit } = first.inputs;
+  const { value, unit } = first.inputs, name = parseFeetInches(value) === null ? `${value} ${symbolOf(unit)}` : value;
   return targetsOf(tool.id, unit).map((to) => {
     const inputs = { value, unit, to }, [{ shown }] = tool.run(inputs), symbol = symbolOf(to);
     // 180 deg to ′ would be read as feet.
     const written = findUnits(symbol).some((x) => x.tool === tool.id && x.unit === to) ? symbol : to;
-    return { tool: tool.id, inputs, text: `${amount} to ${written}`, name: amount, shown: `= ${shown} ${symbol}` };
+    return { tool: tool.id, inputs, text: `${amount} to ${written}`, name, shown: `= ${shown} ${symbol}` };
   });
 }
 

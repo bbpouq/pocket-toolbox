@@ -10,34 +10,55 @@ function nice(size) {
   return { step: lead * power, parts };
 }
 const tidy = (n) => Number(n.toPrecision(10));
+const SHORT = [[1e12, 'T'], [1e9, 'B'], [1e6, 'M']];
+/** 130000000 as 130M. Every digit that sets it apart from its neighbors stays. */
+export function shortNumber(n) {
+  const [size, letter] = SHORT.find(([size]) => Math.abs(n) >= size) ?? [];
+  return size && Math.abs(n) < 1e18 ? `${tidy(n / size)}${letter}` : formatNumber(n);
+}
+/** How wide a number is on the tape, or a little less. */
+const widthOf = (text) => text.length * 9 + (/[A-Z]$/.test(text) ? 5 : 0);
 
 /** onDrag(amount) runs as someone pulls the tape. */
 export function createTape(svg, onDrag) {
-  // The stylesheet sets the height; a shorter tape has shorter marks. major: a long mark, foot: how far the lower numbers sit above the edge.
+  // The stylesheet sets the height; a shorter tape has shorter marks. major: a long mark, foot: how far the numbers stay from the edge, which leaves room for the mark in the middle.
   let state = null, drag = null, gliding = 0, height = 128, major = 34, foot = 22;
 
+  /** On an even scale, how many long marks there are to a number: 1 unless the numbers are wider than the gaps between them. */
+  function spread(first, count, small, parts, place) {
+    const start = Math.ceil(first / parts) * parts, at = [0, 1, 2].map((i) => place(tidy((start + i * parts) * small))), gap = Math.abs(at[1] - at[0]);
+    if (!(gap > 0) || Math.abs(Math.abs(at[2] - at[1]) - gap) > 0.5) return 1;
+    let widest = 0;
+    for (let k = start; k <= first + count; k += parts) widest = Math.max(widest, widthOf(shortNumber(tidy(k * small))));
+    return [1, 2, 5, 10, 20, 50].find((n) => gap * n >= widest + 12) ?? 100;
+  }
   /** Marks for one edge. place turns an amount into a position across the strip. */
   function edge(from, to, { step, parts }, place, min, top, line) {
     const small = step / parts, [low, high] = [Math.max(Math.min(from, to), min), Math.max(from, to)];
     let marks = '', labels = '', last = -Infinity;
-    const taken = [];
+    const taken = [], longs = [];
     const first = Math.ceil(low / small - 1e-9), count = Math.min(Math.floor(high / small + 1e-9) - first, 600);
+    const every = spread(first, count, small, parts, place);
     for (let i = 0; i <= count; i++) {
       const k = first + i, x = place(tidy(k * small));
       if (!Number.isFinite(x)) continue;
-      const long = k % parts === 0, length = long ? major : parts === 10 && k % 5 === 0 ? 22 : 12;
-      marks += `M${x.toFixed(1)} ${top ? 0 : height}v${top ? length : -length}`;
-      if (long && Math.abs(x - last) > 52) {
-        const text = formatNumber(tidy(k * small)), room = text.length * 9 + 10;
+      const mark = (length) => { marks += `M${x.toFixed(1)} ${top ? 0 : height}v${top ? length : -length}`; };
+      if (k % parts) { mark(parts === 10 && k % 5 === 0 ? foot - 2 : 12); continue; }
+      // A long mark never runs through a number: where the numbers need more room, there are fewer of both.
+      if (k % (parts * every) || taken.some(([a, b]) => x > a - 3 && x < b + 3)) { mark(12); continue; }
+      if (Math.abs(x - last) > 52) {
+        const text = shortNumber(tidy(k * small)), room = widthOf(text) + 10;
         // The red line must never cover a number, so a number that would sit under it moves to the other side of its mark.
         const covered = line !== null && line > x + 2 && line < x + room;
         const start = covered ? x - 6 : Math.max(x + 6, line !== null && Math.abs(line - x) <= 2 ? line + 8 : 0), left = covered ? start - room + 10 : start, right = left + room - 10;
-        // With no room on the other side either, the mark goes without its number.
-        if (taken.some(([a, b]) => left < b + 4 && right > a - 4)) continue;
+        // With no room on the other side of the red line either, the mark goes without its number.
+        if (taken.some(([a, b]) => left < b + 4 && right > a - 4) || longs.some((m) => m > left - 3 && m < right + 3)) { if (covered) { mark(major); longs.push(x); } else mark(12); continue; }
         taken.push([left, right]);
         labels += `<text x="${start.toFixed(1)}" y="${top ? major : height - foot}"${covered ? ' text-anchor="end"' : ''}>${text}</text>`;
         last = x;
       }
+      mark(major);
+      longs.push(x);
     }
     return `<path d="${marks}"/>${labels}`;
   }
