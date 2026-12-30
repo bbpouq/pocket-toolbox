@@ -52,7 +52,7 @@ test('a percentage of a number, said either way round', () => table([
   ['我的15%', '没看懂。'], ['64的15', '没看懂。'],
 ]));
 test('feet with inches become centimeters, unless another unit is asked for', async () => {
-  await table([['5 ft 11 in', '厘米 180.34'], ['5英尺11英寸', '厘米 180.34'], [`5'11" to m`, '米 1.8'], ['5 ft 11 in to m', '米 1.8'], [`5'11"转米`, '米 1.8'], [`5'11"等于多少`, '厘米 180.34'], ['6 ft', '米 1.83'], ['5 ft in m', '米 1.52'], [`5'11" to kg`, '没看懂。']]);
+  await table([['5 ft 11 in', '厘米 180.34'], ['5英尺11英寸', '厘米 180.34'], [`5'11" to m`, '米 1.8'], ['5 ft 11 in to m', '米 1.8'], [`5'11"转米`, '米 1.8'], [`5'11"等于多少`, '厘米 180.34'], ['6 ft', '米 1.83'], ['5 ft in m', '米 1.52'], [`5'11" to kg`, 'ft 和 kg 衡量的不是同一种东西。']]);
   assert.deepEqual((await ask(`5'11"`)).answers[0].inputs, { value: `5'11"`, unit: 'ft', to: 'cm' });
 });
 test('inches in fractions, however they are written, become millimeters', () => table([

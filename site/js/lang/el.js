@@ -131,6 +131,8 @@ export default {
   "Previous day": "Προηγούμενη μέρα",
   "Same day": "Ίδια μέρα",
   "Didn’t understand that.": "Δεν έγινε κατανοητό.",
+  "{0} and {1} measure different things.": "Τα {0} και {1} μετρούν διαφορετικά πράγματα.",
+  "Mils (thou)": "Μιλ (χιλιοστά της ίντσας)",
   "No exchange rate for {0}.": "Δεν υπάρχει ισοτιμία για {0}.",
   "Can’t divide by zero.": "Δεν γίνεται διαίρεση με το μηδέν.",
   "Extra comma at character {0}.": "Περιττό κόμμα στον χαρακτήρα {0}.",

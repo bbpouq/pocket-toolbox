@@ -33,9 +33,9 @@ test('numbers with separators read back as what they were', async () => {
   assert.equal(guessesFor('2065551234', guessOrder({})).guesses.length, 0);
   assert.equal((await ask('1700000000')).answers[0].tool, 'timestamp');
   assert.equal((await ask('12\u202f345 + 5')).answers[0].rows[0].shown, '12350');
-  // An ordinary space still parts a number from a fraction, and two numbers from each other.
+  // An ordinary space still parts a number from a fraction, and joins only groups of three.
   assert.equal(parseNumber('5 3/8'), 5.375);
-  assert.throws(() => parseNumber('12 345'));
+  assert.throws(() => parseNumber('12 34'));
 });
 
 test('numbers on the tape are short from a million', () => {

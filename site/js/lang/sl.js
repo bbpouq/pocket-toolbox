@@ -131,6 +131,8 @@ export default {
   "Previous day": "Prejšnji dan",
   "Same day": "Isti dan",
   "Didn’t understand that.": "Tega ni bilo mogoče razumeti.",
+  "{0} and {1} measure different things.": "{0} in {1} merita različne stvari.",
+  "Mils (thou)": "Mil (tisočinka palca)",
   "No exchange rate for {0}.": "Za {0} ni tečaja.",
   "Can’t divide by zero.": "Z nič ni mogoče deliti.",
   "Extra comma at character {0}.": "Odvečna vejica pri znaku {0}.",

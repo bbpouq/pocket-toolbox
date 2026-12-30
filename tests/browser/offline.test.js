@@ -1367,6 +1367,51 @@ withRates('11M AUD is eleven million, on the home page and in the converter', as
   assert.equal(await visit.inputValue('#f-value'), '2M');
 });
 
+test('10k to miles is a run, and 5m to kg says why it can’t be answered', async () => {
+  const visit = await context.newPage();
+  await visit.goto(site.url);
+  await visit.fill('#ask', '10k to miles');
+  await visit.locator('.headline').getByText('6.21', { exact: true }).waitFor();
+  assert.deepEqual(await visit.locator('#scale .unit').allTextContents(), ['km', 'mi']);
+  await visit.fill('#ask', '5m to kg');
+  await visit.locator('.notice', { hasText: 'm and kg measure different things.' }).waitFor();
+  assert.equal(await visit.locator('.answers').count(), 0);
+  await visit.close();
+});
+
+test('1.500 km is fifteen hundred in German, with one and a half a tap away', async () => {
+  const german = await browser.newContext({ locale: 'de-DE' }), visit = await german.newPage(), failures = [];
+  visit.on('pageerror', (e) => failures.push(String(e)));
+  await visit.goto(site.url);
+  const headline = (text) => visit.locator('.headline').getByText(text, { exact: true }).waitFor();
+  await visit.fill('#ask', '1.500 km');
+  await headline('932.06');
+  const other = visit.locator('.or-mean button');
+  assert.deepEqual((await other.allInnerTexts()).map((x) => x.replace(/\s+/g, ' ')), ['1,500 km = 0.932 mi']);
+  await other.click();
+  assert.equal(await visit.inputValue('#ask'), '1,500 km');
+  await headline('0.932');
+  assert.equal(await visit.locator('.or-mean').count(), 0);
+  // Under a bare number and under a list of currencies too.
+  await visit.fill('#ask', '1.500');
+  await visit.locator('.or-mean').getByText('= 1.5').waitFor();
+  // What the converter shows, copied into the box, is the same amount: 1.875, not 1875.
+  await visit.goto(`${site.url}#length`);
+  await visit.fill('#f-value', '1 7/8');
+  await pick(visit, 'f-unit', 'in');
+  await pick(visit, 'f-to', 'mm');
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '47.63');
+  const exact = await visit.locator('.exact').innerText();
+  await pick(visit, 'f-unit', 'mm');
+  await pick(visit, 'f-to', 'in');
+  await visit.fill('#f-value', exact);
+  await visit.waitForFunction(() => document.querySelector('.exact').textContent === '1.8750' || document.querySelector('.answer').textContent === '1.88');
+  await visit.fill('#f-value', '1.500');
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '59.06');
+  assert.deepEqual(failures, []);
+  await german.close();
+});
+
 withRates('timestamps, codes and phone numbers get no separators', async ({ visit, saved }) => {
   await visit.goto(site.url);
   await saved();

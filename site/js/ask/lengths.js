@@ -1,6 +1,6 @@
 // Lengths added and subtracted: 1/4 in + 3/8 in, 5' 6 1/2" + 3' 2 3/4", 2400 mm - 1 in.
 import { readLength, toRuler } from '../tools/units.js';
-import { present } from '../tools/kit.js';
+import { present, unmistakable } from '../tools/kit.js';
 import { digitsFirst } from './chinese.js';
 
 // A hyphen joins feet to inches and inches to a fraction, as in 7'-5 3/8", so it only subtracts between spaces or after a smaller unit.
@@ -24,13 +24,13 @@ export function addLengths(text) {
   if (!['in', 'ft'].includes(first.unit)) {
     const beside = { mi: 'km', yd: 'm', km: 'mi' }[first.unit] ?? 'in';
     const total = Number((metres / first.each).toPrecision(12));
-    return { unit: first.unit, inputs: { value: String(total), unit: first.unit, to: beside }, ...present(total), beside };
+    return { unit: first.unit, inputs: { value: unmistakable(String(total)), unit: first.unit, to: beside }, ...present(total), beside };
   }
   // Inches stay fractions, as fine as the parts were. Decimals that miss every mark stay decimals.
   const total = Number((metres / first.each).toPrecision(12)), ruler = toRuler(metres, 64), coarse = toRuler(metres);
   if (!ruler.off || !/\d[.,]\d/.test(text)) {
     const { shown, off } = ruler.off ? coarse : ruler, positive = metres > 0 && !off, feet = shown.includes('ft');
-    return { unit: 'ftin', shown, off, beside: 'mm', inputs: { ...(positive ? { value: feet && shown.includes('in') ? shown : shown.replace(/ (?:in|ft)$/, ''), unit: feet ? 'ft' : 'in' } : { value: String(total), unit: first.unit }), to: 'mm' } };
+    return { unit: 'ftin', shown, off, beside: 'mm', inputs: { ...(positive ? { value: feet && shown.includes('in') ? shown : shown.replace(/ (?:in|ft)$/, ''), unit: feet ? 'ft' : 'in' } : { value: unmistakable(String(total)), unit: first.unit }), to: 'mm' } };
   }
-  return { unit: first.unit, inputs: { value: String(total), unit: first.unit, to: 'mm' }, ...present(total), beside: 'mm' };
+  return { unit: first.unit, inputs: { value: unmistakable(String(total)), unit: first.unit, to: 'mm' }, ...present(total), beside: 'mm' };
 }

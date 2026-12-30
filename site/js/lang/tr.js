@@ -131,6 +131,8 @@ export default {
   "Previous day": "Önceki gün",
   "Same day": "Aynı gün",
   "Didn’t understand that.": "Anlaşılamadı.",
+  "{0} and {1} measure different things.": "{0} ve {1} farklı şeyleri ölçer.",
+  "Mils (thou)": "Mil (inçin binde biri)",
   "No exchange rate for {0}.": "{0} için kur yok.",
   "Can’t divide by zero.": "Sıfıra bölünemez.",
   "Extra comma at character {0}.": "{0}. karakterde fazladan virgül var.",

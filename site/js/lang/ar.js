@@ -131,6 +131,8 @@ export default {
   "Previous day": "اليوم السابق",
   "Same day": "اليوم نفسه",
   "Didn’t understand that.": "لم يُفهم النص.",
+  "{0} and {1} measure different things.": "{0} و{1} يقيسان شيئين مختلفين.",
+  "Mils (thou)": "ميل (جزء من ألف من البوصة)",
   "No exchange rate for {0}.": "لا يوجد سعر صرف لـ {0}.",
   "Can’t divide by zero.": "لا يمكن القسمة على صفر.",
   "Extra comma at character {0}.": "فاصلة زائدة عند الحرف {0}.",

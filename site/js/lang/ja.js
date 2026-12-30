@@ -131,6 +131,8 @@ export default {
   "Previous day": "前日",
   "Same day": "同日",
   "Didn’t understand that.": "理解できませんでした。",
+  "{0} and {1} measure different things.": "{0} と {1} は測るものが違います。",
+  "Mils (thou)": "ミル（1/1000インチ）",
   "No exchange rate for {0}.": "{0}の為替レートはありません。",
   "Can’t divide by zero.": "0では割れません。",
   "Extra comma at character {0}.": "{0}文字目のコンマが余分です。",

@@ -131,6 +131,8 @@ export default {
   "Previous day": "Өмнөх өдөр",
   "Same day": "Мөн өдөр",
   "Didn’t understand that.": "Ойлгосонгүй.",
+  "{0} and {1} measure different things.": "{0} ба {1} өөр өөр зүйлийг хэмждэг.",
+  "Mils (thou)": "Мил (инчийн мянганы нэг)",
   "No exchange rate for {0}.": "{0} валютын ханш алга.",
   "Can’t divide by zero.": "Тэгд хуваах боломжгүй.",
   "Extra comma at character {0}.": "{0}-р тэмдэгт дээр илүү таслал байна.",

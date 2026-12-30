@@ -131,6 +131,8 @@ export default {
   "Previous day": "Jour précédent",
   "Same day": "Même jour",
   "Didn’t understand that.": "Texte non compris.",
+  "{0} and {1} measure different things.": "{0} et {1} mesurent des choses différentes.",
+  "Mils (thou)": "Mils (millièmes de pouce)",
   "No exchange rate for {0}.": "Pas de taux de change pour {0}.",
   "Can’t divide by zero.": "Division par zéro impossible.",
   "Extra comma at character {0}.": "Virgule en trop au caractère {0}.",

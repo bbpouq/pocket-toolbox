@@ -17,7 +17,7 @@ const UNITS = [
 export const guessOrder = (counts) => UNITS.map((x, i) => ({ ...x, i, often: counts[x.unit] >= OFTEN ? counts[x.unit] : 0 })).sort((a, b) => b.often - a.often || a.i - b.i);
 
 /** An amount as someone would type it: 96 °F, not 96 f, wherever the symbol can be read back. */
-export const typed = (tool, unit, value) => `${value} ${tool === 'currency' ? unit : namesOf(tool, unit).some((name) => name.toLowerCase() === symbolOf(unit).toLowerCase()) ? symbolOf(unit) : unit}`;
+export const typed = (tool, unit, value) => `${value} ${tool === 'currency' ? unit : namesOf(tool, unit).some((name) => name.toLowerCase() === symbolOf(unit).toLowerCase()) ? symbolOf(unit) : unit === 'mil' ? symbolOf(unit) : unit}`;
 
 // ft² is reached from "sq" and ft³ from "cu", so that "f" offers only feet and "c" nothing cubic. Nobody typing "u" or "c" is after US gallons or cc.
 const canBecome = ({ tool, unit }, typed) => !(typed === 'c' && symbolOf(unit).includes('³')) && namesOf(tool, unit).some((name) => !/[²³23]|^(US|UK|cc)\b/.test(name) && name.toLowerCase().startsWith(typed));
@@ -37,11 +37,11 @@ export function guessesFor(input, order, ranked = () => order) {
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
   // Longer numbers are dates, phone numbers and ids. 100/4 is a sum, but 3/8 is more likely a size.
   // One with separators in it is an amount, however long.
-  const separated = long || /\d{1,3}(?:[,\u202f\u2009\u00a0٬]\d{3}){2}(?!\d)/.test(s);
+  const separated = long || !/\p{Nd}{8}|\d{4,}e|\de/iu.test(s);
   if ((!separated && Math.abs(parseNumberOr(number)) >= 1e7) || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || (!long && suggest(s)[0]?.tool === 'timestamp')))) return none;
 
   // Fractions are measured with rulers and scales. Nobody reads 5 3/8 off a thermometer.
-  const fraction = number.includes('/');
+  const fraction = number.includes('/'), millions = Math.abs(parseNumberOr(number)) >= 1e6;
   let fits = bare && fraction ? ['in', 'ft', 'lb'].map((id) => order.find((x) => x.unit === id)) : bare ? ranked(order, parseNumber(number)) : order;
   if (!bare) {
     const exact = order.some((x) => namesOf(x.tool, x.unit).includes(typed)) || suggest(s).some((x) => getTool(x.tool).units);
@@ -54,6 +54,8 @@ export function guessesFor(input, order, ranked = () => order) {
     if (guesses.length === MOST) break;
     const tool = getTool(id), inputs = { value: number, unit: from };
     if (parseNumber(number) < 0 && id !== 'temperature') continue;
+    // Nothing people measure is that hot.
+    if (millions && id === 'temperature') continue;
     let first;
     // A temperature below absolute zero has no answer, so it isn't offered.
     try { [first] = tool.run(inputs); } catch (e) { if (e.text) continue; throw e; }

@@ -131,6 +131,8 @@ export default {
   "Previous day": "Претходен ден",
   "Same day": "Истиот ден",
   "Didn’t understand that.": "Не е разбрано.",
+  "{0} and {1} measure different things.": "{0} и {1} мерат различни работи.",
+  "Mils (thou)": "Мил (илјадити дел од инч)",
   "No exchange rate for {0}.": "Нема курс за {0}.",
   "Can’t divide by zero.": "Не може да се дели со нула.",
   "Extra comma at character {0}.": "Вишок запирка кај знак {0}.",

@@ -131,6 +131,8 @@ export default {
   "Previous day": "วันก่อนหน้า",
   "Same day": "วันเดียวกัน",
   "Didn’t understand that.": "ไม่เข้าใจข้อความนี้",
+  "{0} and {1} measure different things.": "{0} กับ {1} วัดคนละอย่างกัน",
+  "Mils (thou)": "มิล (1/1000 นิ้ว)",
   "No exchange rate for {0}.": "ไม่มีอัตราแลกเปลี่ยนสำหรับ {0}",
   "Can’t divide by zero.": "หารด้วยศูนย์ไม่ได้",
   "Extra comma at character {0}.": "มีจุลภาคเกินที่อักขระที่ {0}",

@@ -1,5 +1,6 @@
 // Sizes multiplied together: 12 ft x 10 ft is an area, 12 ft x 10 ft x 4 in a volume.
 import { readLength } from '../tools/units.js';
+import { unmistakable } from '../tools/kit.js';
 import { digitsFirst } from './chinese.js';
 
 const SQUARE = { in: 'in2', ft: 'ft2', yd: 'yd2', mi: 'mi2', cm: 'cm2', km: 'km2' }, METRES = { in2: 0.0254, ft2: 0.3048, yd2: 0.9144, mi2: 1609.344, cm2: 0.01, km2: 1000, m2: 1, ft3: 0.3048, m3: 1 };
@@ -24,5 +25,5 @@ export function readSize(text) {
   // Centimeters soon run into the thousands.
   if (unit === 'cm2' && metres[0] * metres[1] >= 1) unit = 'm2';
   const size = metres.reduce((a, b) => a * b, 1) / METRES[unit] ** lengths.length;
-  return { tool: lengths.length === 3 ? 'volume' : 'area', value: String(Number(size.toPrecision(12))), unit, beside: BESIDE[unit] };
+  return { tool: lengths.length === 3 ? 'volume' : 'area', value: unmistakable(String(Number(size.toPrecision(12)))), unit, beside: BESIDE[unit] };
 }

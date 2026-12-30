@@ -131,6 +131,8 @@ export default {
   "Previous day": "روز قبل",
   "Same day": "همان روز",
   "Didn’t understand that.": "متوجه نشد.",
+  "{0} and {1} measure different things.": "{0} و {1} چیزهای متفاوتی را اندازه می‌گیرند.",
+  "Mils (thou)": "میل (یک‌هزارم اینچ)",
   "No exchange rate for {0}.": "برای {0} نرخی نیست.",
   "Can’t divide by zero.": "تقسیم بر صفر ممکن نیست.",
   "Extra comma at character {0}.": "ویرگول اضافی در نویسهٔ {0}.",

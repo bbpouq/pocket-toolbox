@@ -1,7 +1,7 @@
 // The box on the home page: one question in, what to show out.
-import { L, NUMBER_SOURCE, parseNumber, plainDigits, present } from '../tools/kit.js';
+import { L, NUMBER_SOURCE, decimalReading, formatNumber, parseNumber, plainDigits, present, unmistakable } from '../tools/kit.js';
 import { runTool, getTool } from '../tools/index.js';
-import { counted, findUnits, parseFeetInches, readQuantity, symbolOf, targetsOf } from '../tools/units.js';
+import { counted, findUnits, parseFeetInches, readQuantity, splitTarget, symbolOf, targetsOf, unitIn } from '../tools/units.js';
 import { suggest, searchTools, similarTools } from '../smart.js';
 import { calculate } from './calculator.js';
 import { chineseSum, digitsFirst } from './chinese.js';
@@ -13,11 +13,12 @@ import { readTip, readCooking } from './everyday.js';
 import { readMoney, readPriceInto, targetsFor, unlistedCurrency } from './money.js';
 import { corrections } from './typos.js';
 import { asTyped, writeOut } from './shorthand.js';
-import { exchange, hasRate, hasRates, money, noRateFor } from '../tools/currency.js';
+import { codesOf, exchange, hasRate, hasRates, money, noRateFor } from '../tools/currency.js';
 
 export const notices = {
   unknown: L('Didn’t understand that.', '没看懂。'),
   noRates: L('Connect once to get exchange rates.', '联网一次即可获取汇率。'),
+  mismatch: L('{0} and {1} measure different things.', '{0} 和 {1} 衡量的不是同一种东西。'),
   currency: L('The currency stays the same. No exchange rate is used.', '货币不变，没有换算汇率。'),
 };
 const days = { '-1': L('Previous day', '前一天'), 0: L('Same day', '当天'), 1: L('Next day', '次日') };
@@ -68,6 +69,15 @@ function exchangePrice(prices) {
   return { codes, choices: wanted.map((p) => ({ text: `${p.text} to ${p.into}`, name: p.text, shown: `= ${p.worth()} ${p.into}` })) };
 }
 
+/** "5m to kg": says so rather than answering something that wasn't asked. */
+function mismatch(text) {
+  const [amount, target] = splitTarget(text) ?? [], unit = amount && unitIn(amount);
+  if (!unit) return null;
+  const into = findUnits(target)[0]?.unit, [code] = into ? [] : codesOf(target);
+  if (into && readQuantity(text).length) return null;
+  return into || code ? { ...notices.mismatch, args: [symbolOf(unit), into ? symbolOf(into) : code] } : null;
+}
+
 async function understand(text, now, chinese, lastTarget) {
   const bare = dropLabel(text), s = chineseSum(bare) ?? digitsFirst(bare);
 
@@ -116,7 +126,10 @@ async function understand(text, now, chinese, lastTarget) {
   }
 
   const sum = calculate(s);
-  if (sum !== null) return [{ rows: [{ shown: String(Number(sum.toPrecision(10))) }] }];
+  if (sum !== null) return [{ rows: [{ shown: unmistakable(String(Number(sum.toPrecision(10)))) }] }];
+
+  const apart = mismatch(s);
+  if (apart) return { notice: apart };
 
   const found = suggest(s);
   if (found[0]?.generic) return null;
@@ -176,10 +189,28 @@ async function answerFor(s, now, chinese, lastTarget) {
  *   codes     the currencies whose exchange rate went into it, or would have
  *   choices   for a question that could go several ways, or stops at "to": [{ text, name, shown, tool?, inputs?, to? }]. text is the full question a choice stands for, to the currency to remember
  *   unsure    the choices are units that a misspelled one is equally close to
+ *   meant     what else the text could mean, where 1.500 is read as fifteen hundred but could be one and a half: [{ text, name, shown }]
  *   corrected what the text was read as, when a unit in it was misspelled
  *   encoders  tools that will take any text at all, for text that wasn't understood
  */
 export async function ask(text, options = {}) {
+  const found = await askOnce(text, options), other = decimalReading(text), meant = other && await decimalAnswer(other.trim(), options);
+  return meant ? { ...found, meant: [meant] } : found;
+}
+/** One line for the reading with a decimal comma, or null when that has no answer. */
+async function decimalAnswer(text, options) {
+  if (isNumber(text)) return { text, name: text, shown: `= ${formatNumber(parseNumber(text))}` };
+  const { answers: [first], choices: [choice] = [] } = await askOnce(text, options);
+  if (choice) return { text, name: choice.name, shown: choice.shown };
+  if (!first) return null;
+  const { tool: id, inputs, rows: [{ shown }] } = first, tool = id && getTool(id);
+  if (typeof shown !== 'string') return null;
+  if (!tool?.units) return { text, name: text, shown: `= ${shown}` };
+  // The answer to a sum of lengths or a size is the amount itself, not what it converts to.
+  const whole = shown === inputs.value, to = whole ? inputs.unit : tool.run(inputs)[0].id;
+  return { text, name: text.startsWith(inputs.value) && !whole ? `${inputs.value} ${symbolOf(inputs.unit)}` : text, shown: `= ${shown}${/[a-z]$/.test(shown) ? '' : ` ${symbolOf(to)}`}` };
+}
+async function askOnce(text, options) {
   const long = writeOut(text);
   if (!long) return answer(text, text, options);
   // 5 million alone is an amount without a unit, not a timestamp or an id.

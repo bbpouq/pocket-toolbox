@@ -131,6 +131,8 @@ export default {
   "Previous day": "Nakaraang araw",
   "Same day": "Parehong araw",
   "Didn’t understand that.": "Hindi naintindihan.",
+  "{0} and {1} measure different things.": "Magkaibang bagay ang sinusukat ng {0} at {1}.",
+  "Mils (thou)": "Mil (ika-1000 ng pulgada)",
   "No exchange rate for {0}.": "Walang palitan para sa {0}.",
   "Can’t divide by zero.": "Hindi puwedeng hatiin sa zero.",
   "Extra comma at character {0}.": "May sobrang kuwit sa character {0}.",

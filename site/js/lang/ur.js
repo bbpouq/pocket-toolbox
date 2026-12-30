@@ -131,6 +131,8 @@ export default {
   "Previous day": "پچھلا دن",
   "Same day": "اسی دن",
   "Didn’t understand that.": "سمجھ نہیں آیا۔",
+  "{0} and {1} measure different things.": "{0} اور {1} مختلف چیزیں ناپتے ہیں۔",
+  "Mils (thou)": "مل (انچ کا ہزارواں حصہ)",
   "No exchange rate for {0}.": "{0} کی شرح تبادلہ نہیں ہے۔",
   "Can’t divide by zero.": "صفر سے تقسیم ممکن نہیں۔",
   "Extra comma at character {0}.": "حرف {0} پر فالتو کوما ہے۔",
