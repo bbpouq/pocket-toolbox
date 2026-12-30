@@ -12,6 +12,7 @@ import { readSize } from './size.js';
 import { readTip, readCooking } from './everyday.js';
 import { readMoney, readPriceInto, targetsFor, unlistedCurrency } from './money.js';
 import { corrections } from './typos.js';
+import { asTyped, writeOut } from './shorthand.js';
 import { exchange, hasRate, hasRates, money, noRateFor } from '../tools/currency.js';
 
 export const notices = {
@@ -178,7 +179,16 @@ async function answerFor(s, now, chinese, lastTarget) {
  *   corrected what the text was read as, when a unit in it was misspelled
  *   encoders  tools that will take any text at all, for text that wasn't understood
  */
-export async function ask(text, { now = Date.now(), nameOf, chinese = false, lastTarget } = {}) {
+export async function ask(text, options = {}) {
+  const long = writeOut(text);
+  if (!long) return answer(text, text, options);
+  // 5 million alone is an amount without a unit, not a timestamp or an id.
+  if (isNumber(long.text)) return { answers: [], tools: [], encoders: [] };
+  const found = await answer(long.text, text, options);
+  return { ...found, corrected: asTyped(long, found.corrected), ...(found.choices && { choices: found.choices.map((c) => ({ ...c, text: asTyped(long, c.text), name: asTyped(long, c.name) })) }) };
+}
+/** original is the text before its amount was written out: what a tool that takes any text should get. */
+async function answer(text, original, { now = Date.now(), nameOf, chinese = false, lastTarget } = {}) {
   const s = text.trim(), empty = { answers: [], tools: [], encoders: [] };
   if (!s) return empty;
   // A number alone names no tool, though 100 is in “L/100 km”.
@@ -191,6 +201,6 @@ export async function ask(text, { now = Date.now(), nameOf, chinese = false, las
   if (Array.isArray(found) && found.length) return { ...empty, answers: found, tools: named };
   if (found?.codes || found?.choices || found?.answers?.length) return { ...empty, ...found, tools: named };
   if (found?.notice) return { ...empty, notice: found.notice, open: found.open, corrected: found.corrected, tools: named };
-  const encoders = suggest(s).filter((x) => x.generic);
+  const encoders = suggest(original.trim()).filter((x) => x.generic);
   return named.length ? { ...empty, tools: named, encoders } : { ...empty, notice: notices.unknown, tools: isNumber(s) ? [] : similarTools(s, nameOf), encoders };
 }

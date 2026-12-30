@@ -5,7 +5,7 @@ const PREFIX = 'pocket-toolbox-';
 const CACHE = PREFIX + VERSION;
 const FILES = [
   './', 'style.css', 'manifest.webmanifest',
-  'js/ask/calculator.js', 'js/ask/chinese.js', 'js/ask/clock.js', 'js/ask/everyday.js', 'js/ask/index.js', 'js/ask/lengths.js', 'js/ask/guesses.js', 'js/ask/money.js', 'js/ask/price.js', 'js/ask/rank.js', 'js/ask/size.js', 'js/ask/typos.js', 'js/ask/unit-odds.js',
+  'js/ask/calculator.js', 'js/ask/chinese.js', 'js/ask/clock.js', 'js/ask/everyday.js', 'js/ask/index.js', 'js/ask/lengths.js', 'js/ask/guesses.js', 'js/ask/money.js', 'js/ask/price.js', 'js/ask/rank.js', 'js/ask/shorthand.js', 'js/ask/size.js', 'js/ask/typos.js', 'js/ask/unit-odds.js',
   'js/app.js', 'js/converter.js', 'js/currency-names.js', 'js/dom.js', 'js/glyphs.js', 'js/i18n.js', 'js/install.js', 'js/language.js', 'js/languages-menu.js', 'js/offline.js', 'js/picker.js', 'js/rates.js', 'js/ruler.js', 'js/runner.js', 'js/smart.js', 'js/store.js', 'js/tape.js', 'js/worker.js',
   'js/tools/currencies.js', 'js/tools/currency.js', 'js/tools/encode.js', 'js/tools/index.js', 'js/tools/kit.js', 'js/tools/numbers.js', 'js/tools/qr.js', 'js/tools/secure.js', 'js/tools/text.js', 'js/tools/time.js', 'js/tools/units.js',
   'js/lang/es.js', 'js/lang/pt.js', 'js/lang/fr.js', 'js/lang/de.js', 'js/lang/nl.js', 'js/lang/tr.js', 'js/lang/ru.js', 'js/lang/ar.js',

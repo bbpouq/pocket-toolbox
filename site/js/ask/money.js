@@ -8,8 +8,9 @@ import { codesOf, exchange, money, spellings, USUAL } from '../tools/currency.js
 const quote = (s) => s.replace(/[$.*+?^{}()|[\]\\]/g, '\\$&');
 // A name made of letters has to end where the word does: 100 won, but not 100 wonders.
 const oneOf = (names) => `(?:${names.map((s) => quote(s) + (/[a-zđł]$/.test(s) ? '(?![a-z])' : '')).join('|')})`;
-const MONEY = oneOf(spellings);
-const INTO = String.raw`(?:(?:to|in|into|as)(?![a-z])|=|->|→|(?:兑|兌)(?:换|換)?成?|(?:换|換|转|轉)(?:成|为|為)?|折合|等于|等於|是|到|合)\s*(?:多少)?`;
+/** Any way to write a currency we have rates for, as the source of a pattern. */
+export const MONEY = oneOf(spellings);
+export const INTO = String.raw`(?:(?:to|in|into|as)(?![a-z])|=|->|→|(?:兑|兌)(?:换|換)?成?|(?:换|換|转|轉)(?:成|为|為)?|折合|等于|等於|是|到|合)\s*(?:多少)?`;
 const PER = String.raw`(?:/|／|(?:per|an?)(?![a-z])|每|一)`;
 const QUESTION = new RegExp(`^(?:(${MONEY})\\s*(${NUMBER_SOURCE})(?:\\s*(${MONEY}))?|(${NUMBER_SOURCE})\\s*(${MONEY}))(?:\\s*(${INTO})\\s*(.*?)|\\s*(${MONEY}))?\\s*[?？]?$`, 'i');
 const PRICE = new RegExp(`^(?:(${MONEY})\\s*(${NUMBER_SOURCE})|(${NUMBER_SOURCE})\\s*(${MONEY}))\\s*${PER}\\s*(.+?)\\s*(?:${INTO})\\s*(${MONEY})(?:\\s*${PER}\\s*(.+?))?\\s*[?？]?$`, 'i');
@@ -39,6 +40,7 @@ export function readMoney(text) {
 
 const missing = new Map(Object.entries(WITHOUT_RATE).flatMap(([code, names]) => names.map((s) => [s.toLowerCase(), code])));
 const MISSING = oneOf([...missing.keys()].sort((a, b) => b.length - a.length));
+export const ANY_MONEY = `(?:${MONEY}|${MISSING})`;
 const NAMELESS = new RegExp(`^(?:${NUMBER_SOURCE}\\s*(${MISSING})|(${MISSING})\\s*${NUMBER_SOURCE})(?:\\s*${INTO}.*|\\s*${MONEY})?\\s*[?？]?$`, 'i');
 const TO_NAMELESS = new RegExp(`^(?:${MONEY}\\s*${NUMBER_SOURCE}|${NUMBER_SOURCE}\\s*${MONEY})\\s*(?:${INTO}\\s*([a-z]{3}|${MISSING})|(${MISSING}))\\s*[?？]?$`, 'i');
 const FROM_NAMELESS = new RegExp(`^(?:${NUMBER_SOURCE}\\s*([a-z]{3})|([a-z]{3})\\s*${NUMBER_SOURCE})\\s*${INTO}\\s*${MONEY}\\s*[?？]?$`, 'i');
