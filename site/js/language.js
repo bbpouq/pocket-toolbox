@@ -1,6 +1,6 @@
 // Which language the app speaks. English and Chinese live beside the code, in L(en, zh).
 // Every other language has a file in lang/ keyed by the English text; anything missing there shows in English.
-import { setDecimalComma } from './tools/kit.js';
+import { setDecimalComma, setMilThousand } from './tools/kit.js';
 
 /** Our code to the language's own name, in menu order. */
 export const languages = {
@@ -75,6 +75,7 @@ export async function useLanguage(wanted) {
   document.documentElement.lang = languageTag();
   document.documentElement.dir = RIGHT_TO_LEFT.has(code) ? 'rtl' : 'ltr';
   setDecimalComma(/[,٫]/.test(new Intl.NumberFormat(languageTag()).format(1.5)));
+  setMilThousand(code === 'es' || code === 'pt');
 }
 
 /** The best language for a list of browser preferences such as ['pt-BR', 'en']. */

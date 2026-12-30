@@ -131,6 +131,8 @@ export default {
   "Previous day": "আগের দিন",
   "Same day": "একই দিন",
   "Didn’t understand that.": "বোঝা যায়নি।",
+  "{0} and {1} measure different things.": "{0} ও {1} আলাদা জিনিস মাপে।",
+  "Mils (thou)": "মিল (ইঞ্চির হাজার ভাগের এক ভাগ)",
   "No exchange rate for {0}.": "{0}-এর বিনিময় হার নেই।",
   "Can’t divide by zero.": "শূন্য দিয়ে ভাগ করা যায় না।",
   "Extra comma at character {0}.": "{0} নম্বর অক্ষরে বাড়তি কমা আছে।",

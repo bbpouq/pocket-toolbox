@@ -1,4 +1,4 @@
-import { L, ToolError, parseNumber, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE, roundTo } from './kit.js';
+import { L, ToolError, parseNumber, readsMilAsThousand, plainDigits, formatNumber, present, blank, option, NUMBER_SOURCE, roundTo } from './kit.js';
 
 // Units whose names every browser knows in every language, so they need no translation here.
 const KNOWN = {
@@ -16,7 +16,8 @@ const SYMBOLS = {
   byte: 'B', kb: 'kB', mb: 'MB', gb: 'GB', tb: 'TB', kib: 'KiB', mib: 'MiB', gib: 'GiB', tib: 'TiB', mbit: 'Mbit', gbit: 'Gbit', kpa: 'kPa', hpa: 'hPa', mpa: 'MPa', nm: 'N·m', lbft: 'lb-ft', lbin: 'lb-in', kgm: 'kgf·m', lmin: 'L/min', gpm: 'gal/min', cfm: 'ft³/min', m3h: 'm³/h', ls: 'L/s', kgm3: 'kg/m³', lbft3: 'lb/ft³', gcm3: 'g/cm³', lbyd3: 'lb/yd³', pa: 'Pa', mmhg: 'mmHg', inhg: 'inHg',
   kj: 'kJ', kwh: 'kWh', btu: 'BTU', j: 'J', ftlb: 'ft·lb', kw: 'kW', ps: 'PS', w: 'W', btuh: 'BTU/h', deg: '°', arcmin: '′', arcsec: '″',
 };
-export const symbolOf = (id) => id === FEET ? 'in' : SYMBOLS[id] ?? id;
+/** In Spanish 6 mil is six thousand, so there the thousandth of an inch goes by its other name. */
+export const symbolOf = (id) => id === FEET ? 'in' : id === 'mil' && readsMilAsThousand() ? 'thou' : SYMBOLS[id] ?? id;
 /** Square feet as Square foot. */
 const single = (en) => (/^Celsius/.test(en) ? en : en.replace(/\bfeet\b/i, (s) => (s[0] === 'F' ? 'Foot' : 'foot')).replace(/inches\b/i, (s) => s.slice(0, -2)).replace(/^((?:(?:US|UK|Square|Cubic|Small|Full|Nautical|fluid) )*[\w-]+?)s\b/, '$1'));
 const unitLabel = (id, en, zh) => ({ ...L(en, zh), one: single(en), symbol: symbolOf(id), unit: KNOWN[id] });
@@ -56,6 +57,7 @@ const measures = [
     u('yd', 'Yards', '码', 0.9144, 'm', 'yard', 'yds'),
     u('nmi', 'Nautical miles', '海里', 1852, 'km', 'nautical mile'),
     u('li', 'Li', '里', 500, 'km', '华里'),
+    u('mil', 'Mils (thou)', '密耳', 0.0000254, 'mm', 'mils', 'thou'),
   ] },
   { id: 'temperature', name: L('Temperature', '温度'), start: ['72', 'f'], min: 0, units: [
     { ...u('c', 'Celsius', '摄氏度', 1, 'f', '°c', '℃', 'centigrade'), toBase: (x) => x + 273.15, fromBase: (k) => tidy(k - 273.15) },
@@ -183,7 +185,7 @@ export function parseFeetInches(text) {
   const s = joinFractions(plainDigits(text).trim()), m = s.match(FEET_INCHES);
   // 100 ft3 is a volume, though 5ft3 is a height.
   if (m && /\sft[23]$/i.test(s) || /^\d{2,}ft[23]$/i.test(s)) return null;
-  return m ? Number(m[1]) + parseNumber(m[2]) / 12 : null;
+  return m ? Number(m[1]) + (m[2].includes('/') ? parseNumber(m[2]) : Number(m[2])) / 12 : null;
 }
 
 function feetAndInches(metres) {
@@ -233,7 +235,9 @@ const EVERYDAY = {
 };
 /** Concrete, soil and rooms: nobody measures those in cups. */
 const BULK = ['ft3', 'yd3', 'm3', 'l'];
-const usualUnits = (id, inputs, lead) => (id === 'volume' && [inputs.unit, lead.id].some((x) => x !== 'l' && BULK.includes(x)) ? BULK : EVERYDAY[id] ?? []);
+/** Film and coatings. */
+const THIN = ['mm', 'in', 'cm'];
+const usualUnits = (id, inputs, lead) => (id === 'length' && inputs.unit === 'mil' ? THIN : id === 'volume' && [inputs.unit, lead.id].some((x) => x !== 'l' && BULK.includes(x)) ? BULK : EVERYDAY[id] ?? []);
 const converter = ({ id, name, start, units, min, positive }) => ({
   id, name, category: 'units', keywords: units.flatMap((x) => x.aliases),
   units: units.map((x) => option(x.id, x.label)),
@@ -271,6 +275,8 @@ const converter = ({ id, name, start, units, min, positive }) => ({
     const first = to && to !== unit ? to : from.pair;
     const ordered = [...units].sort((a, b) => (b.id === first) - (a.id === first));
     const outputs = ordered.filter((x) => x !== from || feet !== null).map((x) => ({ id: x.id, label: x.label, value: formatNumber(x.fromBase(base)), ...present(x.fromBase(base), { temperature: id === 'temperature' }) }));
+    // 6 mil to mm asks for the thickness itself: 0.1524, where 0.152 will do beside other units.
+    if (unit === 'mil' && to === outputs[0]?.id) { const n = Number(outputs[0].value), shown = present(Number(n.toPrecision(4))); outputs[0].shown = shown.exact ?? shown.shown; if (outputs[0].exact === outputs[0].shown) delete outputs[0].exact; }
     if (id === 'length') outputs.splice(first === FEET ? 0 : 1, 0, { id: FEET, label: feetLabel, value: feetAndInches(base), ...(first === FEET && toRuler(base)) });
     return id === 'length' && outputs.length ? withoutRepeats(outputs) : outputs;
   },
@@ -284,6 +290,7 @@ export function byImportance(tool, outputs, inputs, chinese) {
   const others = outputs.slice(1).filter((o) => o.id !== inputs.unit), first = tool.everyday(outputs, inputs, chinese), usual = usualUnits(tool.id, inputs, outputs[0] ?? {});
   const rank = (o) => {
     if (CHINESE.has(o.id)) return chinese ? 0 : 9;
+    if (o.id === 'mil') return 8;
     if (first.includes(o) && (o.id === FEET || sensible(o))) return 1 + first.indexOf(o) / 10;
     if (usual.includes(o.id) && Math.abs(Number(o.value)) >= 0.05) return 2;
     return sensible(o) ? 3 : usual.includes(o.id) ? 4 : 5;
@@ -293,7 +300,7 @@ export function byImportance(tool, outputs, inputs, chinese) {
 }
 
 /** Whom a length is usually for depends on its size, so these are picked by hand. */
-const TARGETS = { ft: ['m', 'cm', 'in', 'yd'], in: ['cm', 'mm', 'ft', 'm'], yd: ['m', 'ft', 'in', 'cm'], mi: ['km', 'm', 'ft', 'yd'], m: ['ft', 'in', 'cm', 'yd'], cm: ['in', 'ft', 'mm', 'm'], mm: ['in', 'cm', 'ft', 'm'], km: ['mi', 'm', 'ft', 'yd'], nmi: ['km', 'mi', 'm', 'ft'], li: ['km', 'mi', 'm', 'ft'] };
+const TARGETS = { ft: ['m', 'cm', 'in', 'yd'], in: ['cm', 'mm', 'ft', 'm'], yd: ['m', 'ft', 'in', 'cm'], mi: ['km', 'm', 'ft', 'yd'], m: ['ft', 'in', 'cm', 'yd'], cm: ['in', 'ft', 'mm', 'm'], mm: ['in', 'cm', 'ft', 'm'], km: ['mi', 'm', 'ft', 'yd'], nmi: ['km', 'mi', 'm', 'ft'], li: ['km', 'mi', 'm', 'ft'], mil: THIN };
 /** The units people turn this one into, the most common first, at most four. */
 export function targetsOf(tool, unit) {
   const { units } = measures.find((m) => m.id === tool), pair = units.find((x) => x.id === unit).pair;
@@ -307,7 +314,7 @@ export const namesOf = (tool, unit) => measures.find((m) => m.id === tool).units
 
 const aliasIndex = measures.flatMap((m) => m.units.flatMap((x) => x.aliases.map((alias) => ({ tool: m.id, unit: x.id, alias }))));
 /** Every English name that is written out in words, with its plural. Not symbols such as psi and mbar: letters don't go missing from those. */
-export const unitNames = () => [...new Set(aliasIndex.filter(({ alias, unit }) => alias !== unit && alias !== 'mbar' && /^[a-z]{3,}(?:[ -][a-z]+)*$/i.test(alias) && /[a-z]{4}|^bar$/i.test(alias)).flatMap(({ alias: s }) => {
+export const unitNames = () => [...new Set(aliasIndex.filter(({ alias, unit }) => alias !== unit && unit !== 'mil' && alias !== 'mbar' && /^[a-z]{3,}(?:[ -][a-z]+)*$/i.test(alias) && /[a-z]{4}|^bar$/i.test(alias)).flatMap(({ alias: s }) => {
   const name = /^[A-Z][a-z]/.test(s) ? s.toLowerCase() : s;
   return /[a-z]{3,}[a-rt-z]$/.test(name) && findUnits(`${name}s`).length ? [name, `${name}s`] : [name];
 }))];
@@ -343,7 +350,21 @@ export function readQuantity(text) {
     return { tool, inputs: { value: m[1], unit, ...(to && { to }) } };
   });
   const matching = readings.filter((r) => r.inputs.to);
-  return matching.length ? matching : readings;
+  if (matching.length || !targets.length) return matching.length ? matching : readings;
+  // 10k to miles is a run, not a temperature.
+  const km = /^k$/i.test(m[2].trim()) && targets.find((x) => x.tool === 'length');
+  return km ? [{ tool: 'length', inputs: { value: m[1], unit: 'km', to: km.unit } }] : [];
+}
+/** What a question asks to turn one thing into, when both are written out: [amount with its unit, target], or null. */
+export function splitTarget(text) {
+  const m = joinFractions(plainDigits(text).trim()).match(HEIGHT_INTO);
+  return m && m[2].trim() ? [m[1].trim(), m[2].trim()] : null;
+}
+/** The first unit of an amount such as 5 m or 5'11", or null. */
+export function unitIn(amount) {
+  if (parseFeetInches(amount) !== null) return 'ft';
+  const m = amount.match(QUANTITY);
+  return (m && !m[3] && findUnits(m[2].trim())[0]?.unit) ?? null;
 }
 
 /** One length, for sums with several: { unit, each, metres }, or { amount } when it is only a number. Null for anything else. */

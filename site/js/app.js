@@ -208,9 +208,13 @@ const pullFrom = (amount) => (value) => {
 /** What a misspelled question was read as. The number and unit keep their order in languages written from right to left. */
 const correction = (text) => text && h('p', { class: 'corrected', role: 'status', dir: 'auto' }, t(words.corrected(document.documentElement.dir === 'rtl' ? `\u2068${text}\u2069` : text)));
 
+/** The other reading of 1.500, one tap away. */
+const meantList = (meant, more = []) => (meant || more.length > 0) && h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)),
+  guessList([...(meant ?? []), ...more], { 'aria-labelledby': 'or-mean' }, (g, byKeyboard) => (g.unit ? pickGuess : pickChoice)(g, byKeyboard)));
+
 /** The answers to choose from when a question stops at "to", or when a misspelled unit could be several. */
 let choosing = [];
-function showChoices({ choices, unsure, corrected, tools: named }) {
+function showChoices({ choices, unsure, corrected, meant, tools: named }) {
   const [first] = choices;
   choosing = choices;
   tape.show(tapeFor(getTool(first.tool), first.inputs));
@@ -219,11 +223,12 @@ function showChoices({ choices, unsure, corrected, tools: named }) {
   main.replaceChildren(...[
     correction(corrected),
     unsure ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), list) : list,
+    meantList(meant),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
   ].filter(Boolean));
 }
 /** An answer that turns on exchange rates, or the choices when the question could mean several things. */
-function showMoney({ answers, choices, codes, notice }) {
+function showMoney({ answers, choices, codes, notice, meant }) {
   const amount = answers[0]?.tool ? answers[0] : choices[0]?.tool ? choices[0] : null;
   choosing = choices;
   tape.show(amount ? tapeFor(getTool('currency'), amount.inputs) : restingTape);
@@ -232,6 +237,7 @@ function showMoney({ answers, choices, codes, notice }) {
     choices.length > 0 && guessList(choices, { class: 'offers money', 'aria-label': t(getTool('currency').name) }, pickChoice),
     notice && rates.table && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     answers.length > 0 && h('ul', { class: 'answers' }, answers.map((a, i) => renderAnswer(a, i))),
+    meantList(meant),
     // Without a rate for this currency there is no day to give.
     !(notice && rates.table) && drawRateLine(h('div', { class: 'rate' }), codes),
   ].filter(Boolean));
@@ -249,11 +255,11 @@ async function showAnswers(text) {
   const mine = ++turn;
   guess();
   const { lead, guesses } = guessed;
-  const { answers, notice, open, tools: named, encoders, codes, choices = [], unsure, corrected } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh'), lastTarget: load('currency', undefined) });
+  const { answers, notice, open, tools: named, encoders, codes, choices = [], unsure, corrected, meant } = await answer(text, { nameOf: (tool) => t(tool.name), chinese: currentLanguage().startsWith('zh'), lastTarget: load('currency', undefined) });
   if (mine !== turn) return;
-  if (codes) { showMoney({ answers, choices, codes, notice }); return; }
+  if (codes) { showMoney({ answers, choices, codes, notice, meant }); return; }
   redrawMoney = null;
-  if (choices.length) { showChoices({ choices, unsure, corrected, tools: named }); return; }
+  if (choices.length) { showChoices({ choices, unsure, corrected, meant, tools: named }); return; }
 
   // Under a bare number the conversions come first, then the value of 3/8, and hexadecimal and the like wait behind a fold.
   const first = guesses.length > 0 && (lead || !answers.length);
@@ -261,7 +267,7 @@ async function showAnswers(text) {
   // Under an answer come the other things it could have been. Enter settles on the answer itself where it can, or else on the first of them.
   const isSeen = (g) => seen.some((a) => a.inputs?.unit === g.unit), others = guesses.filter((g) => !isSeen(g));
   guessed.guesses = [...guesses.filter(isSeen), ...others];
-  const orMean = !first && others.length > 0 ? h('section', { class: 'or-mean' }, h('h2', { id: 'or-mean' }, t(words.orMean)), guessList(others, { 'aria-labelledby': 'or-mean' })) : null;
+  const orMean = meantList(meant, first ? [] : others) || null, under = !first && seen.length > 0;
   const best = seen[0], tool = best?.tool && getTool(best.tool);
   // While the unit is open, the tape goes by the first in the list.
   const amount = first ? guesses[0] : tool?.units ? best : null;
@@ -274,7 +280,8 @@ async function showAnswers(text) {
     notice && !guesses.length && h('p', { class: 'notice', role: 'status', dir: 'auto' }, t(notice)),
     open && h('p', { class: 'answers' }, h('a', { class: 'what', ...openTool(open.tool, open.inputs) }, t(getTool(open.tool).name))),
     first && guessList(guesses, { 'aria-label': t(words.suggested) }),
-    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map((a, i) => renderAnswer(a, i, i === 0 ? orMean : null))),
+    !under && orMean,
+    seen.length > 0 && h('ul', { class: `answers${first ? ' minor' : ''}` }, seen.map((a, i) => renderAnswer(a, i, i === 0 && under ? orMean : null))),
     folded.length > 0 && h('details', { class: 'readings', open: readingsOpen, ontoggle: (e) => { readingsOpen = e.target.open; } }, h('summary', {}, t(words.readings)), h('ul', { class: 'answers minor' }, folded.map((a, i) => renderAnswer(a, i)))),
     named.length > 0 && h('section', { class: 'mine' }, h('h2', {}, t(words.found)), toolLinks(named.slice(0, 8))),
     encoders.length > 0 && !guesses.length && h('p', { class: 'encoders' }, `${t(words.useIn)} `, encoders.map((e) => h('a', openTool(e.tool, e.inputs), t(getTool(e.tool).name)))),

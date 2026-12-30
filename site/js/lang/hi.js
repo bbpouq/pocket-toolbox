@@ -131,6 +131,8 @@ export default {
   "Previous day": "पिछला दिन",
   "Same day": "उसी दिन",
   "Didn’t understand that.": "समझ नहीं आया।",
+  "{0} and {1} measure different things.": "{0} और {1} अलग-अलग चीज़ें मापते हैं।",
+  "Mils (thou)": "मिल (इंच का हज़ारवाँ हिस्सा)",
   "No exchange rate for {0}.": "{0} की विनिमय दर नहीं है।",
   "Can’t divide by zero.": "शून्य से भाग नहीं दिया जा सकता।",
   "Extra comma at character {0}.": "वर्ण {0} पर अतिरिक्त अल्पविराम है।",

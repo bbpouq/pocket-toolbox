@@ -30,7 +30,7 @@ test('million and thousand work with any unit, K and M where they can’t be a u
   for (const [text, shown] of [['2 million ft to miles', '378.79'], ['10k lb', '4535.92'], ['10k ft to m', '3048'], ['10k in to cm', '25400'], ['5M gallons', '18927058.92'], ['5M ft to miles', '946.97'], ['20% of 5 million', '1000000'], ['10k ft to', '10k ft = 3048 m']]) assert.equal(await lead(text), shown, text);
   assert.equal((await ask('2 million killograms')).corrected, '2 million kilograms');
   const { guesses } = guessesFor('50 million', guessOrder({}));
-  assert.deepEqual([guesses.length, guesses[1].text, guesses[1].inputs.value], [4, '50 million in', '50000000']);
+  assert.deepEqual([guesses.length, guesses[0].text, guesses[0].inputs.value], [4, '50 million in', '50000000']);
   assert.deepEqual(await ask('1700 million'), { answers: [], tools: [], encoders: [] });
 });
 

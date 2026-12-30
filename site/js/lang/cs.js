@@ -131,6 +131,8 @@ export default {
   "Previous day": "Předchozí den",
   "Same day": "Tentýž den",
   "Didn’t understand that.": "Tomu nerozumím.",
+  "{0} and {1} measure different things.": "{0} a {1} měří různé věci.",
+  "Mils (thou)": "Mil (tisícina palce)",
   "No exchange rate for {0}.": "Pro {0} není kurz.",
   "Can’t divide by zero.": "Nulou nelze dělit.",
   "Extra comma at character {0}.": "Čárka navíc u znaku {0}.",

@@ -131,6 +131,8 @@ export default {
   "Previous day": "Hari sebelumnya",
   "Same day": "Hari yang sama",
   "Didn’t understand that.": "Tidak dipahami.",
+  "{0} and {1} measure different things.": "{0} dan {1} mengukur hal yang berbeda.",
+  "Mils (thou)": "Mil (seperseribu inci)",
   "No exchange rate for {0}.": "Tidak ada kurs untuk {0}.",
   "Can’t divide by zero.": "Tidak bisa dibagi nol.",
   "Extra comma at character {0}.": "Koma berlebih di karakter {0}.",

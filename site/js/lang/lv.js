@@ -131,6 +131,8 @@ export default {
   "Previous day": "Iepriekšējā diena",
   "Same day": "Tā pati diena",
   "Didn’t understand that.": "Neizdevās saprast.",
+  "{0} and {1} measure different things.": "{0} un {1} mēra dažādas lietas.",
+  "Mils (thou)": "Mili (collas tūkstošdaļas)",
   "No exchange rate for {0}.": "Valūtai {0} nav kursa.",
   "Can’t divide by zero.": "Ar nulli dalīt nevar.",
   "Extra comma at character {0}.": "Lieks komats pie {0}. rakstzīmes.",

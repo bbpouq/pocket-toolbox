@@ -131,6 +131,8 @@ export default {
   "Previous day": "Ankstesnė diena",
   "Same day": "Ta pati diena",
   "Didn’t understand that.": "Nesuprasta.",
+  "{0} and {1} measure different things.": "{0} ir {1} matuoja skirtingus dalykus.",
+  "Mils (thou)": "Milai (tūkstantosios colio)",
   "No exchange rate for {0}.": "{0} kurso nėra.",
   "Can’t divide by zero.": "Dalyti iš nulio negalima.",
   "Extra comma at character {0}.": "Nereikalingas kablelis ties {0} simboliu.",

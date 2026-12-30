@@ -131,6 +131,8 @@ export default {
   "Previous day": "Dita e mëparshme",
   "Same day": "E njëjta ditë",
   "Didn’t understand that.": "Nuk u kuptua.",
+  "{0} and {1} measure different things.": "{0} dhe {1} matin gjëra të ndryshme.",
+  "Mils (thou)": "Mil (e mijta e inçit)",
   "No exchange rate for {0}.": "Nuk ka kurs këmbimi për {0}.",
   "Can’t divide by zero.": "Nuk mund të pjesëtohet me zero.",
   "Extra comma at character {0}.": "Presje e tepërt te karakteri {0}.",

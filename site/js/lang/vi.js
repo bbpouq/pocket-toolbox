@@ -131,6 +131,8 @@ export default {
   "Previous day": "Ngày hôm trước",
   "Same day": "Cùng ngày",
   "Didn’t understand that.": "Không hiểu nội dung này.",
+  "{0} and {1} measure different things.": "{0} và {1} đo những thứ khác nhau.",
+  "Mils (thou)": "Mil (phần nghìn inch)",
   "No exchange rate for {0}.": "Không có tỷ giá cho {0}.",
   "Can’t divide by zero.": "Không thể chia cho 0.",
   "Extra comma at character {0}.": "Thừa dấu phẩy ở ký tự {0}.",

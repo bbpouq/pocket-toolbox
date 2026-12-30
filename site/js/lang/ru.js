@@ -131,6 +131,8 @@ export default {
   "Previous day": "Предыдущий день",
   "Same day": "Тот же день",
   "Didn’t understand that.": "Непонятный запрос.",
+  "{0} and {1} measure different things.": "{0} и {1} измеряют разные величины.",
+  "Mils (thou)": "Милы (тысячные дюйма)",
   "No exchange rate for {0}.": "Нет курса для {0}.",
   "Can’t divide by zero.": "На ноль делить нельзя.",
   "Extra comma at character {0}.": "Лишняя запятая: символ {0}.",

@@ -131,6 +131,8 @@ export default {
   "Previous day": "Vorige dag",
   "Same day": "Zelfde dag",
   "Didn’t understand that.": "Niet begrepen.",
+  "{0} and {1} measure different things.": "{0} en {1} meten verschillende dingen.",
+  "Mils (thou)": "Mil (duizendste inch)",
   "No exchange rate for {0}.": "Geen wisselkoers voor {0}.",
   "Can’t divide by zero.": "Delen door nul kan niet.",
   "Extra comma at character {0}.": "Overbodige komma bij teken {0}.",

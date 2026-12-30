@@ -131,6 +131,8 @@ export default {
   "Previous day": "Forrige dag",
   "Same day": "Samme dag",
   "Didn’t understand that.": "Det blev ikke forstået.",
+  "{0} and {1} measure different things.": "{0} og {1} måler forskellige ting.",
+  "Mils (thou)": "Mil (tusindedel tomme)",
   "No exchange rate for {0}.": "Ingen valutakurs for {0}.",
   "Can’t divide by zero.": "Man kan ikke dividere med nul.",
   "Extra comma at character {0}.": "Overflødigt komma ved tegn {0}.",

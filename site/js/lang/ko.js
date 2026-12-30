@@ -131,6 +131,8 @@ export default {
   "Previous day": "전날",
   "Same day": "같은 날",
   "Didn’t understand that.": "이해하지 못했습니다.",
+  "{0} and {1} measure different things.": "{0}와 {1}는 서로 다른 것을 재는 단위입니다.",
+  "Mils (thou)": "밀 (1/1000인치)",
   "No exchange rate for {0}.": "{0} 환율이 없습니다.",
   "Can’t divide by zero.": "0으로 나눌 수 없습니다.",
   "Extra comma at character {0}.": "{0}번째 문자에 쉼표가 더 있습니다.",

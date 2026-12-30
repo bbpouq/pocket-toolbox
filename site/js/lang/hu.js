@@ -131,6 +131,8 @@ export default {
   "Previous day": "Előző nap",
   "Same day": "Ugyanaznap",
   "Didn’t understand that.": "Ezt nem sikerült értelmezni.",
+  "{0} and {1} measure different things.": "A(z) {0} és a(z) {1} mást mér.",
+  "Mils (thou)": "Mil (ezredhüvelyk)",
   "No exchange rate for {0}.": "Nincs árfolyam ehhez: {0}.",
   "Can’t divide by zero.": "Nullával nem lehet osztani.",
   "Extra comma at character {0}.": "Fölösleges vessző a(z) {0}. karakternél.",

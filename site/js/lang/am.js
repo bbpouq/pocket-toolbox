@@ -131,6 +131,8 @@ export default {
   "Previous day": "ያለፈው ቀን",
   "Same day": "በዚያው ቀን",
   "Didn’t understand that.": "አልተረዳም።",
+  "{0} and {1} measure different things.": "{0} እና {1} የተለያዩ ነገሮችን ይለካሉ።",
+  "Mils (thou)": "ሚል (thou)",
   "No exchange rate for {0}.": "ለ{0} የምንዛሪ ተመን የለም።",
   "Can’t divide by zero.": "በዜሮ ማካፈል አይቻልም።",
   "Extra comma at character {0}.": "በቁምፊ {0} ላይ ትርፍ ኮማ አለ።",

@@ -131,6 +131,8 @@ export default {
   "Previous day": "יום קודם",
   "Same day": "אותו יום",
   "Didn’t understand that.": "הטקסט לא הובן.",
+  "{0} and {1} measure different things.": "{0} ו-{1} מודדים דברים שונים.",
+  "Mils (thou)": "מיל (אלפית אינץ׳)",
   "No exchange rate for {0}.": "אין שער חליפין ל-{0}.",
   "Can’t divide by zero.": "אי אפשר לחלק באפס.",
   "Extra comma at character {0}.": "פסיק מיותר בתו {0}.",

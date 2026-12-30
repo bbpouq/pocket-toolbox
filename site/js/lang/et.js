@@ -131,6 +131,8 @@ export default {
   "Previous day": "Eelmine päev",
   "Same day": "Sama päev",
   "Didn’t understand that.": "Sellest ei saanud aru.",
+  "{0} and {1} measure different things.": "{0} ja {1} mõõdavad eri asju.",
+  "Mils (thou)": "Mil (tuhandik tolli)",
   "No exchange rate for {0}.": "{0} kurssi pole.",
   "Can’t divide by zero.": "Nulliga ei saa jagada.",
   "Extra comma at character {0}.": "Liigne koma märgi {0} juures.",

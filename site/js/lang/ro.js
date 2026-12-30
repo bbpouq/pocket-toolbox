@@ -131,6 +131,8 @@ export default {
   "Previous day": "Ziua anterioară",
   "Same day": "Aceeași zi",
   "Didn’t understand that.": "Nu s-a înțeles.",
+  "{0} and {1} measure different things.": "{0} și {1} măsoară lucruri diferite.",
+  "Mils (thou)": "Mil (miimi de inch)",
   "No exchange rate for {0}.": "Nu există curs pentru {0}.",
   "Can’t divide by zero.": "Nu se poate împărți la zero.",
   "Extra comma at character {0}.": "Virgulă în plus la caracterul {0}.",

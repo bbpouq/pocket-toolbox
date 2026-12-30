@@ -131,6 +131,8 @@ export default {
   "Previous day": "Попередній день",
   "Same day": "Той самий день",
   "Didn’t understand that.": "Незрозумілий запит.",
+  "{0} and {1} measure different things.": "{0} і {1} вимірюють різні величини.",
+  "Mils (thou)": "Міли (тисячні дюйма)",
   "No exchange rate for {0}.": "Немає курсу для {0}.",
   "Can’t divide by zero.": "На нуль ділити не можна.",
   "Extra comma at character {0}.": "Зайва кома: символ {0}.",

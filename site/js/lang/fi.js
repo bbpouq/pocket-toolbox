@@ -131,6 +131,8 @@ export default {
   "Previous day": "Edellinen päivä",
   "Same day": "Sama päivä",
   "Didn’t understand that.": "En ymmärtänyt tätä.",
+  "{0} and {1} measure different things.": "{0} ja {1} mittaavat eri asioita.",
+  "Mils (thou)": "Mil (tuhannesosatuuma)",
   "No exchange rate for {0}.": "Valuutalle {0} ei ole kurssia.",
   "Can’t divide by zero.": "Nollalla ei voi jakaa.",
   "Extra comma at character {0}.": "Ylimääräinen pilkku merkin {0} kohdalla.",

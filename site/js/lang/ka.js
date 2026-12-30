@@ -131,6 +131,8 @@ export default {
   "Previous day": "წინა დღე",
   "Same day": "იმავე დღეს",
   "Didn’t understand that.": "ვერ გავიგე.",
+  "{0} and {1} measure different things.": "{0} და {1} სხვადასხვა რამეს ზომავს.",
+  "Mils (thou)": "მილი (დიუმის მეათასედი)",
   "No exchange rate for {0}.": "{0}-ის კურსი არ არის.",
   "Can’t divide by zero.": "ნულზე გაყოფა შეუძლებელია.",
   "Extra comma at character {0}.": "ზედმეტი მძიმე: სიმბოლო {0}.",

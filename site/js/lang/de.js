@@ -131,6 +131,8 @@ export default {
   "Previous day": "Vortag",
   "Same day": "Selber Tag",
   "Didn’t understand that.": "Nicht verstanden.",
+  "{0} and {1} measure different things.": "{0} und {1} messen verschiedene Dinge.",
+  "Mils (thou)": "Mil (tausendstel Zoll)",
   "No exchange rate for {0}.": "Für {0} gibt es keinen Kurs.",
   "Can’t divide by zero.": "Durch null kann nicht geteilt werden.",
   "Extra comma at character {0}.": "Überflüssiges Komma an Zeichen {0}.",

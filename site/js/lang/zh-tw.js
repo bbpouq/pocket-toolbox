@@ -131,6 +131,8 @@ export default {
   "Previous day": "前一天",
   "Same day": "當天",
   "Didn’t understand that.": "沒看懂。",
+  "{0} and {1} measure different things.": "{0} 和 {1} 衡量的不是同一種東西。",
+  "Mils (thou)": "密耳（千分之一英吋）",
   "No exchange rate for {0}.": "沒有 {0} 的匯率。",
   "Can’t divide by zero.": "不能除以 0。",
   "Extra comma at character {0}.": "第 {0} 個字元是多餘的逗號。",
