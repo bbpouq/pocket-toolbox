@@ -1,5 +1,5 @@
 // Money from one currency into another. The rates are put here by the page; see rates.js.
-import { L, ToolError, blank, option, parseNumber, present, roundTo } from './kit.js';
+import { L, ToolError, blank, option, parseMoney, present, roundTo } from './kit.js';
 import { COMMON_WORDS, CURRENCIES, EITHER, WHOLE } from './currencies.js';
 
 const codesBySpelling = new Map([...CURRENCIES.flatMap(([code, name, more]) => [code, name.en, name.zh, ...more].map((s) => [s.toLowerCase(), [code]])), ...Object.entries(EITHER)]);
@@ -44,7 +44,7 @@ export const currency = {
   pairOf: (code) => (code === 'USD' ? 'EUR' : 'USD'),
   scale: ({ unit, to }) => { const known = hasRate(unit) && hasRate(to); return { forward: (x) => (known ? exchange(x, unit, to) : x), back: (y) => (known ? exchange(y, to, unit) : y), min: 0 }; },
   everyday: (outputs, { unit }) => USUAL.map((code) => outputs.find((o) => o.id === code)).filter((o) => o && o !== outputs[0] && o.id !== unit),
-  read: parseNumber,
+  read: parseMoney,
   fields: [
     { id: 'value', type: 'number', label: L('Amount', '数值'), def: '100' },
     { id: 'unit', type: 'select', label: L('Unit', '单位'), def: 'USD', options: CURRENCIES.map((c) => option(c[0], label(c))) },
@@ -52,7 +52,7 @@ export const currency = {
   /** Nothing to show without rates: the page says why. */
   run({ value, unit, to }) {
     if (blank(value)) return [];
-    const amount = parseNumber(value);
+    const amount = parseMoney(value);
     if (!table) return [];
     const first = to && to !== unit ? to : this.pairOf(unit);
     for (const code of [unit, first]) if (!hasRate(code)) { const { en, zh } = noRateFor(code); throw new ToolError(en, zh, code); }

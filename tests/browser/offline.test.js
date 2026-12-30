@@ -52,13 +52,13 @@ test('a new version is offered, and used after Reload', async () => {
 test('the offline panel reports what is really saved, and repairs a gap', async () => {
   const panel = page.getByRole('dialog');
   await page.getByRole('button', { name: 'Saved offline' }).click();
-  await panel.getByText(/^All 42 tools are saved on this device: 99 of 99 files, \d+ KB\.$/).waitFor();
+  await panel.getByText(/^All 42 tools are saved on this device: 100 of 100 files, \d+ KB\.$/).waitFor();
   await page.evaluate(async () => (await caches.open('pocket-toolbox-two')).delete('js/tools/qr.js'));
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.locator('#status').click();
-  await panel.getByText('Only 98 of 99 files are saved.', { exact: false }).waitFor();
+  await panel.getByText('Only 99 of 100 files are saved.', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Save again' }).click();
-  await panel.getByText('99 of 99 files', { exact: false }).waitFor();
+  await panel.getByText('100 of 100 files', { exact: false }).waitFor();
   await panel.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('button', { name: 'Saved offline' }).waitFor();
 });
@@ -82,8 +82,8 @@ test('progress shows on a first visit, and a failed save can be retried', async 
   await visit.getByRole('button', { name: 'Not saved yet' }).click();
   blocked = false;
   await visit.getByRole('button', { name: 'Save again' }).click();
-  await visit.getByRole('dialog').getByText('99 of 99 files', { exact: false }).waitFor();
-  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 99$/.test(s)));
+  await visit.getByRole('dialog').getByText('100 of 100 files', { exact: false }).waitFor();
+  assert.ok((await visit.evaluate(() => window.seen)).some((s) => /^Saving \d+ of 100$/.test(s)));
   await fresh.close();
 });
 
@@ -964,7 +964,7 @@ test('when the browser can install directly, one button does it', async () => {
 
 /* Money. Each test puts its own rates.json on the site and takes it back at the end. */
 const withRates = (name, run) => test(name, async () => {
-  const fresh = await browser.newContext({ locale: 'en-US', viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
+  const fresh = await browser.newContext({ timezoneId: 'UTC', locale: 'en-US', viewport: { width: 390, height: 844 }, serviceWorkers: 'allow' });
   const visit = await fresh.newPage(), failures = [];
   visit.on('pageerror', (e) => failures.push(String(e)));
   const line = visit.locator('.rate'), offers = visit.locator('.offers button');
@@ -1346,6 +1346,25 @@ withRates('large numbers: separators everywhere they are read, none where they a
     await visit.waitForFunction(() => document.querySelector('.answer').textContent === '39,601,140');
     assert.equal(await visit.inputValue('#f-value'), text);
   }
+});
+
+withRates('11M AUD is eleven million, on the home page and in the converter', async ({ visit, saved, headline, haveRates, offers }) => {
+  await visit.goto(site.url);
+  await saved();
+  await haveRates();
+  await visit.fill('#ask', '11M AUD');
+  await visit.waitForFunction(() => document.querySelectorAll('.offers button').length > 3);
+  assert.equal((await words(offers))[0], '11M AUD = 7,156,798.96 USD');
+  await offers.first().click();
+  assert.equal(await visit.inputValue('#ask'), '11M AUD to USD');
+  await headline('7,156,798.96');
+  await visit.fill('#ask', '5 million');
+  await offers.nth(3).waitFor();
+  assert.equal(await visit.locator('.notice').count(), 0);
+  await visit.goto(`${site.url}#currency`);
+  await visit.fill('#f-value', '2M');
+  await visit.waitForFunction(() => document.querySelector('.answer').textContent === '1,871,460.00');
+  assert.equal(await visit.inputValue('#f-value'), '2M');
 });
 
 withRates('timestamps, codes and phone numbers get no separators', async ({ visit, saved }) => {

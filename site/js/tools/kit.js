@@ -49,6 +49,22 @@ export function parseNumber(text) {
   return n;
 }
 
+const SIZES = [[1e3, 'k', 'thousand'], [1e6, 'm|mn|mln|mil', 'millions?'], [1e9, 'b|bn', 'billions?'], [1e12, 't|tn', 'trillions?'], [1e4, null, '万|萬'], [1e8, null, '亿|億']];
+/** What stands for thousands and more. The letters mean something else beside most things, so they count only where the context says so; the words always do. */
+export const LARGE_LETTERS = SIZES.flatMap(([, letters]) => letters?.split('|') ?? []).sort((a, b) => b.length - a.length).join('|');
+export const LARGE_WORDS = SIZES.map(([, , words]) => words).join('|');
+/** 11 and M as 11000000. */
+export function enlarge(number, size) {
+  const [times] = SIZES.find(([, letters, words]) => new RegExp(`^(?:${letters ? `${letters}|` : ''}${words})$`, 'i').test(size));
+  return String(Number((parseNumber(number) * times).toPrecision(15)));
+}
+const LARGE = new RegExp(`^(${NUMBER_SOURCE})\\s*(${LARGE_LETTERS}|${LARGE_WORDS})$`, 'i');
+/** Like parseNumber, for a box that holds an amount of money: 11M and 1.5 billion are fine there. */
+export function parseMoney(text) {
+  const m = plainDigits(text).trim().match(LARGE);
+  return parseNumber(m ? enlarge(m[1], m[2]) : text);
+}
+
 /** Seven significant digits, but never rounds away whole-number digits. */
 export function formatNumber(n) {
   if (n === 0) return '0';

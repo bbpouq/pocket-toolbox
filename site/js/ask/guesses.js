@@ -3,6 +3,7 @@ import { NUMBER_SOURCE, parseNumber, plainDigits } from '../tools/kit.js';
 import { getTool } from '../tools/index.js';
 import { namesOf, symbolOf } from '../tools/units.js';
 import { suggest } from '../smart.js';
+import { asTyped, writeOut } from './shorthand.js';
 
 const MOST = 4, OFTEN = 3;
 /** Units on offer, in their usual order: [tool, unit]. A bare number gets the first few, a started unit the ones it could become. */
@@ -31,13 +32,13 @@ const NUMBER = new RegExp(`^(${NUMBER_SOURCE})\\s*(\\D*)$`, 'i');
  * else, such as a fraction or a unit just started, goes by the order itself.
  */
 export function guessesFor(input, order, ranked = () => order) {
-  const none = { lead: false, guesses: [] }, s = input.trim(), m = plainDigits(s).match(NUMBER);
+  const none = { lead: false, guesses: [] }, long = writeOut(input), s = long?.text ?? input.trim(), m = plainDigits(s).match(NUMBER);
   if (!m) return none;
   const [, number, unit] = m, typed = unit.trim(), bare = !typed;
   // Longer numbers are dates, phone numbers and ids. 100/4 is a sum, but 3/8 is more likely a size.
   // One with separators in it is an amount, however long.
-  const separated = /\d{1,3}(?:[,\u202f\u2009\u00a0٬]\d{3}){2}(?!\d)/.test(s);
-  if ((!separated && Math.abs(parseNumberOr(number)) >= 1e7) || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || suggest(s)[0]?.tool === 'timestamp'))) return none;
+  const separated = long || /\d{1,3}(?:[,\u202f\u2009\u00a0٬]\d{3}){2}(?!\d)/.test(s);
+  if ((!separated && Math.abs(parseNumberOr(number)) >= 1e7) || (bare && ((/^[-+]?\d+\/\d+$/.test(number) && !isSize(number)) || (!long && suggest(s)[0]?.tool === 'timestamp')))) return none;
 
   // Fractions are measured with rulers and scales. Nobody reads 5 3/8 off a thermometer.
   const fraction = number.includes('/');
@@ -57,7 +58,7 @@ export function guessesFor(input, order, ranked = () => order) {
     // A temperature below absolute zero has no answer, so it isn't offered.
     try { [first] = tool.run(inputs); } catch (e) { if (e.text) continue; throw e; }
     const answer = first.id === 'ftin' ? first.shown : `${first.shown} ${symbolOf(first.id)}`;
-    guesses.push({ tool: id, unit: from, inputs, text: `${number} ${symbolOf(from)}`, shown: `${first.off ? '≈' : '='} ${answer}` });
+    guesses.push({ tool: id, unit: from, inputs, text: asTyped(long, `${number} ${symbolOf(from)}`), shown: `${first.off ? '≈' : '='} ${answer}` });
   }
   return { lead: bare || fraction, scored: bare && !fraction, guesses };
 }
